@@ -87,6 +87,11 @@ public:
 	bool IsForwardTrickSpeed(void) { return m_forwardTrickspeed; }          ///< true, if trick speed plays forward
 	bool IsSlowTrickSpeed(void) { return m_trickspeedFactor <= 1.0 ; }      ///< true, if trick speed is slow motion
 
+	void SetReplayTempo(double);
+	/** get the tempo, which the decoder should play (normal during trick speed) */
+	double GetReplayTempo(void) { return m_trickspeed ? 1.0 : m_replayTempo.load(); }
+	void SetTempo(double tempo) { m_tempo = tempo; }                        ///< set the tempo of the queued audio (by the decoder)
+
 	void SetVolume(int);
 	void SetSoftvol(bool softVolume) { m_softVolume = softVolume; }  ///< use the software volume instead of the hardware mixer
 
@@ -152,6 +157,8 @@ private:
 	std::atomic<double> m_trickspeedFactor = 0;   ///< current trickspeed factor for AdvanceTrickSpeedPts()
 	std::atomic<bool> m_trickspeed = false;       ///< true, if trickspeed is active
 	std::atomic<bool> m_forwardTrickspeed = true; ///< current trickspeed direction
+	std::atomic<double> m_replayTempo = 1.0;      ///< tempo of the replay (1.0: normal)
+	std::atomic<double> m_tempo = 1.0;            ///< tempo of the queued audio: an output ms contains m_tempo ms of the content
 
 	bool m_softVolume;                      ///< flag to use soft volume
 	int m_spdifBurstSize = 0;               ///< size of the current spdif burst

@@ -437,7 +437,7 @@ void cAudioStream::DropSamplesOlderThanPtsMs(int64_t ptsMs)
 		return;
 
 	int64_t dropMs = std::max((int64_t)0, ptsMs - GetOutputPtsMsInternal());
-	int dropFrames = m_alsa.MsToFrames(dropMs);
+	int dropFrames = m_alsa.MsToFrames(std::llround(dropMs / m_tempo));
 	int dropBytes = m_alsa.FramesToBytes(dropFrames);
 
 	dropBytes = std::min(dropBytes, (int)m_pRingbuffer.UsedBytes());
@@ -579,7 +579,7 @@ void cAudioStream::Enqueue(const uint16_t *buffer, int count, int64_t pts)
 
 		m_inputPts = pts;
 	} else if (m_inputPts != AV_NOPTS_VALUE) {
-		m_inputPts += m_alsa.FramesToPts(m_alsa.BytesToFrames(count), av_q2d(m_timebase));
+		m_inputPts += std::llround(m_alsa.FramesToPts(m_alsa.BytesToFrames(count), av_q2d(m_timebase)) * m_tempo);
 	}
 }
 
@@ -804,7 +804,8 @@ int cAudioStream::GetUsedRingbufferMs(void)
  *
  * Calculates the presentation timestamp of the next audio sample that will be
  * output from the ringbuffer. This is the input PTS minus the duration of audio
- * currently buffered in the ringbuffer.
+ * currently buffered in the ringbuffer (as duration of the content, which differs
+ * with a changed tempo).
  *
  * Note: This does not account for ALSA/kernel buffer delays. For the actual
  * hardware output PTS, use GetHardwareOutputPtsMs() instead.
@@ -891,7 +892,8 @@ int64_t cAudioStream::GetOutputPtsMsInternal(void)
 	if (m_inputPts == AV_NOPTS_VALUE)
 		return AV_NOPTS_VALUE;
 
-	int64_t ptsMs = m_alsa.PtsToMs(m_inputPts, av_q2d(m_timebase)) - m_alsa.FramesToMs(m_alsa.BytesToFrames(m_pRingbuffer.UsedBytes()));
+	int64_t ptsMs = m_alsa.PtsToMs(m_inputPts, av_q2d(m_timebase)) -
+	                std::llround(m_alsa.FramesToMs(m_alsa.BytesToFrames(m_pRingbuffer.UsedBytes())) * m_tempo);
 
 	// handle a PTS wrap
 	if (ptsMs < 0)
@@ -921,7 +923,7 @@ int64_t cAudioStream::GetHardwareOutputPtsMs(void)
 	// subtract baseline to ignore pause bursts already in the buffer
 	delayFrames -= m_hwBaseline;
 
-	int64_t ptsMs = GetOutputPtsMsInternal() - m_alsa.FramesToMs(delayFrames);
+	int64_t ptsMs = GetOutputPtsMsInternal() - std::llround(m_alsa.FramesToMs(delayFrames) * m_tempo);
 
 	// handle a PTS wrap
 	if (ptsMs < 0)
@@ -981,6 +983,17 @@ void cAudioStream::SetVolume(int volume)
 	m_audioProcessor.SetAmplifier(volume);
 	if (!m_softVolume)
 		m_alsa.SetVolume(volume);
+}
+
+/**
+ * Set the tempo of a replay
+ *
+ * @param tempo     tempo (1.0: normal), see cAudioTempo
+ */
+void cAudioStream::SetReplayTempo(double tempo)
+{
+	if (m_replayTempo.exchange(tempo) != tempo)
+		LOGDEBUG2(L_SOUND, "audio: %s: %.2f", __FUNCTION__, tempo);
 }
 
 /**

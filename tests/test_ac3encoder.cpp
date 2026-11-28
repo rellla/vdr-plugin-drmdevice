@@ -195,3 +195,42 @@ TEST_CASE("cAc3Encoder", "[ac3encoder]") {
 		av_frame_free(&frame);
 	}
 }
+
+TEST_CASE("cAc3Encoder: the pts of frames with a changed tempo", "[ac3encoder]") {
+	if (!avcodec_find_encoder(AV_CODEC_ID_AC3))
+		SKIP("FFmpeg has no AC-3 encoder");
+
+	cAc3Encoder encoder;
+	sPackets packets;
+	REQUIRE(encoder.Open(SAMPLE_RATE, TIMEBASE));
+
+	// a sample covers 1.1 samples of the pts (see cAudioTempo)
+	const double tempo = 1.1;
+	encoder.SetTempo(tempo);
+
+	// 30 frames of 1024 samples, their pts advance faster than their samples (no pts jump)
+	for (int n = 0; n < 30; n++) {
+		AVFrame *frame = MakeFrame(6, AV_SAMPLE_FMT_FLTP, 1024, 900000 + std::llround(n * 1024 * tempo * 90000 / SAMPLE_RATE));
+		REQUIRE(encoder.Encode(frame, [&packets](const AVPacket *pkt) {
+			packets.pts.push_back(pkt->pts);
+			packets.data.emplace_back(pkt->data, pkt->data + pkt->size);
+		}));
+		av_frame_free(&frame);
+	}
+
+	REQUIRE(packets.pts.size() >= 18);
+	for (size_t i = 1; i < packets.pts.size(); i++)
+		REQUIRE(std::llabs(packets.pts[i] - packets.pts[i - 1] - std::llround(AC3_FRAME_TICKS * tempo)) <= 1);   // 3168 (rounded)
+
+	SECTION("a tempo change starts at the pts of the next frame") {
+		encoder.SetTempo(1.0);
+		packets = {};
+		EncodeFrames(encoder, packets, 6, AV_SAMPLE_FMT_FLTP, 30, 1024, 1800000);
+
+		REQUIRE(packets.pts.size() >= 18);
+		REQUIRE(packets.pts[0] <= 1800000);
+		REQUIRE(packets.pts[0] >= 1800000 - AC3_FRAME_TICKS);
+		for (size_t i = 1; i < packets.pts.size(); i++)
+			REQUIRE(packets.pts[i] - packets.pts[i - 1] == AC3_FRAME_TICKS);
+	}
+}
