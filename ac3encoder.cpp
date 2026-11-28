@@ -9,6 +9,7 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <cmath>
 #include <cstdlib>
 
 extern "C" {
@@ -122,11 +123,30 @@ void cAc3Encoder::Flush(void)
 }
 
 /**
+ * Set the tempo of the frames
+ *
+ * With a changed tempo (see cAudioTempo), the pts of the frames advance faster
+ * or slower than their samples. A change drops the collected samples and starts
+ * at the pts of the next frame.
+ *
+ * @param tempo     tempo of the frames (1.0: normal)
+ */
+void cAc3Encoder::SetTempo(double tempo)
+{
+	if (tempo == m_tempo)
+		return;
+
+	m_tempo = tempo;
+	if (m_pCtx)
+		Reset(AV_NOPTS_VALUE);
+}
+
+/**
  * Convert a number of samples into the timebase of the pts values
  */
 int64_t cAc3Encoder::SamplesToPts(int64_t samples) const
 {
-	return av_rescale_q(samples, AVRational{1, m_pCtx->sample_rate}, m_pCtx->time_base);
+	return av_rescale_q(std::llround(samples * m_tempo), AVRational{1, m_pCtx->sample_rate}, m_pCtx->time_base);
 }
 
 /**

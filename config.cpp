@@ -38,6 +38,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 
 	// General
 	if        (!strcasecmp(name, "HideMainMenuEntry"))     { ConfigHideMainMenuEntry = atoi(value);
+	} else if (!strcasecmp(name, "ReplaySpeed"))           { ConfigReplaySpeed = std::clamp(atoi(value), REPLAY_SPEED_MIN, REPLAY_SPEED_MAX);
 
 	// Video
 	} else if (!strcasecmp(name, "VideoEnableHDR"))        { ConfigVideoEnableHDR = std::clamp(atoi(value), static_cast<int>(HDR_OFF), static_cast<int>(HDR_AUTO));

@@ -273,6 +273,8 @@ public:
 
 private:
 	static constexpr int MIN_BUFFER_FILL_LEVEL_THRESHOLD_MS = 450; ///< min buffering threshold in ms
+	static constexpr int REPLAY_TEMPO_CHECK_MS = 1000;             ///< interval of the check of the replay tempo
+	static constexpr int REPLAY_TEMPO_END_MARGIN_S = 10;           ///< the tempo is normal near the end (e.g. timeshift reaches the live picture)
 
 	std::unique_ptr<cStateMachine> m_pStateMachine;     ///< the state machine
 
@@ -299,6 +301,7 @@ private:
 	bool m_logPlaybackStart = true;                 ///< log the duration until the playback started
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
+	cTimeMs m_replayTempoTimer;                     ///< interval of the check of the replay tempo
 
 	std::atomic<PlaybackMode> m_playbackMode = NONE; ///< current playback mode
 	int m_audioChannelID = -1;       ///< current audio channel ID
@@ -338,6 +341,7 @@ private:
 	void ResetVideoDamage(void);
 	bool DropDamagedVideo(void);
 	void FlushAudio(void);
+	void UpdateReplayTempo(void);
 	bool VideoStreamStarted(void);
 	void DeleteDecoderAndOutput(void);
 	void ResetPipStreamLocked(void);

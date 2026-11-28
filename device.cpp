@@ -26,6 +26,7 @@ extern "C" {
 }
 
 #include <vdr/dvbspu.h>
+#include <vdr/player.h>
 #include <vdr/plugin.h>
 #include <vdr/skins.h>
 #include <vdr/status.h>
@@ -147,6 +148,39 @@ void cOutputDevice::MainThreadHook(void)
 {
 	if (m_zapCache.SetOutputAvailable)
 		m_zapCache.SetOutputAvailable(!IsDetached() && !PipIsEnabled());
+
+	UpdateReplayTempo();
+}
+
+/**
+ * Set the tempo of a replay (from the setup)
+ *
+ * The tempo is changed with a replay (also of the mediaplayer), but not with
+ * the live picture. Near the end of a replay, the tempo is normal: the replay
+ * of a running recording (timeshift) would reach the live picture and stall.
+ * Called in the main thread, which may access the replay control.
+ */
+void cOutputDevice::UpdateReplayTempo(void)
+{
+	if (IsDetached() || !m_pAudio || !m_replayTempoTimer.TimedOut())
+		return;
+
+	m_replayTempoTimer.Set(REPLAY_TEMPO_CHECK_MS);
+
+	double tempo = 1.0;
+	if (m_pConfig->ConfigReplaySpeed != 100 && !Transferring()) {
+		int current, total;
+#if APIVERSNUM >= 20402
+		cMutexLock lock;
+		cControl *control = cControl::Control(lock, true);
+#else
+		cControl *control = cControl::Control(true);
+#endif
+		if (control && control->GetIndex(current, total) && total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
+			tempo = m_pConfig->ConfigReplaySpeed / 100.0;
+	}
+
+	m_pAudio->SetReplayTempo(tempo);
 }
 
 /**

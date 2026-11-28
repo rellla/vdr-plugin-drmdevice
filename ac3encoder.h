@@ -44,6 +44,7 @@ public:
 	bool IsOpen(void) const { return m_pCtx != nullptr; }                      ///< true, if the encoder is open
 	int GetSampleRate(void) const { return m_pCtx ? m_pCtx->sample_rate : 0; } ///< sample rate of the encoder (0, if closed)
 	void Flush(void);
+	void SetTempo(double);
 	bool Encode(const AVFrame *, const std::function<void(const AVPacket *)> &);
 
 private:
@@ -59,6 +60,7 @@ private:
 	AVPacket *m_pPacket = nullptr;                      ///< encoded packet
 	int64_t m_basePts = AV_NOPTS_VALUE;                 ///< pts of the first sample after the last reset
 	int64_t m_encodedSamples = 0;                       ///< samples encoded since the last reset
+	double m_tempo = 1.0;                               ///< tempo of the frames: a sample covers m_tempo samples of the pts
 
 	bool SetupConverter(const AVFrame *);
 	bool EncodeFrames(const std::function<void(const AVPacket *)> &);

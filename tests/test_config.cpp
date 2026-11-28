@@ -88,6 +88,17 @@ TEST_CASE("cDeviceConfig - Passthrough delay", "[config]") {
 	REQUIRE(config.ConfigPassthroughDelayMs == 1000);
 }
 
+TEST_CASE("cDeviceConfig - Replay speed", "[config]") {
+	cDeviceConfig config;
+	REQUIRE(config.ConfigReplaySpeed == 100);
+	REQUIRE(config.SetupParse("ReplaySpeed", "110"));
+	REQUIRE(config.ConfigReplaySpeed == 110);
+	REQUIRE(config.SetupParse("ReplaySpeed", "500"));
+	REQUIRE(config.ConfigReplaySpeed == cDeviceConfig::REPLAY_SPEED_MAX);
+	REQUIRE(config.SetupParse("ReplaySpeed", "0"));
+	REQUIRE(config.ConfigReplaySpeed == cDeviceConfig::REPLAY_SPEED_MIN);
+}
+
 TEST_CASE("cDeviceConfig - HDR mode", "[config]") {
 	cDeviceConfig config;
 
