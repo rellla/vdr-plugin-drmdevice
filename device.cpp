@@ -105,6 +105,7 @@ bool cOutputDevice::Initialize(void)
 	m_pipUseAlt = m_pConfig->ConfigPipUseAlt;
 	m_channelSwitchMode = static_cast<ChannelSwitchMode>(m_pConfig->ConfigVideoChannelSwitchMode);
 	m_passthroughOn = m_pConfig->ConfigAudioPassthroughState;
+	m_replaySpeed = m_pConfig->ConfigReplaySpeed;
 
 	m_initialized = true;
 
@@ -153,7 +154,22 @@ void cOutputDevice::MainThreadHook(void)
 }
 
 /**
- * Set the tempo of a replay (from the setup)
+ * Set the tempo of a replay
+ *
+ * This is also used by SVDRP, which doesn't store it, so the setup value stays
+ * the default at startup. It is applied with the next MainThreadHook().
+ *
+ * @param percent      tempo in % (100: normal)
+ */
+void cOutputDevice::SetReplaySpeed(int percent)
+{
+	m_replaySpeed = std::clamp(percent, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX);
+	LOGDEBUG("device: %s: replay speed %d%%", __FUNCTION__, m_replaySpeed.load());
+	m_replayTempoTimer.Set(0);
+}
+
+/**
+ * Apply the tempo of a replay
  *
  * The tempo is changed with a replay (also of the mediaplayer), but not with
  * the live picture. Near the end of a replay, the tempo is normal: the replay
@@ -168,7 +184,7 @@ void cOutputDevice::UpdateReplayTempo(void)
 	m_replayTempoTimer.Set(REPLAY_TEMPO_CHECK_MS);
 
 	double tempo = 1.0;
-	if (m_pConfig->ConfigReplaySpeed != 100 && !Transferring()) {
+	if (m_replaySpeed != 100 && !Transferring()) {
 		int current, total;
 #if APIVERSNUM >= 20402
 		cMutexLock lock;
@@ -177,7 +193,7 @@ void cOutputDevice::UpdateReplayTempo(void)
 		cControl *control = cControl::Control(true);
 #endif
 		if (control && control->GetIndex(current, total) && total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
-			tempo = m_pConfig->ConfigReplaySpeed / 100.0;
+			tempo = m_replaySpeed / 100.0;
 	}
 
 	m_pAudio->SetReplayTempo(tempo);

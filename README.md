@@ -209,6 +209,18 @@ The values are grouped like the sections of the setup menu.
 	drmdevice.HideMainMenuEntry = 0
 		0 = show drmdevice main menu entry, 1 = hide entry
 
+	drmdevice.ReplaySpeed = 100
+		50 - 200 = tempo of a replay in % (100 = normal)
+		Recordings (and the mediaplayer) are played faster or slower, the live
+		picture isn't changed. The audio keeps its pitch, the video drops (or
+		repeats) frames, e.g. every 20th frame with 105%. Audio, which is passed
+		through otherwise, is decoded and encoded to AC-3 again (if AC-3 is
+		passed through), so the receiver still gets a bitstream. The tempo is
+		normal during trick speed and in the last 10 seconds of a replay, so the
+		replay of a running recording doesn't stall at the live picture.
+		The tempo can be changed with SVDRP SPED. This isn't stored, the setup
+		value is the default at startup.
+
 ### Video
 
 	drmdevice.VideoEnableHDR = 2
@@ -494,6 +506,12 @@ SVDRP Commands
 	ZOOM [next | 0-5]
 		Select the next zoom level (next) or the given zoom level (0 = off).
 		Without an argument the active zoom level is returned.
+
+	SPED [50-200 | +n | -n]
+		Set the tempo of a replay in % or change it by n % (not stored, see
+		drmdevice.ReplaySpeed). Without an argument the tempo is returned.
+		E.g. from a key macro or a script:
+			svdrpsend PLUG drmdevice SPED +5
 
 Reply codes:
 	900      the command was executed (STAT: 910 attached, 911 detached)

@@ -199,6 +199,8 @@ public:
 	void SetPassthroughOn(bool);
 	bool IsPassthroughOn(void) const { return m_passthroughOn; }                              ///< true, if the passthrough is switched on
 	void TogglePassthrough(void) { SetPassthroughOn(!m_passthroughOn); }                      ///< switch the passthrough on or off (not stored)
+	void SetReplaySpeed(int);
+	int GetReplaySpeed(void) const { return m_replaySpeed; }                                  ///< get the tempo of a replay in % (100: normal)
 	cString PassthroughString(void);
 	void ResetChannelId(void);
 
@@ -301,6 +303,7 @@ private:
 	bool m_logPlaybackStart = true;                 ///< log the duration until the playback started
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
+	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)
 	cTimeMs m_replayTempoTimer;                     ///< interval of the check of the replay tempo
 
 	std::atomic<PlaybackMode> m_playbackMode = NONE; ///< current playback mode

@@ -50,6 +50,7 @@ protected:
 
 	// General
 	int m_cHideMainMenuEntry;
+	int m_cReplaySpeed;
 
 	// Video
 	int m_cVideoEnableHDR;
