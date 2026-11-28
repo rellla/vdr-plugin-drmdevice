@@ -138,6 +138,7 @@ OBJS = $(PLUGINENTRY).o \
 	ambient.o \
 	audio.o \
 	audioprocessor.o \
+	audiotempo.o \
 	codec_audio.o \
 	codec_video.o \
 	config.o \
