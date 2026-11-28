@@ -368,6 +368,8 @@ static const char *SVDRPHelpText[] = {
 	"    Without an argument the active zoom level is returned.\n",
 	"PASS [on | off | toggle]\n" "    Switch the audio passthrough on or off (not stored).\n"
 	"    Without an argument the passthrough state is returned.\n",
+	"SPED [50-200 | +n | -n]\n" "    Set the tempo of a replay in % or change it by n % (not stored).\n"
+	"    Without an argument the tempo is returned.\n",
 	NULL
 };
 
@@ -509,6 +511,25 @@ cString cPluginDrmDevice::SVDRPCommand(const char *command, const char *option, 
 		if (!m_pDevice->IsPassthroughOn())
 			return "Passthrough: off";
 		return m_pDevice->Config()->ConfigAudioPassthroughAuto ? "Passthrough: automatic" : "Passthrough: manual";
+	}
+
+	// tempo of a replay
+	if (!strcasecmp(command, "SPED")) {
+		LOGDEBUG("plugin: %s: SVDRPCommand: %s %s", __FUNCTION__, command, option);
+		if (option && *option) {
+			char *end;
+			long percent = strtol(option, &end, 10);
+			bool relative = *option == '+' || *option == '-';
+			if (*end || (!relative && (percent < cDeviceConfig::REPLAY_SPEED_MIN || percent > cDeviceConfig::REPLAY_SPEED_MAX))) {
+				reply_code = 501;
+				return cString::sprintf("Invalid replay speed '%s'", option);
+			}
+			// a change is limited to the valid range
+			if (relative)
+				percent = std::clamp<long>(m_pDevice->GetReplaySpeed() + percent, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX);
+			m_pDevice->SetReplaySpeed(static_cast<int>(percent));
+		}
+		return cString::sprintf("Replay speed: %d%%", m_pDevice->GetReplaySpeed());
 	}
 
 	// pip

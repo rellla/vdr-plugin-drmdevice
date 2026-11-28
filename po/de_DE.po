@@ -200,6 +200,9 @@ msgstr "Testbild anzeigen"
 msgid "Hide main menu entry"
 msgstr "Verstecke Hauptmenüeintrag"
 
+msgid "Replay speed (%)"
+msgstr "Wiedergabegeschwindigkeit (%)"
+
 msgid "Enable HDR"
 msgstr "Aktiviere HDR"
 
