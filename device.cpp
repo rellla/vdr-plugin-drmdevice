@@ -17,6 +17,7 @@
 
 #include <chrono>
 #include <cinttypes>
+#include <cmath>
 #include <mutex>
 #include <variant>
 #include <libintl.h>
@@ -166,6 +167,22 @@ void cOutputDevice::SetReplaySpeed(int percent)
 	m_replaySpeed = std::clamp(percent, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX);
 	LOGDEBUG("device: %s: replay speed %d%%", __FUNCTION__, m_replaySpeed.load());
 	m_replayTempoTimer.Set(0);
+}
+
+/**
+ * Get the tempo, which the replay currently has
+ *
+ * Unlike GetReplaySpeed() this is 100 with the live picture, during trick speed
+ * and near the end of a replay (see UpdateReplayTempo()).
+ *
+ * @return tempo in % (100: normal)
+ */
+int cOutputDevice::GetReplayTempoPercent(void)
+{
+	if (IsDetached() || !m_pAudio)
+		return 100;
+
+	return static_cast<int>(std::lround(m_pAudio->GetReplayTempo() * 100));
 }
 
 /**

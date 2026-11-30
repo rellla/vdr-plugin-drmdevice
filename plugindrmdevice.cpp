@@ -335,6 +335,13 @@ bool cPluginDrmDevice::Service(const char *id, void *data)
 		return ambient && ambient->GetImage(static_cast<AmbientImage_v1_0_t *>(data));
 	}
 
+	// tempo of the replay in % (int), e.g. for the remaining time of a skin
+	if (!strcmp(id, "DrmDevice-ReplaySpeed-v1.0")) {
+		if (data)
+			*static_cast<int *>(data) = m_pDevice ? m_pDevice->GetReplayTempoPercent() : 100;
+		return true;
+	}
+
 	return false;
 }
 
