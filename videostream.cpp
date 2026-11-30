@@ -187,6 +187,7 @@ void cVideoStream::CloseDecoder(void)
 	m_framerateDetectionFrames = 0;
 	m_minFramerateDelta = 0;
 	m_lastDecodedPts = AV_NOPTS_VALUE;
+	m_lastFramePts = AV_NOPTS_VALUE;
 	m_framerate = 0.0;
 }
 
@@ -215,6 +216,7 @@ void cVideoStream::RestartDecoder(void)
 	m_naluTypesAtStart.clear();
 	m_dpbFrames.clear();
 	m_lastDecodedPts = AV_NOPTS_VALUE;
+	m_lastFramePts = AV_NOPTS_VALUE;
 }
 
 /**
@@ -227,6 +229,7 @@ void cVideoStream::FlushDecoder(void)
 {
 	LOGDEBUG2(L_CODEC, "videostream %s: %s", m_identifier, __FUNCTION__);
 	m_lastDecodedPts = AV_NOPTS_VALUE;
+	m_lastFramePts = AV_NOPTS_VALUE;
 
 	if ((m_hardwareQuirks & QUIRK_CODEC_FLUSH_WORKAROUND) && m_pDecoder->IsHardwareDecoder()) {
 		if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, 0))
@@ -659,6 +662,34 @@ void cVideoStream::UpdateStreamInfo(const AVFrame *frame)
 }
 
 /**
+ * Get the duration of a frame
+ *
+ * The framerate of the decoder (e.g. from the MPEG-2 sequence header) or the
+ * detected framerate is used. A repeated field (3:2 pulldown) lasts half a frame.
+ *
+ * @param frame         decoded frame
+ *
+ * @return duration in the timebase of the packets (0, if the framerate is unknown)
+ */
+int64_t cVideoStream::GetFrameDuration(const AVFrame *frame)
+{
+	const AVCodecContext *ctx = m_pDecoder->GetContext();
+	if (ctx->pkt_timebase.num <= 0 || ctx->pkt_timebase.den <= 0)
+		return 0;
+
+	AVRational framerate = ctx->framerate;
+	if (framerate.num <= 0 || framerate.den <= 0) {
+		if (m_framerate <= 0)
+			return 0;
+		framerate = av_d2q(m_framerate, 1000);
+	}
+
+	// duration of a field (half a frame) times the number of fields
+	AVRational fieldDuration = av_inv_q(av_mul_q(framerate, AVRational{2, 1}));
+	return av_rescale_q(2 + frame->repeat_pict, fieldDuration, ctx->pkt_timebase);
+}
+
+/**
  * Render a frame
  *
  * Frames either go through the filter thread or directly into the render buffer.
@@ -669,6 +700,13 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 {
 	if (frame->decode_error_flags || frame->flags & AV_FRAME_FLAG_CORRUPT)
 		LOGWARNING("videostream: %s: %s: error_flag or FRAME_FLAG_CORRUPT", m_identifier, __FUNCTION__);
+
+	// Old PES recordings may have a pts only on some pictures. The decoder outputs
+	// the frames in display order, so a frame without pts follows the previous one.
+	if (frame->pts == AV_NOPTS_VALUE && m_lastFramePts != AV_NOPTS_VALUE)
+		frame->pts = m_lastFramePts + GetFrameDuration(frame);
+	if (frame->pts != AV_NOPTS_VALUE)
+		m_lastFramePts = frame->pts;
 
 	if (!m_framerate && av_q2d(m_pDecoder->GetContext()->framerate) > 0.0) {
 		// the decoder has a valid framerate, use it
