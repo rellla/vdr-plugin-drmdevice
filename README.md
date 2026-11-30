@@ -657,6 +657,17 @@ Players of other plugins, which use the external play mode of VDR (e.g. vdr-plug
 detach and attach the plugin automatically.
 
 
+Replay speed service
+--------------------
+The VDR service "DrmDevice-ReplaySpeed-v1.0" returns the tempo, which the replay currently has
+(see drmdevice.ReplaySpeed), in % into an int. It is 100 with the live picture, during trick
+speed and in the last 10 seconds of a replay. E.g. a skin shows the real remaining time:
+
+	int speed = 100;
+	cPluginManager::CallFirstService("DrmDevice-ReplaySpeed-v1.0", &speed);
+	int remainingSeconds = (total - current) / fps * 100 / speed;
+
+
 Ambient image service
 ---------------------
 drmdevice provides a small RGB image of the displayed video for the ambient lighting of

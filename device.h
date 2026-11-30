@@ -201,6 +201,7 @@ public:
 	void TogglePassthrough(void) { SetPassthroughOn(!m_passthroughOn); }                      ///< switch the passthrough on or off (not stored)
 	void SetReplaySpeed(int);
 	int GetReplaySpeed(void) const { return m_replaySpeed; }                                  ///< get the tempo of a replay in % (100: normal)
+	int GetReplayTempoPercent(void);
 	cString PassthroughString(void);
 	void ResetChannelId(void);
 
