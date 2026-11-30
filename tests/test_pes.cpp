@@ -590,6 +590,81 @@ TEST_CASE("cReassemblyBufferVideo - Push and drain", "[reassembly][video]") {
     }
 }
 
+TEST_CASE("cReassemblyBufferVideo - MPEG2 frames without pts", "[reassembly][video]") {
+    // old PES recordings: each picture starts a new PES packet, but only some have a pts
+    const std::vector<uint8_t> sequence = {0x00, 0x00, 0x01, 0xB3, 0x2D, 0x02, 0x40, 0x33};
+    const std::vector<uint8_t> gop = {0x00, 0x00, 0x01, 0xB8, 0x00, 0x08, 0x00, 0x40};
+    const std::vector<uint8_t> picture = {0x00, 0x00, 0x01, 0x00, 0x00, 0x0F, 0xFF, 0xF8};
+    const std::vector<uint8_t> slice = {0x00, 0x00, 0x01, 0x01, 0x12, 0x34, 0x56, 0x78};
+    const std::vector<uint8_t> fragment = {0x9A, 0xBC, 0xDE, 0xF0, 0x11, 0x22, 0x33, 0x44};
+
+    cReassemblyBufferVideo buffer;
+    REQUIRE(buffer.ParseCodecHeader(sequence.data(), sequence.size()));
+
+    SECTION("an empty buffer isn't a frame") {
+        REQUIRE_FALSE(buffer.StartsMpeg2Frame(picture.data(), picture.size()));
+    }
+
+    SECTION("a picture start code after a picture starts a new frame") {
+        buffer.Push(picture.data(), picture.size(), 9000);
+        buffer.Push(slice.data(), slice.size(), AV_NOPTS_VALUE);
+        REQUIRE(buffer.StartsMpeg2Frame(picture.data(), picture.size()));
+    }
+
+    SECTION("a picture start code after the headers belongs to the same frame") {
+        buffer.Push(sequence.data(), sequence.size(), 9000);
+        buffer.Push(gop.data(), gop.size(), AV_NOPTS_VALUE);
+        REQUIRE_FALSE(buffer.StartsMpeg2Frame(picture.data(), picture.size()));
+    }
+
+    SECTION("a sequence or GOP header starts a new frame") {
+        buffer.Push(picture.data(), picture.size(), 9000);
+        REQUIRE(buffer.StartsMpeg2Frame(sequence.data(), sequence.size()));
+        REQUIRE(buffer.StartsMpeg2Frame(gop.data(), gop.size()));
+    }
+
+    SECTION("a slice or fragmented data continues the frame") {
+        buffer.Push(picture.data(), picture.size(), 9000);
+        REQUIRE_FALSE(buffer.StartsMpeg2Frame(slice.data(), slice.size()));
+        REQUIRE_FALSE(buffer.StartsMpeg2Frame(fragment.data(), fragment.size()));
+    }
+
+    SECTION("only MPEG2 is split") {
+        cReassemblyBufferVideo h264;
+        const std::vector<uint8_t> aud = {0x00, 0x00, 0x00, 0x01, 0x09, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x64};
+        REQUIRE(h264.ParseCodecHeader(aud.data(), aud.size()));
+        h264.Push(aud.data(), aud.size(), 9000);
+        REQUIRE_FALSE(h264.StartsMpeg2Frame(picture.data(), picture.size()));
+    }
+
+    SECTION("the frames without pts get no pts") {
+        // the frame with pts and two frames without
+        buffer.Push(picture.data(), picture.size(), 9000);
+        buffer.Push(slice.data(), slice.size(), AV_NOPTS_VALUE);
+        AVPacket *first = buffer.PopAvPacket();
+
+        REQUIRE(!buffer.StartsMpeg2Frame(picture.data(), picture.size()));   // empty after the pop
+        buffer.Push(picture.data(), picture.size(), AV_NOPTS_VALUE);
+        buffer.Push(slice.data(), slice.size(), AV_NOPTS_VALUE);
+        REQUIRE(buffer.StartsMpeg2Frame(picture.data(), picture.size()));
+        AVPacket *second = buffer.PopAvPacket();
+
+        buffer.Push(picture.data(), picture.size(), AV_NOPTS_VALUE);
+        AVPacket *third = buffer.PopAvPacket();
+
+        REQUIRE(first->pts == 9000);
+        REQUIRE(first->size == 16);
+        REQUIRE(second->pts == AV_NOPTS_VALUE);
+        REQUIRE(second->size == 16);
+        REQUIRE(third->pts == AV_NOPTS_VALUE);
+        REQUIRE(third->size == 8);
+
+        av_packet_free(&first);
+        av_packet_free(&second);
+        av_packet_free(&third);
+    }
+}
+
 // ============================================================================
 // cReassemblyBufferAudio Tests
 // ============================================================================

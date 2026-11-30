@@ -7,7 +7,9 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <algorithm>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <stdexcept>
 
@@ -528,6 +530,38 @@ bool cReassemblyBufferVideo::ParseCodecHeader(const uint8_t *fragment, int size)
 	}
 
 	return m_codec != AV_CODEC_ID_NONE;
+}
+
+/**
+ * Check, if a PES payload without pts starts a new MPEG2 frame
+ *
+ * Old PES recordings may have a pts only on some pictures, but each picture
+ * starts a new PES packet. A sequence or GOP header starts a new frame (its
+ * picture follows), a picture start code only, if the buffer already holds a
+ * picture (and not only the headers of the next one).
+ *
+ * @param data     PES payload
+ * @param size     size of the payload
+ *
+ * @return true, if the buffered data is a complete frame
+ */
+bool cReassemblyBufferVideo::StartsMpeg2Frame(const uint8_t *data, int size)
+{
+	if (m_codec != AV_CODEC_ID_MPEG2VIDEO || IsEmpty() || size < VIDEO_FRAME_START_CODE_LEN + 1 ||
+	    ReadBytes(data, VIDEO_FRAME_START_CODE_LEN) != VIDEO_FRAME_START_CODE)
+		return false;
+
+	uint8_t startCode = data[VIDEO_FRAME_START_CODE_LEN];
+	if (startCode == MPEG2_STREAM_TYPE || startCode == MPEG2_GOP_START)
+		return true;
+
+	if (startCode != MPEG2_PICTURE_START)
+		return false;
+
+	static constexpr uint8_t PICTURE_START_CODE[] = { 0x00, 0x00, 0x01, MPEG2_PICTURE_START };
+	const uint8_t *begin = m_buffer.Peek();
+	const uint8_t *end = begin + m_buffer.GetSize();
+	return std::search(begin, end, std::begin(PICTURE_START_CODE), std::end(PICTURE_START_CODE)) != end;
 }
 
 /**
