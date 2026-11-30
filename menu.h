@@ -16,6 +16,9 @@
 #include <string>
 
 #include <vdr/osdbase.h>
+#include <vdr/tools.h>
+
+#include "infomessage.h"
 
 class cOutputDevice;
 
@@ -50,6 +53,37 @@ enum class ShownMenu {
 };
 
 /**
+ * Hotkeys of the Key Macros
+ *
+ * The plugin's main menu action opens this object instead of the menu. So the
+ * hotkeys of the key macros (a color key and a number, e.g. "@drmdevice Yellow 2")
+ * don't show the menu. A message (e.g. the new zoom level) doesn't wait for a key
+ * like a queued message: a key closes it and is handled as usual, so the next key
+ * macro works with the first key press. Any other key opens the main menu.
+ *
+ * @ingroup menu
+ */
+class cDeviceHotkeys : public cOsdObject {
+public:
+	cDeviceHotkeys(cOutputDevice *device) : cOsdObject(true), m_pDevice(device) {}
+	virtual eOSState ProcessKey(eKeys);
+
+	static constexpr int HOTKEY_NONE = -1;              ///< the key isn't a hotkey
+	static constexpr int HOTKEY_PREFIX = 0;             ///< a color key was pressed, a number follows
+	static constexpr int HOTKEY_IGNORED = -2;           ///< the key is ignored (blue without pip)
+	static int Code(HotkeyState &, eKeys, cOutputDevice *);
+	static cString Execute(cOutputDevice *, int);
+
+private:
+	static constexpr int HOTKEY_TIMEOUT_MS = 2000;      ///< time for the number after a color key
+
+	cOutputDevice *m_pDevice;                           ///< pointer to the device
+	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
+	cInfoMessage m_message;                             ///< message of a hotkey
+	cTimeMs m_timer;                                    ///< time for the number of a hotkey
+};
+
+/**
  * Plugin Main Menu
  *
  * Main menu with the pip, zoom, audio, detach and mediaplayer functions, and the
@@ -64,6 +98,9 @@ public:
 	static cDeviceMenu *pMenu;                          ///< the currently open menu (nullptr, if none)
 	static cDeviceMenu *Menu() { return pMenu; }        ///< get the currently open menu
 
+	static cOsdObject *MainMenuAction(cOutputDevice *);
+	static void OpenMainMenu(void);
+
 	// mediaplayer
 	static void OpenMediaMenu(const char *);
 	virtual eOSState ProcessKey(eKeys);
@@ -75,8 +112,6 @@ private:
 	void HandleHotKey(int);
 	cOsdItem *m_pZoomItem = nullptr;                    ///< main menu item, which selects the next zoom level
 	cOsdItem *m_pPassthroughItem = nullptr;             ///< main menu item, which toggles the passthrough
-	void NextZoomLevel(void);
-	void TogglePassthrough(void);
 
 	// mediaplayer
 	void PlayListMenu(void);
@@ -94,6 +129,7 @@ private:
 	std::string m_playlist;                             ///< name of the current playlist
 	ShownMenu m_shownMenu = ShownMenu::Main;            ///< the shown menu
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
+	static bool s_openMainMenu;                         ///< true, if the next menu shall be the main menu (not the hotkeys)
 	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
 	static std::string s_mediaSource;                   ///< file or playlist of the stopped mediaplayer
 };

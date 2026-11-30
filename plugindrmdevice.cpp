@@ -265,7 +265,7 @@ cOsdObject *cPluginDrmDevice::MainMenuAction(void)
 {
 	//LOGDEBUG("plugin: %s:", __FUNCTION__);
 
-	return new cDeviceMenu("DRMDevice", m_pDevice);
+	return cDeviceMenu::MainMenuAction(m_pDevice);
 }
 
 /**
