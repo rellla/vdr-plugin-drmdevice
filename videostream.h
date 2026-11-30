@@ -145,6 +145,7 @@ private:
 	int m_framerateDetectionFrames = 0;                  ///< number of the checked pts differences
 	int64_t m_minFramerateDelta = 0;                     ///< smallest positive pts difference of two frames (0: none)
 	int64_t m_lastDecodedPts = AV_NOPTS_VALUE;           ///< PTS of the latest packet, which was sent to the decoder in order to detect stream discontinuity
+	int64_t m_lastFramePts = AV_NOPTS_VALUE;             ///< PTS of the latest decoded frame (a frame without pts follows it)
 
 	// h264 parsing
 	std::vector<std::string> m_naluTypesAtStart;    ///< array of strings to log the H.264 frames at stream start
@@ -162,6 +163,7 @@ private:
 	int SendPacket(AVPacket *);
 	int ReceiveFrame(AVFrame **);
 	void RenderFrame(AVFrame *);
+	int64_t GetFrameDuration(const AVFrame *);
 	void UpdateStreamInfo(const AVFrame *);
 	void CheckForcingFrameDecode(void);
 	void OpenDecoder(void);
