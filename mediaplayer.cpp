@@ -1710,10 +1710,12 @@ void cDrmDeviceControl::Show(void)
 }
 
 /**
- * Hide the replay display
+ * Hide the replay display (and the message)
  */
 void cDrmDeviceControl::Hide(void)
 {
+	m_message.Close();
+
 	if (m_visible) {
 		LOGDEBUG2(L_MEDIA, "mediaplayer: %s:", __FUNCTION__);
 		delete m_pDisplayReplay;
@@ -1746,6 +1748,7 @@ void cDrmDeviceControl::ShowMode(void)
 				if (normalPlay)
 					return;         // no need to do indicate ">" unless there was a different mode displayed before
 
+				m_message.Close();
 				m_visible = m_modeOnly = true;
 				m_pDisplayReplay = Skins.Current()->DisplayReplay(m_modeOnly);
 			}
@@ -1782,6 +1785,7 @@ bool cDrmDeviceControl::ShowProgress(bool initial)
 		total = std::max(current, 1);
 
 	if (!m_visible) {
+		m_message.Close();
 		m_pDisplayReplay = Skins.Current()->DisplayReplay(m_modeOnly);
 		SetNeedsFastResponse(true);
 		m_visible = true;
@@ -1939,6 +1943,10 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 
 	CheckNewFile();
 
+	// a key closes the message and is handled as usual
+	if (key != kNone || m_message.TimedOut())
+		m_message.Close();
+
 	if (m_visible) {
 		if (m_timeoutShow && time(NULL) > m_timeoutShow) {
 			Hide();
@@ -2014,7 +2022,9 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			return osEnd;
 		case kBlue:
 			m_pDevice->NextZoomLevel();
-			Skins.QueueMessage(mtInfo, m_pDevice->ZoomLevelString());
+			// unlike a queued message, it doesn't wait for a key (shown in the visible replay display)
+			m_message.Show(m_pDevice->ZoomLevelString(), m_visible ? m_pDisplayReplay : nullptr);
+			doShowMode = false;
 			break;
 		default:
 			doShowMode = false;
