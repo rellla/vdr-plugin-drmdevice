@@ -218,8 +218,9 @@ The values are grouped like the sections of the setup menu.
 		passed through), so the receiver still gets a bitstream. The tempo is
 		normal during trick speed and in the last 10 seconds of a replay, so the
 		replay of a running recording doesn't stall at the live picture.
-		The tempo can be changed with SVDRP SPED. This isn't stored, the setup
-		value is the default at startup.
+		The tempo can be changed with SVDRP SPED or with the key macros
+		"@drmdevice Yellow 2" (+5%) and "@drmdevice Yellow 3" (-5%). This isn't
+		stored, the setup value is the default at startup.
 
 ### Video
 
@@ -547,6 +548,8 @@ Currently supported:
 	@drmdevice Green 1     Next zoom level
 	@drmdevice Green 2     Zoom off
 	@drmdevice Yellow 1    Switch the audio passthrough on/off
+	@drmdevice Yellow 2    Replay speed +5% (not stored, see drmdevice.ReplaySpeed)
+	@drmdevice Yellow 3    Replay speed -5%
 
 
 OpenGL/ES

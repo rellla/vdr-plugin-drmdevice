@@ -72,6 +72,10 @@ msgstr " Passthrough ausschalten"
 msgid " Switch passthrough on"
 msgstr " Passthrough einschalten"
 
+#, c-format
+msgid "Replay speed: %d%%"
+msgstr "Wiedergabegeschwindigkeit: %d%%"
+
 msgid "New Playlist"
 msgstr "Neue Playliste erstellen"
 
