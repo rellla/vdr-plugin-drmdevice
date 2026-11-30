@@ -234,3 +234,52 @@ TEST_CASE("cAc3Encoder: the pts of frames with a changed tempo", "[ac3encoder]")
 			REQUIRE(packets.pts[i] - packets.pts[i - 1] == AC3_FRAME_TICKS);
 	}
 }
+
+TEST_CASE("cAc3Encoder: the dialogue level", "[ac3encoder]") {
+	SECTION("is invalid without a syncword") {
+		const uint8_t data[8] = { 0x00, 0x77, 0, 0, 0, 0, 0, 0 };
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, sizeof(data)) == 0);
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, 7) == 0);
+		REQUIRE(cAc3Encoder::ParseDialnorm(nullptr, 8) == 0);
+	}
+
+	SECTION("of AC-3 stereo (acmod 2: dsurmod before lfeon)") {
+		// bsid 8, bsmod 0 | acmod 2, dsurmod 0, lfeon 0, dialnorm 23 (10111)
+		const uint8_t data[8] = { 0x0B, 0x77, 0, 0, 0x1C, 0x40, 0b01000010, 0b11100000 };
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, sizeof(data)) == 23);
+	}
+
+	SECTION("of AC-3 5.1 (acmod 7: cmixlev, surmixlev before lfeon)") {
+		// bsid 8, bsmod 0 | acmod 7, cmixlev 0, surmixlev 0, lfeon 1, dialnorm 27 (11011)
+		const uint8_t data[8] = { 0x0B, 0x77, 0, 0, 0x1C, 0x40, 0b11100001, 0b11011000 };
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, sizeof(data)) == 27);
+	}
+
+	SECTION("of E-AC-3") {
+		// strmtyp 0, substreamid 0, frmsiz | fscod 0, numblkscod 3, acmod 7, lfeon 1 | bsid 16, dialnorm 24 (11000)
+		const uint8_t data[8] = { 0x0B, 0x77, 0x01, 0xFF, 0b00111111, 0b10000110, 0b00000000, 0 };
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, sizeof(data)) == 24);
+	}
+
+	SECTION("0 is reserved and means -31 dB") {
+		const uint8_t data[8] = { 0x0B, 0x77, 0, 0, 0x1C, 0x40, 0b01000000, 0b00000000 };
+		REQUIRE(cAc3Encoder::ParseDialnorm(data, sizeof(data)) == cAc3Encoder::DEFAULT_DIALNORM);
+	}
+
+	SECTION("is kept by the encoder") {
+		if (!avcodec_find_encoder(AV_CODEC_ID_AC3))
+			SKIP("FFmpeg has no AC-3 encoder");
+
+		for (int dialnorm : { 31, 23, 1 }) {
+			cAc3Encoder encoder;
+			sPackets packets;
+			REQUIRE(encoder.Open(SAMPLE_RATE, TIMEBASE, dialnorm));
+			REQUIRE(encoder.GetDialnorm() == dialnorm);
+			EncodeFrames(encoder, packets, 6, AV_SAMPLE_FMT_FLTP, 4, 1024, 900000);
+
+			REQUIRE(!packets.data.empty());
+			INFO("dialnorm " << dialnorm);
+			REQUIRE(cAc3Encoder::ParseDialnorm(packets.data[0].data(), packets.data[0].size()) == dialnorm);
+		}
+	}
+}

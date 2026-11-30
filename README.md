@@ -314,7 +314,9 @@ The values are grouped like the sections of the setup menu.
 		is passed through (enabled or reported by the HDMI sink). This is for
 		receivers, which only decode AC-3 (e.g. via S/PDIF or the ARC of a TV).
 		The volume and the audio filters (equalizer, normalize, compression)
-		aren't applied to the encoded audio. FFmpeg needs the AC-3 encoder.
+		aren't applied to the encoded audio. Encoded AC-3 and E-AC-3 keep their
+		dialogue level (dialnorm) and dynamics, so the volume is the same as
+		with a passthrough. FFmpeg needs the AC-3 encoder.
 
 	drmdevice.AudioDisableAutoAES = 0
 		0 = default: append the AES parameters (IEC 60958 channel status) to
