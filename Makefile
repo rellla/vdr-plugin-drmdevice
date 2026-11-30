@@ -154,6 +154,7 @@ OBJS = $(PLUGINENTRY).o \
 	framesnapshot.o \
 	grab.o \
 	h264parser.o \
+	infomessage.o \
 	jittertracker.o \
 	logger.o \
 	mediaplayer.o \
