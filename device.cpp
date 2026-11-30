@@ -1950,8 +1950,9 @@ int cOutputDevice::PlayVideoInternal(cVideoStream *stream, cReassemblyBufferVide
 		}
 
 		int payloadOffset = 0;
-		if (pesPacket.HasPts() && !buffer->IsEmpty()) {
-			// received the first fragment of a new frame, finish the current reassembly buffer into an AVPacket
+		if ((pesPacket.HasPts() || buffer->StartsMpeg2Frame(pesPacket.GetPayload(), pesPacket.GetPayloadSize())) && !buffer->IsEmpty()) {
+			// received the first fragment of a new frame (old PES recordings may have a pts only
+			// on some MPEG2 pictures), finish the current reassembly buffer into an AVPacket
 			stream->PushAvPacket(buffer->PopAvPacket(), m_restartVideoDecoder.exchange(false));
 
 			// populate the cleared buffer with the next frame

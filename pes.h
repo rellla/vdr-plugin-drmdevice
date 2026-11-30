@@ -199,12 +199,16 @@ protected:
 class cReassemblyBufferVideo : public cReassemblyBuffer {
 public:
 	cReassemblyBufferVideo(void) : cReassemblyBuffer("vid") {}
-	/** Get the whole buffer as one AVPacket (a video PES packet contains at most one frame) */
+	/** Get the whole buffer as one AVPacket (a video PES packet contains at most one frame, see StartsMpeg2Frame()) */
 	AVPacket *PopAvPacket(void) override { return cReassemblyBuffer::PopAvPacket(m_buffer.GetSize()); }
 	bool ParseCodecHeader(const uint8_t *, int);
 	bool HasLeadingZero(const uint8_t *, int);
 	bool IsKeyFrame(const uint8_t *, int) const;
+	bool StartsMpeg2Frame(const uint8_t *, int);
 private:
+	static constexpr uint8_t MPEG2_PICTURE_START = 0x00;   ///< MPEG2 picture start code
+	static constexpr uint8_t MPEG2_GOP_START = 0xB8;       ///< MPEG2 group of pictures start code
+
 	static constexpr uint32_t VIDEO_FRAME_START_CODE = 0x00'0001;  ///< start code of a video frame
 	static constexpr int VIDEO_FRAME_START_CODE_LEN = 3;           ///< length of the start code in bytes
 
