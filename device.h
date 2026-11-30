@@ -305,6 +305,7 @@ private:
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)
+	std::atomic<bool> m_restartReplay = false;      ///< the replay starts again with the new tempo (see RestartReplay())
 	cTimeMs m_replayTempoTimer;                     ///< interval of the check of the replay tempo
 
 	std::atomic<PlaybackMode> m_playbackMode = NONE; ///< current playback mode
@@ -346,6 +347,7 @@ private:
 	bool DropDamagedVideo(void);
 	void FlushAudio(void);
 	void UpdateReplayTempo(void);
+	void RestartReplay(cControl *);
 	bool VideoStreamStarted(void);
 	void DeleteDecoderAndOutput(void);
 	void ResetPipStreamLocked(void);

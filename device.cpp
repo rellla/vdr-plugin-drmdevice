@@ -26,6 +26,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 }
 
+#include <vdr/dvbplayer.h>
 #include <vdr/dvbspu.h>
 #include <vdr/player.h>
 #include <vdr/plugin.h>
@@ -158,7 +159,8 @@ void cOutputDevice::MainThreadHook(void)
  * Set the tempo of a replay
  *
  * This is also used by SVDRP, which doesn't store it, so the setup value stays
- * the default at startup. It is applied with the next MainThreadHook().
+ * the default at startup. It is applied with the next MainThreadHook(), a
+ * running replay starts again at the current position (see RestartReplay()).
  *
  * @param percent      tempo in % (100: normal)
  */
@@ -166,6 +168,7 @@ void cOutputDevice::SetReplaySpeed(int percent)
 {
 	m_replaySpeed = std::clamp(percent, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX);
 	LOGDEBUG("device: %s: replay speed %d%%", __FUNCTION__, m_replaySpeed.load());
+	m_restartReplay = true;
 	m_replayTempoTimer.Set(0);
 }
 
@@ -200,20 +203,55 @@ void cOutputDevice::UpdateReplayTempo(void)
 
 	m_replayTempoTimer.Set(REPLAY_TEMPO_CHECK_MS);
 
-	double tempo = 1.0;
-	if (m_replaySpeed != 100 && !Transferring()) {
-		int current, total;
 #if APIVERSNUM >= 20402
-		cMutexLock lock;
-		cControl *control = cControl::Control(lock, true);
+	cMutexLock lock;
+	cControl *control = cControl::Control(lock, true);
 #else
-		cControl *control = cControl::Control(true);
+	cControl *control = cControl::Control(true);
 #endif
-		if (control && control->GetIndex(current, total) && total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
-			tempo = m_replaySpeed / 100.0;
-	}
+
+	double tempo = 1.0;
+	int current, total;
+	if (m_replaySpeed != 100 && !Transferring() && control && control->GetIndex(current, total) &&
+	    total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
+		tempo = m_replaySpeed / 100.0;
 
 	m_pAudio->SetReplayTempo(tempo);
+
+	// the buffered audio has the old tempo
+	if (m_restartReplay)
+		RestartReplay(control);
+}
+
+/**
+ * Start the replay again at the current position
+ *
+ * The buffers are emptied and filled again from the recording, like VDR does
+ * after a change of the audio track. So a new tempo applies at once instead of
+ * after the buffered audio. During a pause it waits for the replay to continue.
+ * Only the replay of a recording is supported.
+ *
+ * @param control     the replay control (nullptr: no replay)
+ */
+void cOutputDevice::RestartReplay(cControl *control)
+{
+	cDvbPlayerControl *replay = dynamic_cast<cDvbPlayerControl *>(control);
+	if (!replay) {
+		m_restartReplay = false;
+		return;
+	}
+
+	bool play, forward;
+	int speed;
+	if (!replay->GetReplayMode(play, forward, speed) || !play || speed != -1)
+		return;
+
+	int current, total;
+	if (replay->GetIndex(current, total, true)) {
+		LOGDEBUG2(L_SOUND, "device: %s: at frame %d", __FUNCTION__, current);
+		replay->Goto(current);
+	}
+	m_restartReplay = false;
 }
 
 /**
