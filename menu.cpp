@@ -219,7 +219,9 @@ enum Hotkeys {
 	ZOOMNEXT,
 	ZOOMOFF,
 	AUDIOKEYBASE = 130,
-	PASSTHROUGHTOGGLE
+	PASSTHROUGHTOGGLE,
+	REPLAYSPEEDUP,
+	REPLAYSPEEDDOWN
 };
 
 /**
@@ -324,6 +326,11 @@ cString cDeviceHotkeys::Execute(cOutputDevice *device, int code)
 		case PASSTHROUGHTOGGLE:
 			device->TogglePassthrough();
 			return device->PassthroughString();
+		case REPLAYSPEEDUP:
+		case REPLAYSPEEDDOWN:
+			// not stored
+			device->SetReplaySpeed(device->GetReplaySpeed() + (code == REPLAYSPEEDUP ? REPLAY_SPEED_STEP : -REPLAY_SPEED_STEP));
+			return cString::sprintf(tr("Replay speed: %d%%"), device->GetReplaySpeed());
 		default:
 			break;
 	}

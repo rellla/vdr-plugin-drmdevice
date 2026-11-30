@@ -76,6 +76,7 @@ public:
 
 private:
 	static constexpr int HOTKEY_TIMEOUT_MS = 2000;      ///< time for the number after a color key
+	static constexpr int REPLAY_SPEED_STEP = 5;         ///< change of the replay tempo by a hotkey (%)
 
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
