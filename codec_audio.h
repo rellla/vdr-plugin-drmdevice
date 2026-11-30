@@ -107,6 +107,8 @@ private:
 	cSpdifMuxer m_spdif;                        ///< spdif muxer
 	cAc3Encoder m_ac3Encoder;                   ///< AC-3 encoder for multichannel audio
 	cAudioTempo m_tempo;                        ///< changes the tempo of a replay
+	int m_dialnorm = 0;                         ///< dialogue level of AC-3 and E-AC-3 (0: unknown)
+	bool m_drc = true;                          ///< the decoder compresses the dynamics (see SetDynamicRangeCompression())
 
 	void CloseCodec(void);
 	bool ShouldTryPassthrough(void);
@@ -117,6 +119,7 @@ private:
 	bool ShouldEncode(const AVFrame *);
 	bool EncodeAc3(const AVFrame *);
 	bool PlayFrame(AVFrame *, double);
+	void SetDynamicRangeCompression(bool);
 };
 
 #endif

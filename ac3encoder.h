@@ -38,11 +38,15 @@ public:
 	cAc3Encoder(const cAc3Encoder &) = delete;
 	cAc3Encoder &operator=(const cAc3Encoder &) = delete;
 
+	static constexpr int DEFAULT_DIALNORM = 31;         ///< dialogue level -31 dB (the receiver doesn't change the level)
+
 	static bool CanEncode(int);
-	bool Open(int, AVRational);
+	static int ParseDialnorm(const uint8_t *, int);
+	bool Open(int, AVRational, int = DEFAULT_DIALNORM);
 	void Close(void);
 	bool IsOpen(void) const { return m_pCtx != nullptr; }                      ///< true, if the encoder is open
 	int GetSampleRate(void) const { return m_pCtx ? m_pCtx->sample_rate : 0; } ///< sample rate of the encoder (0, if closed)
+	int GetDialnorm(void) const { return m_dialnorm; }                         ///< dialogue level of the encoded stream (-dB)
 	void Flush(void);
 	void SetTempo(double);
 	bool Encode(const AVFrame *, const std::function<void(const AVPacket *)> &);
@@ -60,6 +64,7 @@ private:
 	AVPacket *m_pPacket = nullptr;                      ///< encoded packet
 	int64_t m_basePts = AV_NOPTS_VALUE;                 ///< pts of the first sample after the last reset
 	int64_t m_encodedSamples = 0;                       ///< samples encoded since the last reset
+	int m_dialnorm = DEFAULT_DIALNORM;                  ///< dialogue level of the encoded stream (-dB)
 	double m_tempo = 1.0;                               ///< tempo of the frames: a sample covers m_tempo samples of the pts
 
 	bool SetupConverter(const AVFrame *);
