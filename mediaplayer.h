@@ -25,6 +25,7 @@ extern "C" {
 }
 
 #include <vdr/player.h>
+#include <vdr/plugin.h>
 #include <vdr/tools.h>
 
 #include "infomessage.h"
@@ -76,7 +77,7 @@ private:
  */
 class cDrmDevicePlayer : public cPlayer, cThread {
 public:
-	cDrmDevicePlayer(const char *, cOutputDevice *);
+	cDrmDevicePlayer(const char *, cOutputDevice *, bool = false);
 	virtual ~cDrmDevicePlayer();
 
 	// positioning (like cDvbPlayer)
@@ -88,6 +89,9 @@ public:
 	void Goto(int, bool = false);
 	bool CanSeek(void) { return m_seekable; }                                 ///< true, if the current file is seekable
 	bool IsActive(void) { return cThread::Active(); }                         ///< true, if the player thread is running
+
+	/** get the file with the resume positions */
+	static std::string ResumeFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/resume"; }
 
 	// cPlayer
 	virtual double FramesPerSecond(void) { return m_fps; }                    ///< get the frame rate of the current file
@@ -156,6 +160,7 @@ private:
 	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream)
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
+	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
@@ -210,7 +215,7 @@ private:
  */
 class cDrmDeviceControl : public cControl {
 public:
-	cDrmDeviceControl(const char *, cOutputDevice *);
+	cDrmDeviceControl(const char *, cOutputDevice *, bool = false);
 	virtual ~cDrmDeviceControl();
 
 	virtual void Show(void);

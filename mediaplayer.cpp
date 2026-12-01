@@ -389,11 +389,13 @@ static constexpr int64_t RESUME_BACKUP_MS = 10000;
  *
  * @param url             file or playlist to be played
  * @param device          pointer to device
+ * @param fromStart       true: play the (first) file from the start, false: continue at the stored position
  */
-cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device)
+cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool fromStart)
 	: cPlayer(pmAudioVideo),
 	  cThread("drmdev player"),
-	  m_pDevice(device)
+	  m_pDevice(device),
+	  m_fromStart(fromStart)
 {
 	m_pSource = (char *) malloc(1 + strlen(url));
 	strcpy(m_pSource, url);
@@ -985,9 +987,9 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 
 	// resume the replay of local files (like cDvbPlayer)
 	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/';
-	cMediaResume resume(std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/resume");
+	cMediaResume resume(ResumeFile());
 
-	if (canResume) {
+	if (canResume && !m_fromStart) {
 		int64_t positionMs = resume.Get(url);
 		if (positionMs > 0 && positionMs < m_durationMs) {
 			LOCK_THREAD;
@@ -995,6 +997,8 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 			LOGINFO("mediaplayer: resuming replay at %s", *IndexToHMSF(positionMs / 1000, false, 1));
 		}
 	}
+
+	m_fromStart = false;    // only the first file
 
 	bool ended = false;
 	while (Running() && !m_stopFile) {
@@ -1664,9 +1668,10 @@ static constexpr int STAY_SECONDS_OFF_END = 10;
  *
  * @param url             file or playlist to be played
  * @param device          pointer to device
+ * @param fromStart       true: play the (first) file from the start, false: continue at the stored position
  */
-cDrmDeviceControl::cDrmDeviceControl(const char *url, cOutputDevice *device)
-	: cControl(m_pPlayer = new cDrmDevicePlayer(url, device)),
+cDrmDeviceControl::cDrmDeviceControl(const char *url, cOutputDevice *device, bool fromStart)
+	: cControl(m_pPlayer = new cDrmDevicePlayer(url, device, fromStart)),
 	  m_pDevice(device)
 {
 	m_pControl = this;
