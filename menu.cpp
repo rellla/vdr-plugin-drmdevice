@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <ftw.h>
 #include <string>
 #include <unistd.h>
@@ -151,20 +152,21 @@ void cDeviceMenu::MediaMenu(const std::string &source)
 
 /**
  * Create main menu
+ *
+ * @param current    index of the selected item (-1: keep the selection)
  */
-void cDeviceMenu::MainMenu(void)
+void cDeviceMenu::MainMenu(int current)
 {
-	int current;
-
 	m_shownMenu = ShownMenu::Main;
 
-	current = Current();               // get current menu item index
+	if (current < 0)
+		current = Current();           // get current menu item index
 	Clear();                           // clear the menu
 
 	// mediaplayer
 	Add(SeparatorName("Mediaplayer"));
-	Add(new cOsdItem(hk(tr(" Files")), osUser8));
-	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));
+	Add(new cOsdItem(hk(tr(" Files")), osUser8));      // FILES_ITEM
+	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));  // PLAYLISTS_ITEM
 
 	Add(SeparatorSpace());
 
@@ -466,6 +468,19 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 		return osEnd;
 	}
 
+	// Back returns to the parent folder and to the main menu (like VDR's recordings menu)
+	if (key == kBack && m_shownMenu == ShownMenu::Files) {
+		if (m_path.size() > strlen(cVideoDirectory::Name()))
+			ParentFolder();
+		else
+			MainMenu(FILES_ITEM);
+		return osContinue;
+	}
+	if (key == kBack && m_shownMenu == ShownMenu::Playlists) {
+		MainMenu(PLAYLISTS_ITEM);
+		return osContinue;
+	}
+
 	state = cOsdMenu::ProcessKey(key);
 
 	switch (state) {
@@ -515,14 +530,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 			if (!item)                      // empty menu
 				break;
 			if (strcasestr(item->Text(), "[..]")) {
-				std::string newPath = m_path.substr(0 ,m_path.find_last_of("/"));
-
-				if (!m_lastItem.empty())
-					m_lastItem.clear();
-				m_lastItem = m_path.substr(m_path.find_last_of("/") + 1);
-
-				m_path = newPath;
-				FindFileMenu(m_path);
+				ParentFolder();
 				break;
 			}
 			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
@@ -699,6 +707,20 @@ eOSState cDeviceMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState state)
 		default:
 			return state;
 	}
+}
+
+/**
+ * Show the parent folder in the file menu with the current folder selected
+ */
+void cDeviceMenu::ParentFolder(void)
+{
+	size_t slash = m_path.find_last_of('/');
+	if (slash == std::string::npos)
+		return;
+
+	m_lastItem = m_path.substr(slash + 1);
+	m_path.resize(slash);
+	FindFileMenu(m_path);
 }
 
 /**

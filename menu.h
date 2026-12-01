@@ -116,13 +116,17 @@ private:
 	cOsdItem *m_pStatisticsItem = nullptr;              ///< main menu item, which toggles the statistics overlay
 
 	// mediaplayer
+	static constexpr int FILES_ITEM = 1;                ///< index of the item "Files" in the main menu
+	static constexpr int PLAYLISTS_ITEM = 2;            ///< index of the item "Playlists" in the main menu
+
 	void PlayListMenu(void);
 	void UpdatePlayListMenu(void);
-	void MainMenu(void);
+	void MainMenu(int = -1);
 	void MediaMenu(const std::string &);
 	void SelectPlaylistMenu(int = 0);
 	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
 	void FindFileMenu(const std::string &);
+	void ParentFolder(void);
 	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);
 	std::string m_path;                                 ///< current directory of the file menu
