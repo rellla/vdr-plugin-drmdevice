@@ -743,6 +743,10 @@ Playback can be started with svdrp or via the main menu. If the mediaplayer is c
 the main menu, you can either choose a previously created playlist, create a new playlist or
 simply play a single file.
 
+The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
+mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
+mka, mp2, mp3, oga, ogg, opus, wav, wma) and playlists (m3u, m3u8).
+
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. A HLS stream (a m3u8
 url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead. FFmpeg
