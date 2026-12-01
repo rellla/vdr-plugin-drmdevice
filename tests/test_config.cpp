@@ -227,10 +227,11 @@ TEST_CASE("cDeviceConfig - CompareCurrentMode", "[config]") {
 TEST_CASE("cDeviceConfig - zoom levels", "[config]") {
 	cDeviceConfig config;
 
-	// defaults: 2.39:1 and 2.00:1 on 16:9
+	// defaults: 2.39:1, 2.00:1 and 16:9 letterboxed in 4:3 on 16:9
 	REQUIRE(config.ConfigZoomLevel[0] == 344);
 	REQUIRE(config.ConfigZoomLevel[1] == 125);
-	REQUIRE(config.ConfigZoomLevel[2] == 0);
+	REQUIRE(config.ConfigZoomLevel[2] == 333);
+	REQUIRE(config.ConfigZoomLevel[3] == 0);
 
 	REQUIRE(config.SetupParse("ZoomLevel1", "200"));
 	REQUIRE(config.ConfigZoomLevel[0] == 200);
