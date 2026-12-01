@@ -35,7 +35,7 @@ class cOutputDevice;
 typedef enum {
 	Initial,       ///< no hotkey prefix pressed
 	Blue,          ///< blue was pressed, a number selects a pip function
-	Red,           ///< red was pressed, a number selects a detach/attach function
+	Red,           ///< red was pressed, a number selects a device function (detach, attach, statistics)
 	Green,         ///< green was pressed, a number selects a zoom function
 	Yellow         ///< yellow was pressed, a number selects an audio function
 } HotkeyState;
@@ -113,6 +113,7 @@ private:
 	void HandleHotKey(int);
 	cOsdItem *m_pZoomItem = nullptr;                    ///< main menu item, which selects the next zoom level
 	cOsdItem *m_pPassthroughItem = nullptr;             ///< main menu item, which toggles the passthrough
+	cOsdItem *m_pStatisticsItem = nullptr;              ///< main menu item, which toggles the statistics overlay
 
 	// mediaplayer
 	void PlayListMenu(void);

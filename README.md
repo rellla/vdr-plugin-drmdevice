@@ -557,6 +557,7 @@ Currently supported:
 	@drmdevice Blue 6      Switch main stream to pip channel and close pip
 	@drmdevice Red 1       Detach device
 	@drmdevice Red 2       Attach device
+	@drmdevice Red 3       Show the statistics over the picture on/off
 	@drmdevice Green 1     Next zoom level
 	@drmdevice Green 2     Zoom off
 	@drmdevice Yellow 1    Switch the audio passthrough on/off
@@ -849,7 +850,8 @@ The setup menu of the plugin helps with problems:
 - "Statistics" shows the current state: the video and audio stream, the video decoder
   (hardware or software), the deinterlacer, the display mode, the audio output, the
   repeated and dropped frames and the offset of the video to the audio (0: as configured
-  with drmdevice.AudioDelay).
+  with drmdevice.AudioDelay). The plugin menu ("Statistics") and the key macro
+  "@drmdevice Red 3" show them over the picture, until they are switched off again.
 - "Expert settings" contains settings, which may help with problems of the decoder or the
   buffering.
 - "Logging" enables the debug logs (see drmdevice.LogLevel), which show further details in

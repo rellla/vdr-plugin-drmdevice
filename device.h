@@ -31,6 +31,7 @@ extern "C"
 #include "jittertracker.h"
 #include "pes.h"
 #include "statemachine.h"
+#include "statistics.h"
 #include "services/zapcache_service.h"
 
 class cAudioDecoder;
@@ -208,6 +209,9 @@ public:
 	// Logging, statistics
 	void GetStats(int *, int *, int *);
 	bool GetAvOffsetMs(int &);
+	void ToggleStatistics(void) { m_statistics.Toggle(); }  ///< switch the statistics overlay on or off
+	/** true, if the statistics overlay is switched on */
+	bool IsStatisticsShown(void) { return m_statistics.IsShown(); }
 	const cTsVideoCheck &GetTsVideoCheck(void) const { return m_tsVideoCheck; } ///< checks the video TS packets
 
 	// Mediaplayer
@@ -308,6 +312,7 @@ private:
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)
 	std::atomic<bool> m_restartReplay = false;      ///< the replay starts again with the new tempo (see RestartReplay())
 	cTimeMs m_replayTempoTimer;                     ///< interval of the check of the replay tempo
+	cStatisticsOverlay m_statistics{this};          ///< statistics over the picture
 
 	std::atomic<PlaybackMode> m_playbackMode = NONE; ///< current playback mode
 	int m_audioChannelID = -1;       ///< current audio channel ID
