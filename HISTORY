@@ -302,3 +302,63 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
 - The README says, that the plugin starts detached without a display mode.
 - Split device.cpp: the pip control and the state transitions are in their own
   files.
+
+2026-12-02: Version 2.5.0
+
+- Replay speed (setup ReplaySpeed, SVDRP SPED, the key macros
+  "@drmdevice Yellow 2/3"): recordings and the mediaplayer are played with
+  50 - 200% (the pitch of the audio is kept). Passed through audio is encoded
+  to AC-3 again with the level of the source. Trick speeds and the last 10s
+  of a recording are played normally. A changed tempo starts the replay again
+  at the current position. Other plugins get the tempo with the service
+  ReplaySpeed-v1.0 (replayspeed_service.h, MIT license, other output plugins
+  can provide it, too).
+- Dialogue boost (setup AudioDialogBoost): 1 - 12 dB, the channels except the
+  front centre are lowered, so the dialogue of a multichannel mix gets clearer.
+- The key macros are handled without the menu and their messages (e.g. the
+  zoom level) don't wait for a key anymore, also in the mediaplayer.
+- The statistics show the a/v offset of the a/v sync and the buffered audio.
+  The plugin menu and the key macro "@drmdevice Red 3" show the statistics
+  over the picture.
+- Fixed the zoom: it cropped from the top left corner, not from the centre.
+  The zoom magnifies the picture on the screen now, so a picture with a
+  pillarbox grows to the width of the screen. The new zoom level 3 (+33.3%)
+  fills a 16:9 screen with a 16:9 picture, which is letterboxed in 4:3. The
+  plugin menu selects a zoom level from a list, too.
+- Fixed old PES recordings with MPEG-2 video: pictures without pts were lost.
+- Fixed a crash with software decoded video in other formats than YUV420P
+  (e.g. png, 4:2:2 or 10 bit): they are converted to NV12, too.
+- The mediaplayer gets the file of the resume positions in the main thread
+  (VDR logged an error, because cPlugin::CacheDirectory() isn't thread safe).
+- Mediaplayer:
+  - The mediaplayer comes first in the main menu ("Files" and "Playlists"),
+    followed by zoom, audio, statistics, detach and pip.
+  - File menu: Ok plays the file (continues at the stored position), Red
+    opens the commands (add the file or folder to a playlist, create a new
+    playlist), Green plays the file from the start, Yellow deletes it and Blue
+    shows its info (size, date, duration, streams, the stored position and
+    the info of a recording).
+  - Playlist menu: play, edit (play from an entry, remove entries) and delete
+    the playlists.
+  - The Back key returns to the parent folder and to the main menu, the Back
+    key of a replay to the file or playlist menu.
+  - Shows more audio and video files (e.g. flac, ogg, opus, m4a, wav, webm,
+    mov) by the extension at the end of the file name.
+  - Plays the parts of a recording together, also of the old PES recordings
+    (001.vdr), so the rest of the recording can be played and positioned.
+  - Shows pictures (e.g. jpg, png): a picture stays on the screen until the
+    replay is stopped or the next file is selected, large pictures are
+    reduced to 3840x2160.
+- The OpenGL/ES OSD converts the coordinates of the bitmap areas in all draw
+  functions (the area isn't extended to the corner of the OSD anymore), a
+  missing pixmap doesn't crash anymore.
+- The version only shows the git hash, if the source isn't a release.
+- FFmpeg 5.1 or newer is needed (it was needed before, too), the code for
+  older versions is removed.
+- The README describes the new features and the services, which drmdevice
+  offers and uses, in one section.
+- Fixed wrong comments and the commented out logs, added the missing
+  documentation, removed unused code and renamed the decoder files
+  (codec_audio -> audiodecoder, codec_video -> videodecoder).
+- Added tests for the state machine, the HDR metadata, the dialogue boost, the
+  zoom and the playlists. The CI builds on arm64, too.
