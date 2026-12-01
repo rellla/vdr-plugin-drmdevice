@@ -1682,6 +1682,13 @@ void cVideoRender::SetPipSize(bool useAlt)
 /*****************************************************************************
  * Buffer reuse strategy: use-once
  ****************************************************************************/
+/**
+ * Get a clean buffer, which is destroyed after it was shown (trick speed)
+ *
+ * @param pool    the pool
+ *
+ * @return        the buffer (nullptr, if none is available)
+ */
 cDrmBuffer *cBufferStrategyUseOnce::GetBuffer(cDrmBufferPool *pool, AVDRMFrameDescriptor *)
 {
 	cDrmBuffer *buf = pool->FindUninitilized();
@@ -1695,6 +1702,17 @@ cDrmBuffer *cBufferStrategyUseOnce::GetBuffer(cDrmBufferPool *pool, AVDRMFrameDe
 /*****************************************************************************
  * Buffer reuse strategy: reuse
  ****************************************************************************/
+/**
+ * Get the buffer, which imported the DMA-BUF of the frame already, or a clean one
+ *
+ * The decoder reuses its DMA-BUFs, so their imports are reused, too. If the pool
+ * is full, the imports of the DMA-BUFs, which the decoder closed, are destroyed.
+ *
+ * @param pool         the pool
+ * @param primedata    DRM descriptor of the decoded frame
+ *
+ * @return             the buffer (nullptr, if none is available)
+ */
 cDrmBuffer *cBufferStrategyReuseHardware::GetBuffer(cDrmBufferPool *pool, AVDRMFrameDescriptor *primedata)
 {
 	cDrmBuffer *buf = pool->FindByDmaBufHandle(primedata->objects[0].fd);
@@ -1712,6 +1730,13 @@ cDrmBuffer *cBufferStrategyReuseHardware::GetBuffer(cDrmBufferPool *pool, AVDRMF
 	return pool->FindUninitilized();
 }
 
+/**
+ * Get a used buffer, which isn't shown anymore, or a clean one
+ *
+ * @param pool    the pool
+ *
+ * @return        the buffer (nullptr, if none is available)
+ */
 cDrmBuffer *cBufferStrategyReuseSoftware::GetBuffer(cDrmBufferPool *pool, AVDRMFrameDescriptor *)
 {
 	cDrmBuffer *buf = pool->FindNoPresentationPending();
@@ -1725,6 +1750,17 @@ cDrmBuffer *cBufferStrategyReuseSoftware::GetBuffer(cDrmBufferPool *pool, AVDRMF
 /*****************************************************************************
  * Decoding strategy: software
  ****************************************************************************/
+/**
+ * Copy a software decoded NV12 frame into a dumb buffer
+ *
+ * A reused buffer is created again, if the size of the frame changed.
+ *
+ * @param buf            the drm buffer
+ * @param drmDeviceFd    file descriptor of the drm device
+ * @param inframe        the decoded frame (it is freed)
+ *
+ * @return               a DRM_PRIME frame, which references the buffer
+ */
 AVFrame *cDecodingStrategySoftware::PrepareDrmBuffer(cDrmBuffer *buf, int drmDeviceFd, AVFrame *inframe)
 {
 	// a reused buffer may have a different size after a resolution change
@@ -1775,6 +1811,15 @@ AVFrame *cDecodingStrategySoftware::PrepareDrmBuffer(cDrmBuffer *buf, int drmDev
 /*****************************************************************************
  * Decoding strategy: hardware
  ****************************************************************************/
+/**
+ * Import the DMA-BUFs of a hardware decoded frame into a clean buffer
+ *
+ * @param buf            the drm buffer
+ * @param drmDeviceFd    file descriptor of the drm device
+ * @param frame          the decoded DRM_PRIME frame
+ *
+ * @return               the given frame
+ */
 AVFrame *cDecodingStrategyHardware::PrepareDrmBuffer(cDrmBuffer *buf, int drmDeviceFd, AVFrame *frame)
 {
 	if (!buf->IsDirty()) {

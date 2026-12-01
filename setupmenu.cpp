@@ -554,6 +554,13 @@ void cDeviceSetupMenu::LoadValues(void)
 	m_cShowChannelSwitchDurationMessage = m_pConfig->ConfigShowChannelSwitchDurationMessage;
 }
 
+/**
+ * Build the texts of the display modes
+ *
+ * The order is the one of the setup values: default, match video, match video
+ * (interlaced) and the modes of the display. The automatic modes show the
+ * current mode.
+ */
 void cDeviceSetupMenu::BuildDisplayModeList(void)
 {
 	m_displayMode.clear();
@@ -599,6 +606,7 @@ void cDeviceSetupMenu::BuildDisplayModeList(void)
 		m_displayModePtrs.push_back(s.c_str());
 }
 
+/** Build the texts of the modes of the fast channel switch */
 void cDeviceSetupMenu::BuildChannelSwitchModeList(void)
 {
 	m_channelSwitchMode.clear();

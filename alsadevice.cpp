@@ -38,6 +38,11 @@ static void AlsaNoopCallback( __attribute__ ((unused))
 {
 }
 
+/**
+ * Create the alsa device (it is opened by Init())
+ *
+ * @param m_pConfig    the configuration
+ */
 cAlsaDevice::cAlsaDevice(cDeviceConfig *m_pConfig)
 	: m_pPCMDevice(m_pConfig->ConfigAudioPCMDevice),
 	  m_pMixerChannel(m_pConfig->ConfigAudioMixerChannel),
