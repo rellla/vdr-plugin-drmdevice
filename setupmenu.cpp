@@ -339,6 +339,7 @@ void cDeviceSetupMenu::Create(int current)
 		if (m_cAudioCompression)
 			Add(new cMenuEditIntItem(tr(" Max compression factor (/1000)"), &m_cAudioMaxCompression, 0, 10000));
 		Add(new cMenuEditIntItem(tr("Reduce stereo volume (/1000)"), &m_cAudioStereoDescent, 0, 1000));
+		Add(new cMenuEditIntItem(tr("Dialogue boost (dB)"), &m_cAudioDialogBoost, 0, cDeviceConfig::DIALOG_BOOST_MAX_DB, trVDR("off")));
 		Add(new cMenuEditBoolItem(tr("Enable audio equalizer"), &m_cAudioEq, trVDR("no"), trVDR("yes")));
 		if (m_cAudioEq) {
 			Add(new cMenuEditIntItem(tr(" 60 Hz band gain"),   &m_cAudioEqBand[0], -15, 1));
@@ -603,6 +604,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	m_cAudioCompression        = m_pConfig->ConfigAudioCompression;
 	m_cAudioMaxCompression     = m_pConfig->ConfigAudioMaxCompression;
 	m_cAudioStereoDescent      = m_pConfig->ConfigAudioStereoDescent;
+	m_cAudioDialogBoost        = m_pConfig->ConfigAudioDialogBoost;
 
 	//
 	// Audio equalizer
@@ -827,6 +829,7 @@ void cDeviceSetupMenu::Store(void)
 	bool compressionChanged = StoreChanged("AudioCompression", m_pConfig->ConfigAudioCompression, m_cAudioCompression);
 	compressionChanged |= StoreChanged("AudioMaxCompression", m_pConfig->ConfigAudioMaxCompression, m_cAudioMaxCompression);
 	bool stereoDescentChanged = StoreChanged("AudioStereoDescent", m_pConfig->ConfigAudioStereoDescent, m_cAudioStereoDescent);
+	StoreChanged("AudioDialogBoost", m_pConfig->ConfigAudioDialogBoost, m_cAudioDialogBoost);
 
 	//
 	// Audio equalizer

@@ -15,6 +15,12 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <type_traits>
+
+extern "C" {
+#include <libavutil/channel_layout.h>
+#include <libavutil/samplefmt.h>
+}
 
 #include "audioprocessor.h"
 #include "logger.h"
@@ -309,5 +315,77 @@ void cAudioProcessor::Amplify(int16_t *samples, int count, int volume)
 			t = INT16_MAX;
 		}
 		samples[i] = t;
+	}
+}
+
+/**
+ * Scale every stride-th sample
+ *
+ * The samples are copied in and out, because the data is only bytes.
+ *
+ * @tparam T        type of a sample
+ * @param data      the samples
+ * @param first     index of the first sample to scale
+ * @param count     number of samples to scale
+ * @param stride    distance between two samples of the channel
+ * @param gain      gain factor (at most 1, so integers can't clip)
+ */
+template<typename T>
+static void ScaleSamples(uint8_t *data, int first, int count, int stride, float gain)
+{
+	for (int i = 0; i < count; i++) {
+		uint8_t *p = data + (first + static_cast<size_t>(i) * stride) * sizeof(T);
+		T sample;
+		memcpy(&sample, p, sizeof(T));
+		sample = static_cast<T>(std::is_floating_point<T>::value ? sample * gain : std::lrint(sample * gain));
+		memcpy(p, &sample, sizeof(T));
+	}
+}
+
+/**
+ * Make the dialogue clearer: lower all channels except the front centre
+ *
+ * The dialogue of a multichannel mix is mainly in the front centre channel.
+ * Lowering the other channels instead of raising the centre can't clip. Audio
+ * without a centre channel (e.g. stereo) isn't changed.
+ *
+ * @param frame     decoded frame (changed in place)
+ * @param db        boost of the dialogue in dB (0: off)
+ */
+void cAudioProcessor::BoostDialog(AVFrame *frame, int db)
+{
+	int center = av_channel_layout_index_from_channel(&frame->ch_layout, AV_CHAN_FRONT_CENTER);
+	if (db <= 0 || center < 0 || av_frame_make_writable(frame) < 0)
+		return;
+
+	AVSampleFormat format = static_cast<AVSampleFormat>(frame->format);
+	bool planar = av_sample_fmt_is_planar(format);
+	int channels = frame->ch_layout.nb_channels;
+	float gain = std::pow(10.0f, -db / 20.0f);
+
+	for (int ch = 0; ch < channels; ch++) {
+		if (ch == center)
+			continue;
+
+		uint8_t *data = frame->extended_data[planar ? ch : 0];
+		int first = planar ? 0 : ch;
+		int stride = planar ? 1 : channels;
+
+		switch (av_get_packed_sample_fmt(format)) {
+		case AV_SAMPLE_FMT_S16:
+			ScaleSamples<int16_t>(data, first, frame->nb_samples, stride, gain);
+			break;
+		case AV_SAMPLE_FMT_S32:
+			ScaleSamples<int32_t>(data, first, frame->nb_samples, stride, gain);
+			break;
+		case AV_SAMPLE_FMT_FLT:
+			ScaleSamples<float>(data, first, frame->nb_samples, stride, gain);
+			break;
+		case AV_SAMPLE_FMT_DBL:
+			ScaleSamples<double>(data, first, frame->nb_samples, stride, gain);
+			break;
+		default:
+			return;    // unsigned 8 bit audio isn't boosted
+		}
 	}
 }

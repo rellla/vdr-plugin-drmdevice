@@ -64,6 +64,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "AudioCompression"))      { ConfigAudioCompression = atoi(value);
 	} else if (!strcasecmp(name, "AudioMaxCompression"))   { ConfigAudioMaxCompression = atoi(value);
 	} else if (!strcasecmp(name, "AudioStereoDescent"))    { ConfigAudioStereoDescent = atoi(value);
+	} else if (!strcasecmp(name, "AudioDialogBoost"))      { ConfigAudioDialogBoost = std::clamp(atoi(value), 0, DIALOG_BOOST_MAX_DB);
 
 	// Audio Equalizer
 	} else if (!strcasecmp(name, "AudioEq"))               { ConfigAudioEq = atoi(value);
