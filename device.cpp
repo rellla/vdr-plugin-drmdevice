@@ -1757,6 +1757,32 @@ void cOutputDevice::GetStats(int *duped, int *dropped, int *counter)
 	}
 }
 
+/**
+ * Get the a/v offset, which the a/v sync checked last
+ *
+ * The sync compares the pts of the next frame with the heard audio, right
+ * before the frame is shown, and corrects an offset of more than
+ * AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS / AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS
+ * by dropping or repeating frames. The configured delay is subtracted, so the
+ * offset is 0, if the video and the audio play as configured.
+ *
+ * @param[out] offsetMs  video pts - audio pts - delay in ms (positive: the video is ahead)
+ *
+ * @return false, if there is no checked offset (e.g. no video or audio yet)
+ */
+bool cOutputDevice::GetAvOffsetMs(int &offsetMs)
+{
+	if (!m_pRender)
+		return false;
+
+	int64_t syncOffsetMs = m_pRender->GetSyncOffsetMs();
+	if (syncOffsetMs == AV_NOPTS_VALUE)
+		return false;
+
+	offsetMs = static_cast<int>(syncOffsetMs);
+	return true;
+}
+
 /*********************************************************************
  * cOutputDevice public API - mediaplayer
  ********************************************************************/

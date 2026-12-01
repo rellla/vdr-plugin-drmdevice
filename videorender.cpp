@@ -677,6 +677,7 @@ void cVideoRender::Stop(void)
 bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 {
 	int audioBehindVideoByMs = videoPtsMs - audioPtsMs - m_pDevice->GetVideoAudioDelayMs();
+	m_syncOffsetMs = audioBehindVideoByMs;
 
 	bool skipSync = m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE;
 
@@ -1227,6 +1228,7 @@ void cVideoRender::Reset(void)
 	m_framesDuped = 0;
 	m_framesDropped = 0;
 	m_numWrongProgressive = 0;
+	m_syncOffsetMs = AV_NOPTS_VALUE;
 	SetVideoClock(AV_NOPTS_VALUE);
 	m_flipCounter = 0;
 

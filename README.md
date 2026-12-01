@@ -847,8 +847,9 @@ Troubleshooting
 The setup menu of the plugin helps with problems:
 
 - "Statistics" shows the current state: the video and audio stream, the video decoder
-  (hardware or software), the deinterlacer, the display mode, the audio output and the
-  repeated and dropped frames.
+  (hardware or software), the deinterlacer, the display mode, the audio output, the
+  repeated and dropped frames and the offset of the video to the audio (0: as configured
+  with drmdevice.AudioDelay).
 - "Expert settings" contains settings, which may help with problems of the decoder or the
   buffering.
 - "Logging" enables the debug logs (see drmdevice.LogLevel), which show further details in

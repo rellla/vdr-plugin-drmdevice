@@ -153,6 +153,13 @@ std::vector<std::function<cString(void)>> StatisticsTexts(cOutputDevice *device)
 		},
 		[=]() {
 			cAudioStream *audio = device->Audio();
+			int offsetMs;
+			if (!audio || !device->GetAvOffsetMs(offsetMs))
+				return cString(tr("A/V offset: none"));
+			return cString::sprintf(tr("A/V offset: %d ms, audio buffer: %d ms"), offsetMs, audio->GetUsedRingbufferMs());
+		},
+		[=]() {
+			cAudioStream *audio = device->Audio();
 			// in automatic mode the codecs of the sink's ELD are passed through
 			if (audio && device->IsPassthroughOn() && config->ConfigAudioPassthroughAuto && audio->GetEldPassthroughMask() >= 0)
 				return cString::sprintf(" %s (%s)", *device->PassthroughString(), PassthroughCodecs(audio->GetEldPassthroughMask()).c_str());

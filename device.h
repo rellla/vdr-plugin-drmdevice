@@ -207,6 +207,7 @@ public:
 
 	// Logging, statistics
 	void GetStats(int *, int *, int *);
+	bool GetAvOffsetMs(int &);
 	const cTsVideoCheck &GetTsVideoCheck(void) const { return m_tsVideoCheck; } ///< checks the video TS packets
 
 	// Mediaplayer

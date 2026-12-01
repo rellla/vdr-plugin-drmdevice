@@ -194,6 +194,7 @@ public:
 	bool CanHandleMode(sDrmMode *);
 	int64_t GetVideoClock(void) { return m_pts; }       ///< get the pts of the currently displayed frame
 	void GetStats(int *, int *, int *);
+	int64_t GetSyncOffsetMs(void) const { return m_syncOffsetMs; } ///< get the difference of the last a/v sync check (see FrameDropNecessary())
 	void ResetFrameCounter(void);
 	void Reset();
 	void SetPlaybackPaused(bool pause) { m_videoPlaybackPaused = pause; }         ///< pause/resume the video playback
@@ -296,6 +297,8 @@ private:
 	std::atomic<int> m_framePresentationCounter = 0; ///< number of times the current frame has to be shown (for slow-motion)
 	int m_numWrongProgressive = 0;                   ///< counter for progressive frames sent in an interlaced stream
 	                                                 ///< (only used for logging)
+
+	std::atomic<int64_t> m_syncOffsetMs = AV_NOPTS_VALUE; ///< difference of the last a/v sync check (AV_NOPTS_VALUE: none yet)
 
 	std::atomic<bool> m_startgrab = false; ///< internal flag to trigger grabbing
 	cCondVar m_grabCond;                   ///< condition gets signalled, if renederer finished to clone the grabbed buffers
