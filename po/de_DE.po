@@ -87,15 +87,21 @@ msgstr "Ungültiger Name!"
 msgid "The playlist exists already!"
 msgstr "Die Playliste existiert bereits!"
 
+msgid "The mediaplayer is running!"
+msgstr "Der Mediaplayer läuft bereits!"
+
+msgid "Remove the entry from the playlist?"
+msgstr "Eintrag aus der Playliste entfernen?"
+
 #. TRANSLATORS: note the trailing blank!
 msgid "Jump: "
 msgstr "Springen: "
 
-msgid " play file / make play list"
-msgstr " Datei abspielen / Playliste erstellen"
+msgid " Files"
+msgstr " Dateien"
 
-msgid " select play list"
-msgstr " Vorhandene Playliste auswählen"
+msgid " Playlists"
+msgstr " Playlisten"
 
 msgid " Next zoom level"
 msgstr " Nächste Zoomstufe"
@@ -137,6 +143,12 @@ msgstr " Schalte auf PiP Kanal"
 msgid "Replay speed: %d%%"
 msgstr "Wiedergabegeschwindigkeit: %d%%"
 
+msgid "Delete playlist?"
+msgstr "Playliste löschen?"
+
+msgid "Error while deleting!"
+msgstr "Fehler beim Löschen!"
+
 msgid "Only files in the video directory can be deleted"
 msgstr "Nur Dateien im Videoverzeichnis können gelöscht werden"
 
@@ -148,9 +160,6 @@ msgstr "Ordner mit allen Dateien löschen?"
 
 msgid "Delete file?"
 msgstr "Datei löschen?"
-
-msgid "Error while deleting!"
-msgstr "Fehler beim Löschen!"
 
 msgid "Channel not available!"
 msgstr "Kanal nicht verfügbar!"

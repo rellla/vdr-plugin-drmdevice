@@ -739,9 +739,9 @@ The buffering mechanism and A/V-Sync is documented in the [developer readme](DEV
 Mediaplayer
 -----------
 The plugin has an integrated mediaplayer reduced to the most important player functions.
-Playback can be started with svdrp or via the main menu. If the mediaplayer is called via
-the main menu, you can either choose a previously created playlist, create a new playlist or
-simply play a single file.
+Playback can be started with svdrp or via the main menu. The mediaplayer functions come first
+in the main menu: "Files" shows the files of the video directory (see below), "Playlists"
+shows the playlists to play or to edit them.
 
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
@@ -770,7 +770,15 @@ A folder adds its media files and the media files of its sub folders to a playli
 recording only with its first part, which plays the following parts). The playlists are
 stored in the plugin's config directory.
 
-The Yellow key deletes the file or the folder with all its files under the cursor after a
+The playlist menu has these keys:
+
+	Ok/Green:      Play the playlist
+	Red:           Edit: show the entries of the playlist (Ok/Green: play the playlist
+	               from the entry, Yellow: remove the entry, Blue: info of the entry)
+	Yellow:        Delete the playlist
+	Blue:          Info of the playlist
+
+The Yellow key of the file menu deletes the file or the folder with all its files under the cursor after a
 confirmation. Only files in VDR's video directory can be deleted. A symbolic
 link is deleted itself (not its target), and the files of a mounted file system in the folder
 are kept. A recording, which VDR records or replays at the moment, isn't deleted (also not

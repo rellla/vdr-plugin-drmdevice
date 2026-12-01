@@ -10,6 +10,7 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <algorithm>
 #include <cstdlib>
 #include <ftw.h>
 #include <string>
@@ -29,6 +30,7 @@
 #include "mediamenu.h"
 #include "mediaplayer.h"
 #include "menu.h"
+#include "playlist.h"
 
 bool cDeviceMenu::s_openMediaMenu = false;               ///< open the file menu of the stopped mediaplayer
 bool cDeviceMenu::s_openMainMenu = false;                ///< open the main menu instead of the hotkeys
@@ -161,8 +163,8 @@ void cDeviceMenu::MainMenu(void)
 
 	// mediaplayer
 	Add(SeparatorName("Mediaplayer"));
-	Add(new cOsdItem(hk(tr(" play file / make play list")), osUser8));
-	Add(new cOsdItem(hk(tr(" select play list")), osUser9));
+	Add(new cOsdItem(hk(tr(" Files")), osUser8));
+	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));
 
 	Add(SeparatorSpace());
 
@@ -493,17 +495,20 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 			return osEnd;
 
 		// mediaplayer
-		case osUser8:                   // play file / make play list
+		case osUser8:                   // files
 			m_path = cVideoDirectory::Name();
 			FindFileMenu(m_path);
 			return osContinue;
-		case osUser9:                   // select play list
-			m_path = cPlugin::ConfigDirectory("drmdevice");
+		case osUser9:                   // playlists
+			m_path = cPlugin::ConfigDirectory(PLUGIN_NAME_I18N);
 			SelectPlaylistMenu();
 			return osContinue;
 		default:
 			break;
 	}
+
+	if (m_shownMenu == ShownMenu::Playlists)
+		return PlaylistsKey(key, item, state);
 
 	switch (key) {
 		case kOk:
@@ -543,15 +548,8 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 				PlayListMenu();
 				break;
 			}
-			if (m_shownMenu == ShownMenu::Files) {
-				if (item && strcmp(item->Text(), "[..]"))
-					return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text()));
-				break;
-			}
-			if (item && IsMediaFile(item->Text())) {
-				PlayMedia(item->Text());
-				return osEnd;
-			}
+			if (m_shownMenu == ShownMenu::Files && item && strcmp(item->Text(), "[..]"))
+				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text()));
 			break;
 		case kGreen:
 			if (m_shownMenu == ShownMenu::Files) {
@@ -647,30 +645,60 @@ void cDeviceMenu::PlayListMenu(void)
 }
 
 /**
- * Create mediaplayer select playlist menu
+ * Create the menu of the playlists
+ *
+ * @param current    index of the selected playlist
  */
-void cDeviceMenu::SelectPlaylistMenu(void)
+void cDeviceMenu::SelectPlaylistMenu(int current)
 {
-	struct dirent **dirList;
-	int n, i;
-
-	if ((n = scandir(cPlugin::ConfigDirectory("drmdevice"), &dirList, NULL, alphasort)) == -1) {
-		LOGERROR("mediaplayer: %s: searching PL in %s failed (%d): %m", __FUNCTION__,
-			cPlugin::ConfigDirectory("drmdevice"), errno);
-		return;
-	}
-
 	m_shownMenu = ShownMenu::Playlists;
 	Clear();
-	for (i = 0; i < n; i++) {
-		if (dirList[i]->d_name[0] != '.' && (strcasestr(dirList[i]->d_name, ".M3U"))) {
-			Add(new cOsdItem(dirList[i]->d_name));
-		}
-		free(dirList[i]);
-	}
-	free(dirList);
-	SetHelp("Play PL", NULL, NULL, NULL);
+	for (const std::string &name : cPlaylist::List(m_path))
+		Add(new cOsdItem(name.c_str()));
+
+	SetCurrent(Get(std::min(current, Count() - 1)));
+	SetHelp(trVDR("Button$Edit"), trVDR("Button$Play"), trVDR("Button$Delete"), trVDR("Button$Info"));
 	Display();
+}
+
+/**
+ * Handle a key of the menu of the playlists
+ *
+ * Ok and Green play the playlist, Red shows its entries to edit it, Yellow
+ * deletes it and Blue shows its info.
+ *
+ * @param key        the key
+ * @param item       the selected item (nullptr, if there are no playlists)
+ * @param state      the state of cOsdMenu::ProcessKey()
+ *
+ * @return           the state of the menu
+ */
+eOSState cDeviceMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState state)
+{
+	if (state != osUnknown || !item)
+		return state;
+
+	std::string path = m_path + "/" + item->Text();
+
+	switch (key) {
+		case kOk:
+		case kGreen:
+			PlayMedia(item->Text());
+			return osEnd;
+		case kRed:
+			return AddSubMenu(new cPlaylistEditMenu(path, m_pDevice));
+		case kYellow:
+			if (Interface->Confirm(tr("Delete playlist?"))) {
+				if (unlink(path.c_str()) < 0)
+					Skins.Message(mtError, tr("Error while deleting!"));
+				SelectPlaylistMenu(Current());
+			}
+			return osContinue;
+		case kBlue:
+			return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(path).c_str()));
+		default:
+			return state;
+	}
 }
 
 /**
