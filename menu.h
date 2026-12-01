@@ -120,7 +120,8 @@ private:
 	void UpdatePlayListMenu(void);
 	void MainMenu(void);
 	void MediaMenu(const std::string &);
-	void SelectPlaylistMenu(void);
+	void SelectPlaylistMenu(int = 0);
+	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
 	void FindFileMenu(const std::string &);
 	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);

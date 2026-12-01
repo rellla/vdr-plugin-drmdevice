@@ -9,6 +9,7 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <algorithm>
 #include <cstdlib>
 #include <dirent.h>
 #include <string>
@@ -20,6 +21,8 @@ extern "C" {
 #include <libavformat/avformat.h>
 }
 
+#include <vdr/interface.h>
+#include <vdr/menu.h>
 #include <vdr/menuitems.h>
 #include <vdr/plugin.h>
 #include <vdr/recording.h>
@@ -391,4 +394,84 @@ eOSState cPlaylistNameMenu::ProcessKey(eKeys key)
 	}
 
 	return AddToPlaylist(name, m_path) ? osMediaMenuDone : osContinue;
+}
+
+/*****************************************************************************
+ * cPlaylistEditMenu
+ ****************************************************************************/
+
+/**
+ * Create the entries of a playlist
+ *
+ * @param path       path of the playlist
+ * @param device     the device
+ */
+cPlaylistEditMenu::cPlaylistEditMenu(const std::string &path, cOutputDevice *device)
+	: cOsdMenu(path.substr(path.find_last_of('/') + 1).c_str()),
+	  m_path(path),
+	  m_pDevice(device)
+{
+	Build(0);
+}
+
+/**
+ * Show the entries of the playlist
+ *
+ * @param current    index of the selected entry
+ */
+void cPlaylistEditMenu::Build(int current)
+{
+	m_entries = cPlaylist::Read(m_path);
+
+	Clear();
+	for (const std::string &entry : m_entries)
+		Add(new cOsdItem(cPlaylistEntry(entry).OsdItemString().c_str()));
+
+	SetCurrent(Get(std::min(current, Count() - 1)));
+	SetHelp(nullptr, trVDR("Button$Play"), trVDR("Button$Delete"), trVDR("Button$Info"));
+	Display();
+}
+
+/**
+ * Handle a key
+ *
+ * Ok and Green play the playlist from the selected entry, Yellow removes the
+ * entry from the playlist and Blue shows its info.
+ *
+ * @param key        the key
+ *
+ * @return           the state of the menu (osEnd: the playlist is played)
+ */
+eOSState cPlaylistEditMenu::ProcessKey(eKeys key)
+{
+	eOSState state = cOsdMenu::ProcessKey(key);
+	if (state != osUnknown || HasSubMenu())
+		return state;
+
+	int current = Current();
+	if (current < 0 || current >= static_cast<int>(m_entries.size()))
+		return state;
+
+	switch (key) {
+		case kOk:
+		case kGreen:
+			if (cDrmDeviceControl::Control()) {
+				Skins.Message(mtError, tr("The mediaplayer is running!"));
+				return osContinue;
+			}
+			cControl::Launch(new cDrmDeviceControl(m_path.c_str(), m_pDevice));
+			cDrmDeviceControl::Player()->SetEntry(current);
+			return osEnd;
+		case kYellow:
+			if (Interface->Confirm(tr("Remove the entry from the playlist?"))) {
+				if (!cPlaylist::Remove(m_path, current))
+					Skins.Message(mtError, tr("Can't write the playlist!"));
+				Build(current);
+			}
+			return osContinue;
+		case kBlue:
+			return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_entries[current]).c_str()));
+		default:
+			return state;
+	}
 }

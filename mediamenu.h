@@ -17,6 +17,8 @@
 
 #include <vdr/osdbase.h>
 
+class cOutputDevice;
+
 /**
  * State of a sub menu, which is done: all sub menus are closed
  *
@@ -70,6 +72,26 @@ public:
 private:
 	std::string m_path;                                 ///< the file or folder
 	char m_name[64] = "";                               ///< name of the playlist
+};
+
+/**
+ * Entries of a Playlist
+ *
+ * Plays the playlist from an entry, removes an entry or shows its info.
+ *
+ * @ingroup menu
+ */
+class cPlaylistEditMenu : public cOsdMenu {
+public:
+	cPlaylistEditMenu(const std::string &, cOutputDevice *);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	void Build(int);
+
+	std::string m_path;                                 ///< path of the playlist
+	cOutputDevice *m_pDevice;                           ///< pointer to the device
+	std::vector<std::string> m_entries;                 ///< the entries of the playlist
 };
 
 #endif
