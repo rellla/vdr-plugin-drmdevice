@@ -194,8 +194,8 @@ void cDrmBuffer::Setup(int drmDeviceFd, uint32_t width, uint32_t height, uint32_
 			m_size[object] = primedata->objects[object].size;
 			if (object == 0)
 				m_dmaBufInode = FdInode(primedata->objects[object].fd);
-			//LOGDEBUG2(L_DRM, "drmbuffer: %s: PRIMEDATA create handle for PrimeFD (%d|%i): PrimeFD %i ToHandle %i size %zu modifier %" PRIx64 "",
-			//	__FUNCTION__, object, primedata->nb_objects, primedata->objects[object].fd, m_primehandle[object],
+			//LOGDEBUG2(L_DRM, "drmbuffer: %s: PRIMEDATA create handle for PrimeFD (%d|%i): PrimeFD %i ToHandle %u size %zu modifier %" PRIx64 "",
+			//	__FUNCTION__, object, primedata->nb_objects, primedata->objects[object].fd, m_objectPrimeHandle[object],
 			//	primedata->objects[object].size, primedata->objects[object].format_modifier);
 		}
 
