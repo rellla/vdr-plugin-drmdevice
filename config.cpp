@@ -20,7 +20,7 @@
 #include <cstdlib>
 #include <mutex>
 
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "config.h"
 #include "logger.h"
 

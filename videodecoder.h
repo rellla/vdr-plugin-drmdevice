@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * @file codec_video.h
+ * @file videodecoder.h
  * Video Decoder Header File
  *
  * @copyright 2009 - 2013, 2015 by Johns.  All Rights Reserved.
@@ -10,8 +10,8 @@
  * @license{AGPL-3.0-or-later}
  */
 
-#ifndef __DRMDEVICE_CODEC_VIDEO_H
-#define __DRMDEVICE_CODEC_VIDEO_H
+#ifndef __DRMDEVICE_VIDEODECODER_H
+#define __DRMDEVICE_VIDEODECODER_H
 
 #include <atomic>
 #include <mutex>

@@ -21,7 +21,7 @@ extern "C" {
 }
 
 #include "audio.h"
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "device.h"
 #include "ambient.h"
 #include "grab.h"

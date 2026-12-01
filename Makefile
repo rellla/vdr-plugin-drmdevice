@@ -137,10 +137,9 @@ OBJS = $(PLUGINENTRY).o \
  	alsadevice.o \
 	ambient.o \
 	audio.o \
+	audiodecoder.o \
 	audioprocessor.o \
 	audiotempo.o \
-	codec_audio.o \
-	codec_video.o \
 	config.o \
 	device.o \
 	devicepip.o \
@@ -176,6 +175,7 @@ OBJS = $(PLUGINENTRY).o \
 	subtitle.o \
 	subtitletext.o \
 	testpicture.o \
+	videodecoder.o \
 	videofilter.o \
 	videorender.o \
 	videostream.o

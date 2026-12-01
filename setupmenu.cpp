@@ -19,7 +19,7 @@
 #include <vdr/menuitems.h>
 
 #include "audio.h"
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "config.h"
 #include "device.h"
 #include "logger.h"

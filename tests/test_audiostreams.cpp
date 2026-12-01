@@ -25,7 +25,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 }
 
-#include "../codec_audio.h"
+#include "../audiodecoder.h"
 #include "../pes.h"
 #include "../spdif.h"
 

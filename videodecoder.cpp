@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * @file codec_video.cpp
+ * @file videodecoder.cpp
  * Video Decoder
  *
  * This file defines cVideoDecoder, which has all the functions
@@ -25,7 +25,7 @@ extern "C" {
 
 #include <vdr/remux.h>
 
-#include "codec_video.h"
+#include "videodecoder.h"
 #include "logger.h"
 #include "misc.h"
 

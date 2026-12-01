@@ -37,8 +37,8 @@ extern "C" {
 
 #include "alsadevice.h"
 #include "audio.h"
+#include "audiodecoder.h"
 #include "audioprocessor.h"
-#include "codec_audio.h"
 #include "config.h"
 #include "filllevel.h"
 #include "logger.h"

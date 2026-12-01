@@ -100,7 +100,7 @@ public:
 	void SetEqualizer(bool, int[18]);
 	void SetStereoDescent(int);
 
-	void SetPassthroughMask(int mask) { m_alsa.SetPassthroughMask(mask); }     ///< set the codecs, which are passed through (CODEC_* bit mask of codec_audio.h)
+	void SetPassthroughMask(int mask) { m_alsa.SetPassthroughMask(mask); }     ///< set the codecs, which are passed through (CODEC_* bit mask of audiodecoder.h)
 	void SetAutoAES(bool appendAes) { m_alsa.SetAutoAES(appendAes); }          ///< automatically append AES to the pass-through device
 	void SetTimebase(AVRational timebase) { m_timebase = timebase; }           ///< set the timebase of the pts values
 	void SetDownmix(int downMix) { m_alsa.SetDownmix(downMix); }               ///< downmix to stereo

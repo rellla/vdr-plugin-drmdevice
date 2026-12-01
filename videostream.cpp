@@ -27,13 +27,13 @@ extern "C" {
 
 #include <vdr/thread.h>
 
-#include "codec_video.h"
 #include "config.h"
 #include "h264parser.h"
 #include "hardwaredevice.h"
 #include "logger.h"
 #include "misc.h"
 #include "queue.h"
+#include "videodecoder.h"
 #include "videofilter.h"
 #include "videostream.h"
 #include "videorender.h"

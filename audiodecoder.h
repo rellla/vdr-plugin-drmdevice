@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * @file codec_audio.h
+ * @file audiodecoder.h
  * Audio Decoder Header File
  *
  * @copyright 2009 - 2013, 2015 by Johns.  All Rights Reserved.
@@ -10,8 +10,8 @@
  * @license{AGPL-3.0-or-later}
  */
 
-#ifndef __DRMDEVICE_CODEC_AUDIO_H
-#define __DRMDEVICE_CODEC_AUDIO_H
+#ifndef __DRMDEVICE_AUDIODECODER_H
+#define __DRMDEVICE_AUDIODECODER_H
 
 #include <atomic>
 #include <cstdint>
