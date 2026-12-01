@@ -261,7 +261,7 @@ void cAudioProcessor::SetEqualizer(int band[18])
 }
 
 /**
- * Get equalizer filter options
+ * Get the options of the superequalizer filter
  */
 std::string cAudioProcessor::GetEqualizerOptions(void) const
 {

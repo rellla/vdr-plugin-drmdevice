@@ -17,6 +17,8 @@
 
 /**
  * Inform the status monitors about the message
+ *
+ * @param message    the message (nullptr: the message is closed)
  */
 static void StatusMessage(const char *message)
 {

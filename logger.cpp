@@ -145,6 +145,9 @@ void cLogger::LogDebug(const char *format, ...)
 
 /**
  * Log to syslog LOG_DEBUG and add logging category to output
+ *
+ * @param cat       logging category (L_*)
+ * @param format    printf format string, followed by its arguments
  */
 void cLogger::LogDebug2(const int cat, const char *format, ...)
 {
@@ -208,6 +211,9 @@ void cLogger::LogDebug2(const int cat, const char *format, ...)
 
 /**
  * Log to syslog LOG_DEBUG and add prefix [FFMpeg] to output
+ *
+ * @param fmt    printf format string
+ * @param vl     arguments
  */
 void cLogger::LogFFmpeg(const char *fmt, va_list vl)
 {
@@ -228,6 +234,11 @@ void cLogger::LogFFmpeg(const char *fmt, va_list vl)
  * Callback for ffmpeg logs
  *
  * Log to LOG_DEBUG and add prefix to output
+ *
+ * @param ptr      FFmpeg context (unused)
+ * @param level    FFmpeg log level
+ * @param fmt      printf format string
+ * @param vl       arguments
  */
 void cLogger::LogFFmpegCallback([[maybe_unused]] void *ptr, int level, const char *fmt, va_list vl)
 {

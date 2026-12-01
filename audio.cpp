@@ -51,6 +51,8 @@ extern "C" {
 
 /**
  * Create a new audio context
+ *
+ * @param device    the output device
  */
 cAudioStream::cAudioStream(cOutputDevice *device)
 	: cThread("drmdev audio"),
@@ -204,9 +206,11 @@ std::string cAudioStream::BuildChannelMapFilter(const AVChannelLayout &layout)
  *   - aformat
  *   - abuffersink
  *
- * @retval 0    everything ok
- * @retval 1    didn't support channels, downmix set -> scrap this frame, test next
- * @retval -1   something gone wrong
+ * @param audioCtx  audio decoder context
+ *
+ * @retval 0        everything ok
+ * @retval 1        didn't support channels, downmix set -> scrap this frame, test next
+ * @retval -1       something gone wrong
  */
 int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 {
@@ -773,7 +777,7 @@ void cAudioStream::FlushBuffers(void)
 }
 
 /**
- * Get used bytes in audio ringbuffer
+ * Get the used bytes of the audio ringbuffer
  */
 int cAudioStream::GetUsedRingbufferBytes(void)
 {
@@ -783,7 +787,7 @@ int cAudioStream::GetUsedRingbufferBytes(void)
 }
 
 /**
- * Get used ms in audio ringbuffer
+ * Get the duration of the audio in the ringbuffer in ms
  */
 int cAudioStream::GetUsedRingbufferMs(void)
 {

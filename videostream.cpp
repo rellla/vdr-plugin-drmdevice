@@ -47,6 +47,13 @@ static char s_restartDecoder;
 
 /**
  * Create a video stream
+ *
+ * @param render            the video renderer
+ * @param hardwareQuirks    quirks of the hardware (QUIRK_*)
+ * @param drmBufferQueue    queue of the buffers to display
+ * @param config            the configuration
+ * @param isPipStream       true for the pip stream
+ * @param frameOutput       pushes a decoded frame to the renderer
  */
 cVideoStream::cVideoStream(cVideoRender *render, int hardwareQuirks, cQueue<cDrmBuffer> *drmBufferQueue, cDeviceConfig *config, bool isPipStream, std::function<void(AVFrame *)> frameOutput)
 	: cThread(isPipStream ? "drmdev PIP dec" : "drmdev main dec"),
@@ -79,6 +86,8 @@ cVideoStream::~cVideoStream(void)
  *
  * This function completes processing of any remaining PES fragments in the fragmentation
  * buffer, then pushes a nullptr packet to the queue to signal a flush operation to the decoder.
+ *
+ * @return false, if the packet queue is full
  */
 bool cVideoStream::Drain(void)
 {
@@ -816,7 +825,7 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 }
 
 /**
- * Return true, if the input AVPacket, videofilter and drm output buffer queues are empty.
+ * Check, if the packet queue, the video filter and the render queue are empty
  */
 bool cVideoStream::BuffersEmpty(void)
 {

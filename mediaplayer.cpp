@@ -78,6 +78,8 @@ cPlaylistEntry::cPlaylistEntry(const std::string &path)
 
 /**
  * Compose a full-path-string for the OSD entry
+ *
+ * @return e.g. "folder - subfolder - file"
  */
 std::string cPlaylistEntry::OsdItemString(void)
 {
@@ -327,12 +329,11 @@ static bool HasExtension(const char *name, const char *const (&extensions)[N])
 }
 
 /**
- * Test if it's a picture - at least if it has the right file extension
+ * Check, if a file is a picture (by its extension)
  *
  * A picture is shown until the replay is stopped or the next file is selected.
  *
  * @param name        file name
- * @return            true if it's a picture
  *
  * @ingroup mediaplayer
  */
@@ -346,10 +347,9 @@ bool IsPictureFile(const char *name)
 }
 
 /**
- * Test if it's a media file - at least if it has the right file extension...
+ * Check, if a file is a media file (by its extension)
  *
  * @param name        file name
- * @return            true if it's a media file
  *
  * @ingroup mediaplayer
  */
@@ -403,7 +403,7 @@ std::string RecordingUrl(const std::string &path)
 }
 
 /**
- * Returns true, if the source is a m3u playlist, which is played by the mediaplayer
+ * Check, if the source is a m3u playlist, which the mediaplayer plays
  *
  * A m3u/m3u8 file on a server or with HLS tags is a HLS stream, which is
  * played by FFmpeg.
@@ -2049,6 +2049,8 @@ void cDrmDeviceControl::TimeSearch(void)
  * The keys work like in VDR's cReplayControl.
  *
  * @param key     pressed key
+ *
+ * @return        the state of the control (osEnd: the replay ends)
  */
 eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 {

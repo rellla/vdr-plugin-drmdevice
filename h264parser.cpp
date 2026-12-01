@@ -555,6 +555,8 @@ void cH264Parser::PrintNalUnits(void)
 
 /**
  * Read the next bit of a stream
+ *
+ * @return the bit (0 on a parse error)
  */
 unsigned int cH264Parser::ReadBit()
 {
@@ -572,6 +574,10 @@ unsigned int cH264Parser::ReadBit()
 
 /**
  * Read n number of bits of a stream
+ *
+ * @param n    number of bits (0 - 32)
+ *
+ * @return     the bits (0 on a parse error)
  */
 unsigned int cH264Parser::ReadBits(int n)
 {
@@ -591,6 +597,8 @@ unsigned int cH264Parser::ReadBits(int n)
 
 /**
  * Read an unsigned exponential-golomb coded integer
+ *
+ * @return the value (0 on a parse error)
  */
 unsigned int cH264Parser::ReadExponentialGolombCode()
 {
@@ -622,6 +630,8 @@ unsigned int cH264Parser::ReadExponentialGolombCode()
 
 /**
  * Read a signed exponential-golomb coded integer
+ *
+ * @return the value
  */
 unsigned int cH264Parser::ReadSE()
 {

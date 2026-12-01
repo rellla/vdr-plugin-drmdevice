@@ -40,6 +40,14 @@ std::string cDeviceMenu::s_mediaSource;                  ///< file or playlist o
 
 /**
  * Build main or playlist menu
+ *
+ * @param title     title of the menu
+ * @param device    the device
+ * @param c0        width of the 1st column
+ * @param c1        width of the 2nd column
+ * @param c2        width of the 3rd column
+ * @param c3        width of the 4th column
+ * @param c4        width of the 5th column
  */
 cDeviceMenu::cDeviceMenu(const char *title, cOutputDevice *device,
                          int c0, int c1, int c2, int c3, int c4)
@@ -69,6 +77,8 @@ cDeviceMenu::~cDeviceMenu()
  *
  * @param label       text inside separator
  *
+ * @return            the item, which can't be selected
+ *
  * @ingroup menu
  */
 static inline cOsdItem *SeparatorName(const char *label)
@@ -78,6 +88,8 @@ static inline cOsdItem *SeparatorName(const char *label)
 
 /**
  * Create an empty seperator item
+ *
+ * @return the item, which can't be selected
  *
  * @ingroup menu
  */
@@ -164,6 +176,8 @@ eOSState cZoomMenu::ProcessKey(eKeys key)
  * The mediaplayer's menus open at once.
  *
  * @param device     the device
+ *
+ * @return           the menu or the object, which handles the hotkeys
  */
 cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
 {
@@ -415,6 +429,8 @@ cString cDeviceHotkeys::Execute(cOutputDevice *device, int code)
  * Handle key event
  *
  * @param key       key event
+ *
+ * @return          the state of the OSD object
  */
 eOSState cDeviceHotkeys::ProcessKey(eKeys key)
 {
@@ -475,6 +491,8 @@ void cDeviceMenu::HandleHotKey(int code)
  * Handle key event
  *
  * @param key       key event
+ *
+ * @return          the state of the menu
  */
 eOSState cDeviceMenu::ProcessKey(eKeys key)
 {
@@ -887,6 +905,8 @@ static int RemoveEntry(const char *path, [[maybe_unused]] const struct stat *sb,
  *
  * @param path       path of a recording folder (".rec")
  *
+ * @return           true, if the recording is in use
+ *
  * @ingroup menu
  */
 static bool IsRecordingInUse(const char *path)
@@ -933,6 +953,8 @@ static int FindRecordingInUse(const char *path, [[maybe_unused]] const struct st
  * @param path       path of the file or folder (as VDR knows the recordings,
  *                   below the video directory)
  * @param isFolder   true, if the path is a folder
+ *
+ * @return           true, if a recording in use was found
  *
  * @ingroup menu
  */

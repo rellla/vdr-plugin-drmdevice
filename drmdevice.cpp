@@ -101,6 +101,8 @@ static int get_resources(int fd, drmModeRes **resources)
 /**
  * Test drm capabilities
  *
+ * @param fd   file descriptor of the drm device
+ *
  * @retval 0   if all needed caps match
  * @retval 1   on mismatch
  */
@@ -158,7 +160,9 @@ static int OpenDrmDevice(const char* device, drmModeRes **resources)
 /**
  * Find and open a suitable device with the wanted capabilities
  *
- * @return          the file descriptor of the opened device
+ * @param[out] resources  resources of the device
+ *
+ * @return                the file descriptor of the opened device
  *
  * @ingroup drm
  */
@@ -207,6 +211,10 @@ static int FindDrmDevice(drmModeRes **resources)
 
 /**
  * Returns the connector type name if available
+ *
+ * @param connector    the connector
+ *
+ * @return             e.g. "HDMI-A-1"
  */
 static std::string ConnectorName(drmModeConnector *connector)
 {
@@ -222,6 +230,12 @@ static std::string ConnectorName(drmModeConnector *connector)
  * 1) Try user requested connector (-x HDMI-A-1)
  * 2) Try suitable connected connector
  * 3) Try suitable unconnected connector
+ *
+ * @param fd                        file descriptor of the drm device
+ * @param resources                 resources of the device
+ * @param userRequestedConnector    name of the requested connector (nullptr: none)
+ *
+ * @return                          the connector (nullptr, if there is none)
  *
  * @ingroup drm
  */
@@ -270,8 +284,7 @@ drmModeConnector *cDrmDevice::FindDrmConnector(int fd, drmModeRes *resources, co
 }
 
 /**
- * Calculate the refresh rate of the given mode to get the precise value and
- * don't use m_drmModeInfo.vrefresh.
+ * Calculate the precise refresh rate of a mode in Hz (instead of m_drmModeInfo.vrefresh)
  *
  * @param modeInfo         drm mode info
  */
@@ -281,7 +294,9 @@ static double GetRefreshRateHz(drmModeModeInfo *modeInfo)
 }
 
 /**
- * Returns true, if the interlaced flag of the mode is set
+ * Check, if the interlaced flag of a mode is set
+ *
+ * @param flags    flags of the mode
  */
 static inline bool InterlacedMode(uint32_t flags)
 {
@@ -289,7 +304,10 @@ static inline bool InterlacedMode(uint32_t flags)
 }
 
 /**
- * Return true, if both values are equivalent within a tolerance
+ * Check, if two values differ by less than 0.001
+ *
+ * @param a    first value
+ * @param b    second value
  */
 static inline bool AlmostEqual(double a, double b)
 {
@@ -330,7 +348,9 @@ static bool Contains(drmModeModeInfo *mode, const std::vector<sDrmMode> &modes)
 }
 
 /**
- * Return true, if the given mode is one of the collected ones
+ * Check, if the display supports the mode (it is one of the collected modes)
+ *
+ * @param mode    the mode
  */
 bool cDrmDevice::CanHandleMode(sDrmMode *mode)
 {
@@ -846,6 +866,8 @@ int cDrmDevice::FindMode(void)
  *   - mode with biggest width at 50Hz
  *   - mode with biggest width at 60Hz
  *   - mode with biggest width at any refresh rate
+ *
+ * @return 0 on success, -1 on error
  */
 int cDrmDevice::ReInit(void)
 {
@@ -931,6 +953,8 @@ static const EGLint context_attribute_list[] =
 
 /**
  * Get a suitable EGLConfig
+ *
+ * @return the config (nullptr, if there is none)
  *
  * @ingroup drm
  */
@@ -1075,6 +1099,9 @@ void cDrmDevice::ExitEGL(void)
 
 /**
  * Callback function to destroy a drm buffer which stays in the gbm_bo's user data
+ *
+ * @param bo      gbm buffer object
+ * @param data    the drm buffer
  *
  * @ingroup drm
  */

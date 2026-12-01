@@ -100,6 +100,8 @@ cTestPictureControl::~cTestPictureControl()
  * The other keys are left to VDR (e.g. the volume).
  *
  * @param key       the pressed key
+ *
+ * @return          osEnd closes the test picture, osUnknown otherwise
  */
 eOSState cTestPictureControl::ProcessKey(eKeys key)
 {

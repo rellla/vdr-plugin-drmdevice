@@ -663,6 +663,9 @@ int cAlsaDevice::WaitUntilReady(void)
 /**
  * Write data to the output device
  *
+ * @param data             interleaved samples
+ * @param framesToWrite    number of frames to write
+ *
  * @return number of written frames, or negative error code in case of an error
  */
 int cAlsaDevice::Write(const void *data, int framesToWrite)
@@ -742,7 +745,7 @@ void cAlsaDevice::FlushBuffers(bool drop)
 }
 
 /**
- * Return the current hardware audio delay in frames
+ * Get the current hardware audio delay in frames (0, if it is unknown)
  */
 int cAlsaDevice::GetHwDelayFrames(void)
 {
@@ -756,6 +759,8 @@ int cAlsaDevice::GetHwDelayFrames(void)
 
 /**
  * Handle an alsa error
+ *
+ * @param error    error code of an alsa function
  *
  * @return true, if an audio underrun happened, false otherwise
  */
@@ -831,6 +836,10 @@ void cAlsaDevice::SetVolume(int volume)
  * So "rename" Alsas RL (rear left) and RR (rear right) to
  * FFmpegs BL (back left) and BR (back right) to make the channelmap
  * filter parser happy.
+ *
+ * @param alsaName    alsa channel name (nullptr: unknown position)
+ *
+ * @return            FFmpeg channel name (nullptr, if the position is unknown)
  *
  * @ingroup audio
  */

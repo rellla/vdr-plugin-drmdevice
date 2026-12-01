@@ -340,8 +340,10 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 /**
  * Modesetting for osd
  *
- * @retval 1     osd is not dirty, do nothing
- * @retval 0     osd modesetting was done
+ * @param modeReq  atomic mode request
+ *
+ * @retval 1       osd is not dirty, do nothing
+ * @retval 0       osd modesetting was done
  */
 int cVideoRender::SetOsdBuffer(drmModeAtomicReqPtr modeReq)
 {
@@ -875,6 +877,8 @@ void cVideoRender::DisplayBlackFrame(void)
 
 /**
  * Convert a PTS to milliseconds
+ *
+ * @param pts    pts in the timebase of the stream
  */
 int64_t cVideoRender::PtsToMs(int64_t pts)
 {
@@ -885,6 +889,8 @@ int64_t cVideoRender::PtsToMs(int64_t pts)
 
 /**
  * Wrapper for drmHandleEvent()
+ *
+ * @return 0 on success, -1 on error
  */
 int cVideoRender::DrmHandleEvent(void)
 {
@@ -892,7 +898,7 @@ int cVideoRender::DrmHandleEvent(void)
 }
 
 /**
- * Return true, if the device can handle HDR
+ * Check, if the display supports HDR
  */
 bool cVideoRender::CanHandleHdr(void)
 {
@@ -948,6 +954,16 @@ static void ClearSoftOsd(cDrmBuffer *buf)
  *
  * Copies the area of width x height pixel at xi, yi of the ARGB image to the position x, y
  * of the OSD buffer. The area is clipped to the buffer.
+ *
+ * @param buf       OSD buffer
+ * @param xi        x-coordinate in the argb image
+ * @param yi        y-coordinate in the argb image
+ * @param width     width in pixel of the area
+ * @param height    height in pixel of the area
+ * @param pitch     pitch of the argb image
+ * @param argb      32bit ARGB image data
+ * @param x         x-coordinate in the OSD buffer
+ * @param y         y-coordinate in the OSD buffer
  */
 static void DrawSoftOsd(cDrmBuffer *buf, int xi, int yi,
                         int width, int height, int pitch,
@@ -1079,6 +1095,8 @@ bool cVideoRender::IsOutputBufferFull(void)
 
 /**
  * Push a main frame into the render ringbuffer
+ *
+ * @param frame    the decoded frame
  */
 void cVideoRender::PushMainFrame(AVFrame *frame)
 {
@@ -1087,6 +1105,8 @@ void cVideoRender::PushMainFrame(AVFrame *frame)
 
 /**
  * Push a PiP frame into the render ringbuffer
+ *
+ * @param frame    the decoded frame
  */
 void cVideoRender::PushPipFrame(AVFrame *frame)
 {
@@ -1095,6 +1115,14 @@ void cVideoRender::PushPipFrame(AVFrame *frame)
 
 /**
  * Push the frame into the render ringbuffer
+ *
+ * @param frame                  the decoded frame
+ * @param trickspeed             true, if trick speed is active
+ * @param bufferReuseStrategy    strategy to get a drm buffer (set, if it isn't set yet)
+ * @param decodingStrategy       strategy to prepare the drm buffer (set, if it isn't set yet)
+ * @param drmBufferQueue         queue of the buffers to display
+ * @param drmBufferPool          pool of the drm buffers
+ * @param mainFrame              true for a frame of the main stream, false for pip
  */
 void cVideoRender::PushFrame(
 	AVFrame *frame,
@@ -1367,7 +1395,7 @@ void cVideoRender::SetDisplayMode(int idx)
 }
 
 /**
- * Wrapper to check, if drm can handle the display mode
+ * Check, if the display supports the mode
  *
  * @param mode      display mode
  */

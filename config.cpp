@@ -243,7 +243,7 @@ sAudioStreamInfo cDeviceConfig::GetAudioStreamInfo(void)
 }
 
 /**
- * Return true, if the given mode is equal to the current display mode
+ * Check, if the given mode is equal to the current display mode
  *
  * @param newMode      mode to compare
  */
