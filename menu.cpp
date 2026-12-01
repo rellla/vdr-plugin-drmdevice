@@ -554,17 +554,29 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 			}
 			break;
 		case kGreen:
+			if (m_shownMenu == ShownMenu::Files) {
+				if (item && IsMediaFile(item->Text())) {
+					PlayMedia(item->Text(), true);
+					return osEnd;
+				}
+				break;
+			}
 			if (cDrmDeviceControl::Control())
 				cDrmDeviceControl::Control()->Player()->SkipSeconds(-60);
 			break;
 		case kYellow:
+			if (m_shownMenu == ShownMenu::Files) {
+				if (item)
+					DeleteItem(item->Text());
+				return osContinue;
+			}
 			if (cDrmDeviceControl::Control())
 				cDrmDeviceControl::Control()->Player()->SkipSeconds(60);
 			break;
 		case kBlue:
 			if (m_shownMenu == ShownMenu::Files) {
-				if (item)
-					DeleteItem(item->Text());
+				if (item && strcmp(item->Text(), "[..]"))
+					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + item->Text()).c_str()));
 				return osContinue;
 			}
 			state = osStopReplay;
@@ -711,7 +723,7 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath)
 		free(dirList);
 	}
 
-	SetHelp(trVDR("Button$Commands"), NULL, NULL, trVDR("Button$Delete"));
+	SetHelp(trVDR("Button$Commands"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
 	Display();
 }
 
@@ -719,12 +731,13 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath)
  * Play media file
  *
  * @param name        file name
+ * @param fromStart   true: play the file from the start, false: continue at the stored position
  */
-void cDeviceMenu::PlayMedia(const char *name)
+void cDeviceMenu::PlayMedia(const char *name, bool fromStart)
 {
 	std::string aim = m_path + "/" + name;
 	if (!cDrmDeviceControl::Control()) {
-		cControl::Launch(new cDrmDeviceControl(aim.c_str(), m_pDevice));
+		cControl::Launch(new cDrmDeviceControl(aim.c_str(), m_pDevice, fromStart));
 	} else {
 		LOGERROR("mediaplayer: %s: can't start %s", __FUNCTION__, aim.c_str());
 	}

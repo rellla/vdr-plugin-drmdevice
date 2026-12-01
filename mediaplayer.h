@@ -40,6 +40,7 @@ class cOutputDevice;
 
 bool IsRecordingPart(const char *);
 bool IsMediaFile(const char *);
+std::string RecordingUrl(const std::string &);
 
 /**
  * Playlist Entry

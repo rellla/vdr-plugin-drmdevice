@@ -42,6 +42,36 @@ msgstr "Playliste kann nicht geschrieben werden!"
 msgid "Added to the playlist %s"
 msgstr "Zur Playliste %s hinzugefügt"
 
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "channels"
+msgstr "Kanäle"
+
+msgid "Subtitles"
+msgstr "Untertitel"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Replay of VDR continues at"
+msgstr "Wiedergabe von VDR wird fortgesetzt bei"
+
+msgid "Entries"
+msgstr "Einträge"
+
+msgid "Replay continues at"
+msgstr "Wiedergabe wird fortgesetzt bei"
+
+msgid "Not played yet"
+msgstr "Noch nicht abgespielt"
+
 msgid "Add to a playlist"
 msgstr "Zu einer Playliste hinzufügen"
 
@@ -133,12 +163,6 @@ msgstr ""
 
 msgid "General"
 msgstr "Allgemeines"
-
-msgid "Video"
-msgstr "Video"
-
-msgid "Audio"
-msgstr "Audio"
 
 msgid "Picture-in-picture"
 msgstr "Bild-in-Bild"
