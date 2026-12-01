@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * @file codec_audio.cpp
+ * @file audiodecoder.cpp
  * Audio Decoder
  *
  * This file defines cAudioDecoder, which has all the functions
@@ -27,7 +27,7 @@ extern "C" {
 }
 
 #include "audio.h"
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "config.h"
 #include "logger.h"
 #include "spdif.h"

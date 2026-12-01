@@ -7,7 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "../codec_audio.h"
+#include "../audiodecoder.h"
 #include "../config.h"
 #include "../logger.h"
 

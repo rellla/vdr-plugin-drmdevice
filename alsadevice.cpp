@@ -19,7 +19,7 @@
 #include <alsa/asoundlib.h>
 
 #include "alsadevice.h"
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "config.h"
 #include "logger.h"
 #include "spdif.h"

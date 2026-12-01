@@ -23,7 +23,7 @@ extern "C" {
 #include <libavutil/mem.h>
 }
 
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "logger.h"
 #include "misc.h"
 #include "spdif.h"

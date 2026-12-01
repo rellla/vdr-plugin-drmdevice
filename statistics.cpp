@@ -16,7 +16,7 @@
 #include <vdr/i18n.h>
 
 #include "audio.h"
-#include "codec_audio.h"
+#include "audiodecoder.h"
 #include "config.h"
 #include "device.h"
 #include "statistics.h"
