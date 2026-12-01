@@ -76,6 +76,7 @@ protected:
 	int m_cAudioCompression;
 	int m_cAudioMaxCompression;
 	int m_cAudioStereoDescent;
+	int m_cAudioDialogBoost;
 
 	// Audio equalizer
 	int m_cAudioEq;

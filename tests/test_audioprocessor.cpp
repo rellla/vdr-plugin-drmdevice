@@ -7,8 +7,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
+
+extern "C" {
+#include <libavutil/channel_layout.h>
+}
 
 #include "../audioprocessor.h"
 
@@ -79,4 +85,68 @@ TEST_CASE("cAudioProcessor - Equalizer options", "[audioprocessor]") {
 		":10b=0.60:11b=0.55:12b=0.50"
 		":13b=0.45:14b=0.40:15b=0.35:"
 		"16b=0.30:17b=0.25:18b=1.00 ");
+}
+
+// the sample data of a frame is only bytes
+template<typename T>
+static T GetSample(const uint8_t *data, int index)
+{
+	T sample;
+	memcpy(&sample, data + index * sizeof(T), sizeof(T));
+	return sample;
+}
+
+template<typename T>
+static void SetSample(uint8_t *data, int index, T sample)
+{
+	memcpy(data + index * sizeof(T), &sample, sizeof(T));
+}
+
+TEST_CASE("cAudioProcessor - Dialogue boost", "[audioprocessor]") {
+	AVFrame *frame = av_frame_alloc();
+	frame->nb_samples = 1;
+
+	SECTION("5.1 planar float: all channels except the centre are lowered") {
+		frame->format = AV_SAMPLE_FMT_FLTP;
+		av_channel_layout_from_mask(&frame->ch_layout, AV_CH_LAYOUT_5POINT1);
+		REQUIRE(av_frame_get_buffer(frame, 0) == 0);
+		for (int ch = 0; ch < 6; ch++)
+			SetSample(frame->extended_data[ch], 0, 1.0f);
+
+		cAudioProcessor::BoostDialog(frame, 6);
+
+		int center = av_channel_layout_index_from_channel(&frame->ch_layout, AV_CHAN_FRONT_CENTER);
+		for (int ch = 0; ch < 6; ch++) {
+			float sample = GetSample<float>(frame->extended_data[ch], 0);
+			if (ch == center)
+				REQUIRE(sample == 1.0f);
+			else
+				REQUIRE(std::abs(sample - 0.501f) < 0.001f);
+		}
+	}
+
+	SECTION("5.1 interleaved 16 bit") {
+		frame->format = AV_SAMPLE_FMT_S16;
+		av_channel_layout_from_mask(&frame->ch_layout, AV_CH_LAYOUT_5POINT1);
+		REQUIRE(av_frame_get_buffer(frame, 0) == 0);
+		for (int ch = 0; ch < 6; ch++)
+			SetSample<int16_t>(frame->data[0], ch, INT16_MAX);
+
+		cAudioProcessor::BoostDialog(frame, 12);
+
+		REQUIRE(GetSample<int16_t>(frame->data[0], 0) == 8231);       // front left: -12 dB
+		REQUIRE(GetSample<int16_t>(frame->data[0], 2) == INT16_MAX);  // front centre
+	}
+
+	SECTION("stereo is kept") {
+		frame->format = AV_SAMPLE_FMT_FLTP;
+		av_channel_layout_default(&frame->ch_layout, 2);
+		REQUIRE(av_frame_get_buffer(frame, 0) == 0);
+		SetSample(frame->extended_data[0], 0, 1.0f);
+
+		cAudioProcessor::BoostDialog(frame, 6);
+		REQUIRE(GetSample<float>(frame->extended_data[0], 0) == 1.0f);
+	}
+
+	av_frame_free(&frame);
 }

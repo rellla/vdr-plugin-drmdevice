@@ -350,6 +350,14 @@ The values are grouped like the sections of the setup menu.
 	drmdevice.AudioStereoDescent = 0
 		0 - 1000 = reduce volume level (/1000) for stereo sources
 
+	drmdevice.AudioDialogBoost = 0
+		0 = off, 1 - 12 = make the dialogue clearer by n dB
+		The dialogue of a multichannel mix is mainly in the front centre
+		channel. All other channels are lowered by n dB, so nothing clips.
+		It works for decoded audio (also with a downmix to stereo or encoded
+		to AC-3 again), not for audio without a centre channel (e.g. stereo)
+		and not for passthrough.
+
 	drmdevice.AudioEq = 0
 		0 = Equalizer disabled
 		1 = Equalizer enabled

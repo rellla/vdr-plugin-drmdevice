@@ -277,6 +277,9 @@ msgstr " Max. Kompressionsfaktor (/1000)"
 msgid "Reduce stereo volume (/1000)"
 msgstr "Reduziere Steropegel (/1000)"
 
+msgid "Dialogue boost (dB)"
+msgstr "Dialoganhebung (dB)"
+
 msgid "Enable audio equalizer"
 msgstr "Aktiviere Audio Equalizer"
 

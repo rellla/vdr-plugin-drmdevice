@@ -126,6 +126,8 @@ public:
 	static constexpr int REPLAY_SPEED_MIN = 50;  ///< slowest tempo of a replay (%)
 	static constexpr int REPLAY_SPEED_MAX = 200; ///< fastest tempo of a replay (%)
 
+	static constexpr int DIALOG_BOOST_MAX_DB = 12; ///< strongest dialogue boost (dB)
+
 	//
 	// setup.conf parameters
 	//
@@ -156,6 +158,7 @@ public:
 	bool ConfigAudioCompression = false;        ///< config use volume compression
 	int ConfigAudioMaxCompression = 0;          ///< config max volume compression
 	int ConfigAudioStereoDescent = 0;           ///< config reduce stereo loudness
+	int ConfigAudioDialogBoost = 0;             ///< config dialogue boost in dB (lowers the other channels)
 
 	// Audio Equalizer
 	int ConfigAudioEq = 0;                      ///< config equalizer filter

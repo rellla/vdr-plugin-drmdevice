@@ -16,12 +16,16 @@
 #include <cstdint>
 #include <string>
 
+extern "C" {
+#include <libavutil/frame.h>
+}
+
 /**
  * Audio Manipulation
  *
  * Software audio processing of interleaved signed 16 bit samples:
  * normalizer, compressor, software volume and the options of the
- * equalizer filter.
+ * equalizer filter. The dialogue boost works on the decoded frames.
  *
  * @ingroup audio
  */
@@ -39,6 +43,8 @@ public:
 
 	void SetEqualizer(int[18]);
 	std::string GetEqualizerOptions(void) const;
+
+	static void BoostDialog(AVFrame *, int);
 
 	void Amplify(int16_t *, int, int);
 	void SetAmplifier(int volume) { m_amplifier = volume; }  ///< set the software volume factor (0 .. 1000)

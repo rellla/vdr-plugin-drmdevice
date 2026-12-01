@@ -487,6 +487,7 @@ bool cAudioDecoder::PlayFrame(AVFrame *frame, double tempo)
 {
 	m_pAudio->SetTempo(tempo);
 	m_ac3Encoder.SetTempo(tempo);
+	cAudioProcessor::BoostDialog(frame, m_pAudio->Config()->ConfigAudioDialogBoost);
 
 	if (ShouldEncode(frame) && EncodeAc3(frame)) {
 		SetDynamicRangeCompression(false);
