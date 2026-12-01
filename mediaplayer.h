@@ -39,6 +39,7 @@ class cOutputDevice;
  */
 
 bool IsRecordingPart(const char *);
+bool IsMediaFile(const char *);
 
 /**
  * Playlist Entry

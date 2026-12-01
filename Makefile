@@ -158,6 +158,7 @@ OBJS = $(PLUGINENTRY).o \
 	infomessage.o \
 	jittertracker.o \
 	logger.o \
+	mediamenu.o \
 	mediaplayer.o \
 	mediaresume.o \
 	menu.o \
