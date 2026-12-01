@@ -16,12 +16,18 @@
 #include <unistd.h>
 #include <vector>
 
+extern "C" {
+#include <libavformat/avformat.h>
+}
+
 #include <vdr/menuitems.h>
 #include <vdr/plugin.h>
+#include <vdr/recording.h>
 #include <vdr/skins.h>
 
 #include "mediamenu.h"
 #include "mediaplayer.h"
+#include "mediaresume.h"
 #include "playlist.h"
 
 /**
@@ -133,6 +139,130 @@ static bool AddToPlaylist(const std::string &playlist, const std::string &path)
 
 	Skins.Message(mtInfo, cString::sprintf(tr("Added to the playlist %s"), playlist.c_str()));
 	return true;
+}
+
+/**
+ * Format a duration
+ *
+ * @param ms         duration in ms
+ *
+ * @return           e.g. "1:23:45"
+ *
+ * @ingroup menu
+ */
+static cString Duration(int64_t ms)
+{
+	return IndexToHMSF(static_cast<int>(ms / 1000), false, 1);
+}
+
+/**
+ * Describe the streams and the duration of a media file
+ *
+ * @param path       the file (a part of a recording with the following parts)
+ *
+ * @return           the description (empty, if FFmpeg can't open the file)
+ *
+ * @ingroup menu
+ */
+static std::string StreamInfo(const std::string &path)
+{
+	AVFormatContext *format = nullptr;
+	std::string url = RecordingUrl(path);
+	if (avformat_open_input(&format, url.c_str(), nullptr, nullptr) < 0)
+		return "";
+
+	std::string info;
+	if (avformat_find_stream_info(format, nullptr) >= 0) {
+		if (format->duration > 0)
+			info += *cString::sprintf("%s: %s\n", tr("Duration"), *Duration(format->duration / (AV_TIME_BASE / 1000)));
+
+		for (unsigned int i = 0; i < format->nb_streams; i++) {
+			const AVStream *stream = format->streams[i];
+			const AVCodecParameters *par = stream->codecpar;
+			const AVDictionaryEntry *language = av_dict_get(stream->metadata, "language", nullptr, 0);
+			const char *codec = avcodec_get_name(par->codec_id);
+
+			if (par->codec_type == AVMEDIA_TYPE_VIDEO && !(stream->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
+				double fps = av_q2d(stream->avg_frame_rate);
+				info += *cString::sprintf("%s: %s %dx%d %.4g fps\n", tr("Video"), codec, par->width, par->height, fps);
+			} else if (par->codec_type == AVMEDIA_TYPE_AUDIO) {
+				info += *cString::sprintf("%s: %s %d %s%s%s\n", tr("Audio"), codec, par->ch_layout.nb_channels, tr("channels"),
+				                          language ? ", " : "", language ? language->value : "");
+			} else if (par->codec_type == AVMEDIA_TYPE_SUBTITLE) {
+				info += *cString::sprintf("%s: %s%s%s\n", tr("Subtitles"), codec,
+				                          language ? ", " : "", language ? language->value : "");
+			}
+		}
+	}
+
+	avformat_close_input(&format);
+
+	return info;
+}
+
+/**
+ * Get the info of a file or folder
+ *
+ * Shows the name, the size and the date, the info of a recording (also of its
+ * folder), the duration and the streams of a media file and the position,
+ * where its replay continues.
+ *
+ * @param path       the file or folder
+ *
+ * @ingroup menu
+ */
+std::string MediaInfo(const std::string &path)
+{
+	size_t slash = path.find_last_of('/');
+	std::string info = *cString::sprintf("%s\n%s\n\n", path.substr(slash + 1).c_str(), path.substr(0, slash).c_str());
+
+	struct stat sb;
+	if (stat(path.c_str(), &sb) < 0)
+		return info;
+
+	bool isFolder = S_ISDIR(sb.st_mode);
+	if (!isFolder) {
+		double size = sb.st_size / (1024.0 * 1024.0);
+		info += *cString::sprintf("%s: %.1f %s\n", trVDR("Size"), size >= 1024 ? size / 1024 : size, size >= 1024 ? "GB" : "MB");
+	}
+	info += *cString::sprintf("%s: %s\n", tr("Date"), *DayDateTime(sb.st_mtime));
+
+	// a recording: the folder or a part of it
+	std::string recordingFolder = isFolder ? path : path.substr(0, slash);
+	if (recordingFolder.size() > 4 && !recordingFolder.compare(recordingFolder.size() - 4, 4, ".rec")) {
+		cRecording recording(recordingFolder.c_str());
+		const cRecordingInfo *recordingInfo = recording.Info();
+		info += "\n";
+		if (recordingInfo->Title())
+			info += *cString::sprintf("%s\n", recordingInfo->Title());
+		if (recordingInfo->ShortText())
+			info += *cString::sprintf("%s\n", recordingInfo->ShortText());
+		if (recordingInfo->Description())
+			info += *cString::sprintf("\n%s\n", recordingInfo->Description());
+		if (recording.GetResume() > 0)
+			info += *cString::sprintf("\n%s: %s\n", tr("Replay of VDR continues at"),
+			                          *IndexToHMSF(recording.GetResume(), false, recording.FramesPerSecond()));
+	}
+
+	if (isFolder)
+		return info;
+
+	if (cPlaylist::IsPlaylist(path.c_str())) {
+		info += *cString::sprintf("\n%s: %zu\n", tr("Entries"), cPlaylist::Read(path).size());
+		return info;
+	}
+
+	if (IsMediaFile(path.c_str())) {
+		std::string streams = StreamInfo(path);
+		if (!streams.empty())
+			info += "\n" + streams;
+
+		int64_t positionMs = cMediaResume(cDrmDevicePlayer::ResumeFile()).Get(path);
+		info += positionMs > 0 ? *cString::sprintf("\n%s: %s\n", tr("Replay continues at"), *Duration(positionMs))
+		                       : *cString::sprintf("\n%s\n", tr("Not played yet"));
+	}
+
+	return info;
 }
 
 /*****************************************************************************

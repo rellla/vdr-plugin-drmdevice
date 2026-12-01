@@ -24,6 +24,8 @@
  */
 static constexpr eOSState osMediaMenuDone = osUser10;
 
+std::string MediaInfo(const std::string &);
+
 /**
  * Commands of a File
  *

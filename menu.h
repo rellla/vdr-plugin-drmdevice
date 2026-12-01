@@ -122,7 +122,7 @@ private:
 	void MediaMenu(const std::string &);
 	void SelectPlaylistMenu(void);
 	void FindFileMenu(const std::string &);
-	void PlayMedia(const char *);
+	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);
 	std::string m_path;                                 ///< current directory of the file menu
 	std::string m_lastItem;                             ///< last selected item (to select it again)

@@ -349,7 +349,7 @@ bool IsMediaFile(const char *name)
  *
  * @ingroup mediaplayer
  */
-static std::string RecordingUrl(const std::string &path)
+std::string RecordingUrl(const std::string &path)
 {
 	if (!IsRecordingPart(path.c_str()))
 		return path;
