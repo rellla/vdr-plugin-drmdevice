@@ -37,6 +37,8 @@ class cOutputDevice;
  * @defgroup mediaplayer Mediaplayer
  */
 
+bool IsRecordingPart(const char *);
+
 /**
  * Playlist Entry
  *

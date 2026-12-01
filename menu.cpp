@@ -972,6 +972,9 @@ bool cDeviceMenu::IsValidMediaFile(const char *name)
 		"m3u", "m3u8",
 	};
 
+	if (IsRecordingPart(name))
+		return true;
+
 	const char *extension = strrchr(name, '.');
 	if (!extension)
 		return false;
