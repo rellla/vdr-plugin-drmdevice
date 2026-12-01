@@ -9,6 +9,8 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 extern "C" {
@@ -34,12 +36,17 @@ bool cAc3Encoder::CanEncode(int sampleRate)
 /**
  * Open the encoder
  *
+ * The dialogue level of the source (see ParseDialnorm()) keeps the level of
+ * decoded AC-3, which is encoded again: the receiver applies it like with a
+ * passthrough, FFmpeg's decoder doesn't apply it.
+ *
  * @param sampleRate    sample rate of the audio
  * @param timebase      timebase of the pts values of the frames and packets
+ * @param dialnorm      dialogue level of the audio (1 - 31, means -1 dB - -31 dB)
  *
  * @return true, if the encoder was opened
  */
-bool cAc3Encoder::Open(int sampleRate, AVRational timebase)
+bool cAc3Encoder::Open(int sampleRate, AVRational timebase, int dialnorm)
 {
 	Close();
 
@@ -69,7 +76,11 @@ bool cAc3Encoder::Open(int sampleRate, AVRational timebase)
 	m_pCtx->time_base = timebase;
 	av_channel_layout_default(&m_pCtx->ch_layout, 6);
 
-	int err = avcodec_open2(m_pCtx, codec, nullptr);
+	m_dialnorm = std::clamp(dialnorm, 1, DEFAULT_DIALNORM);
+	AVDictionary *options = nullptr;
+	av_dict_set_int(&options, "dialnorm", -m_dialnorm, 0);
+	int err = avcodec_open2(m_pCtx, codec, &options);
+	av_dict_free(&options);
 	if (err < 0) {
 		LOGERROR("ac3encoder: %s: can't open the encoder: %s", __FUNCTION__, av_err2str(err));
 		Close();
@@ -83,7 +94,7 @@ bool cAc3Encoder::Open(int sampleRate, AVRational timebase)
 		return false;
 	}
 
-	LOGDEBUG2(L_SOUND, "ac3encoder: %s: %d Hz, %d kbit/s", __FUNCTION__, sampleRate, BIT_RATE / 1000);
+	LOGDEBUG2(L_SOUND, "ac3encoder: %s: %d Hz, %d kbit/s, dialnorm -%d dB", __FUNCTION__, sampleRate, BIT_RATE / 1000, m_dialnorm);
 
 	return true;
 }
@@ -122,11 +133,74 @@ void cAc3Encoder::Flush(void)
 }
 
 /**
+ * Get the dialogue level of an AC-3 or E-AC-3 frame
+ *
+ * The level (dialnorm) is in the bitstream information after the header. The
+ * receiver lowers the audio to a dialogue level of -31 dB with it.
+ *
+ * @param data      start of the frame
+ * @param size      size of the data
+ *
+ * @return dialogue level (1 - 31, means -1 dB - -31 dB) or 0, if it isn't an
+ *         AC-3 or E-AC-3 frame
+ */
+int cAc3Encoder::ParseDialnorm(const uint8_t *data, int size)
+{
+	if (!data || size < 8 || data[0] != 0x0B || data[1] != 0x77)
+		return 0;
+
+	// AC-3: syncword, crc1, fscod, frmsizecod, bsid, bsmod, acmod, mix levels, lfeon, dialnorm
+	// E-AC-3: syncword, strmtyp, substreamid, frmsiz, fscod, numblkscod, acmod, lfeon, bsid, dialnorm
+	int bsid = data[5] >> 3;
+	int pos;
+	if (bsid <= 10) {
+		int acmod = data[6] >> 5;
+		pos = 6 * 8 + 3;
+		if ((acmod & 1) && acmod != 1)
+			pos += 2;   // cmixlev
+		if (acmod & 4)
+			pos += 2;   // surmixlev
+		if (acmod == 2)
+			pos += 2;   // dsurmod
+		pos += 1;       // lfeon
+	} else if (bsid <= 16)
+		pos = 5 * 8 + 5;
+	else
+		return 0;
+
+	uint64_t bits = 0;
+	for (int i = 0; i < 8; i++)
+		bits = bits << 8 | data[i];
+	int dialnorm = (bits >> (64 - 5 - pos)) & 0x1F;
+
+	return dialnorm ? dialnorm : DEFAULT_DIALNORM;   // 0 is reserved
+}
+
+/**
+ * Set the tempo of the frames
+ *
+ * With a changed tempo (see cAudioTempo), the pts of the frames advance faster
+ * or slower than their samples. A change drops the collected samples and starts
+ * at the pts of the next frame.
+ *
+ * @param tempo     tempo of the frames (1.0: normal)
+ */
+void cAc3Encoder::SetTempo(double tempo)
+{
+	if (tempo == m_tempo)
+		return;
+
+	m_tempo = tempo;
+	if (m_pCtx)
+		Reset(AV_NOPTS_VALUE);
+}
+
+/**
  * Convert a number of samples into the timebase of the pts values
  */
 int64_t cAc3Encoder::SamplesToPts(int64_t samples) const
 {
-	return av_rescale_q(samples, AVRational{1, m_pCtx->sample_rate}, m_pCtx->time_base);
+	return av_rescale_q(std::llround(samples * m_tempo), AVRational{1, m_pCtx->sample_rate}, m_pCtx->time_base);
 }
 
 /**

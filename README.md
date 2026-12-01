@@ -209,6 +209,21 @@ The values are grouped like the sections of the setup menu.
 	drmdevice.HideMainMenuEntry = 0
 		0 = show drmdevice main menu entry, 1 = hide entry
 
+	drmdevice.ReplaySpeed = 100
+		50 - 200 = tempo of a replay in % (100 = normal)
+		Recordings (and the mediaplayer) are played faster or slower, the live
+		picture isn't changed. The audio keeps its pitch, the video drops (or
+		repeats) frames, e.g. every 20th frame with 105%. Audio, which is passed
+		through otherwise, is decoded and encoded to AC-3 again (if AC-3 is
+		passed through), so the receiver still gets a bitstream. The tempo is
+		normal during trick speed and in the last 10 seconds of a replay, so the
+		replay of a running recording doesn't stall at the live picture.
+		The tempo can be changed with SVDRP SPED or with the key macros
+		"@drmdevice Yellow 2" (+5%) and "@drmdevice Yellow 3" (-5%). This isn't
+		stored, the setup value is the default at startup. A running replay of
+		a recording starts again at the current position (like a short jump),
+		so the new tempo applies at once.
+
 ### Video
 
 	drmdevice.VideoEnableHDR = 2
@@ -299,7 +314,9 @@ The values are grouped like the sections of the setup menu.
 		is passed through (enabled or reported by the HDMI sink). This is for
 		receivers, which only decode AC-3 (e.g. via S/PDIF or the ARC of a TV).
 		The volume and the audio filters (equalizer, normalize, compression)
-		aren't applied to the encoded audio. FFmpeg needs the AC-3 encoder.
+		aren't applied to the encoded audio. Encoded AC-3 and E-AC-3 keep their
+		dialogue level (dialnorm) and dynamics, so the volume is the same as
+		with a passthrough. FFmpeg needs the AC-3 encoder.
 
 	drmdevice.AudioDisableAutoAES = 0
 		0 = default: append the AES parameters (IEC 60958 channel status) to
@@ -495,6 +512,12 @@ SVDRP Commands
 		Select the next zoom level (next) or the given zoom level (0 = off).
 		Without an argument the active zoom level is returned.
 
+	SPED [50-200 | +n | -n]
+		Set the tempo of a replay in % or change it by n % (not stored, see
+		drmdevice.ReplaySpeed). Without an argument the tempo is returned.
+		E.g. from a key macro or a script:
+			svdrpsend PLUG drmdevice SPED +5
+
 Reply codes:
 	900      the command was executed (STAT: 910 attached, 911 detached)
 	501      invalid argument (e.g. a missing url or an unknown zoom level)
@@ -529,6 +552,8 @@ Currently supported:
 	@drmdevice Green 1     Next zoom level
 	@drmdevice Green 2     Zoom off
 	@drmdevice Yellow 1    Switch the audio passthrough on/off
+	@drmdevice Yellow 2    Replay speed +5% (not stored, see drmdevice.ReplaySpeed)
+	@drmdevice Yellow 3    Replay speed -5%
 
 
 OpenGL/ES
@@ -637,6 +662,17 @@ view starts again. So switch between VDR and Kodi like this:
 
 Players of other plugins, which use the external play mode of VDR (e.g. vdr-plugin-mpv),
 detach and attach the plugin automatically.
+
+
+Replay speed service
+--------------------
+The VDR service "DrmDevice-ReplaySpeed-v1.0" returns the tempo, which the replay currently has
+(see drmdevice.ReplaySpeed), in % into an int. It is 100 with the live picture, during trick
+speed and in the last 10 seconds of a replay. E.g. a skin shows the real remaining time:
+
+	int speed = 100;
+	cPluginManager::CallFirstService("DrmDevice-ReplaySpeed-v1.0", &speed);
+	int remainingSeconds = (total - current) / fps * 100 / speed;
 
 
 Ambient image service

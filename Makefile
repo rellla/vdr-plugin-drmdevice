@@ -138,6 +138,7 @@ OBJS = $(PLUGINENTRY).o \
 	ambient.o \
 	audio.o \
 	audioprocessor.o \
+	audiotempo.o \
 	codec_audio.o \
 	codec_video.o \
 	config.o \
@@ -154,6 +155,7 @@ OBJS = $(PLUGINENTRY).o \
 	framesnapshot.o \
 	grab.o \
 	h264parser.o \
+	infomessage.o \
 	jittertracker.o \
 	logger.o \
 	mediaplayer.o \

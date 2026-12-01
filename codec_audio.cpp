@@ -23,6 +23,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/opt.h>
 }
 
 #include "audio.h"
@@ -148,6 +149,8 @@ bool cAudioDecoder::Open(AVCodecID codecId, AVCodecParameters *par, AVRational t
 	m_currentDtshdRate = 0;
 	m_passthroughFailed = false;
 	m_dtshdFailed = false;
+	m_dialnorm = 0;
+	m_drc = true;
 
 	return true;
 }
@@ -187,6 +190,7 @@ void cAudioDecoder::CloseCodec(void)
 
 	m_spdif.Close();
 	m_ac3Encoder.Close();
+	m_tempo.Flush();
 
 	LOGDEBUG2(L_CODEC, "audiocodec: %s", __FUNCTION__);
 
@@ -330,7 +334,16 @@ void cAudioDecoder::Decode(const AVPacket *avpkt)
 	if (!m_pAudioCtx)
 		return;
 
-	if (ShouldTryPassthrough())
+	// a bitstream can't be played with a changed tempo, it is decoded (and encoded again, see ShouldEncode())
+	m_tempo.SetSpeed(m_pAudio->GetReplayTempo());
+
+	if (m_pAudioCtx->codec_id == AV_CODEC_ID_AC3 || m_pAudioCtx->codec_id == AV_CODEC_ID_EAC3) {
+		int dialnorm = cAc3Encoder::ParseDialnorm(avpkt->data, avpkt->size);
+		if (dialnorm)
+			m_dialnorm = dialnorm;
+	}
+
+	if (ShouldTryPassthrough() && !m_tempo.IsActive())
 		Passthrough(avpkt);
 	else
 		DecodePCM(avpkt);
@@ -373,6 +386,7 @@ int cAudioDecoder::Passthrough(const AVPacket *avpkt)
 	}
 
 	m_pAudio->SetTimebase(m_pAudioCtx->pkt_timebase);
+	m_pAudio->SetTempo(1.0);
 
 	int64_t pts = AV_NOPTS_VALUE;
 	const auto &burst = m_spdif.Mux(avpkt, &pts);
@@ -426,26 +440,76 @@ void cAudioDecoder::DecodePCM(const AVPacket *avpkt)
 				m_lastPts = frame->pts;
 			}
 
-			if (ShouldEncode(frame) && EncodeAc3(frame)) {
+			bool played = true;
+			if (m_tempo.IsActive() &&
+			    m_tempo.Process(frame, m_pAudioCtx->pkt_timebase, [this, &played](AVFrame *tempoFrame) {
+				    played = played && PlayFrame(tempoFrame, m_tempo.GetSpeed());
+			    })) {
 				av_frame_unref(frame);
-				continue;
-			}
+			} else
+				played = PlayFrame(frame, 1.0);   // the normal tempo (or the tempo failed)
 
-			if (CheckUpdateFormat(false)) {
-				LOGERROR("audiocodec: %s: unsupported format!", __FUNCTION__);
-				av_frame_unref(frame);
+			if (!played)
 				return;
-			}
-
-			m_pAudio->Filter(frame, m_pAudioCtx);
-
-			// The audio device of a decoded stream is set up by the filter graph
-			// (cAudioStream::InitFilter()), CheckUpdateFormat() only sets it up after
-			// a passthrough. So publish the stream for the statistics here.
-			UpdateStreamInfo(false, m_pAudio->GetHwSampleRate(), m_pAudio->GetHwNumChannels());
 
 		} while (retRec == 0);
 	} while (retSend == AVERROR(EAGAIN));
+}
+
+/**
+ * Switch the dynamic range compression of the AC-3 and E-AC-3 decoder on or off
+ *
+ * Audio, which is encoded again, keeps its dynamics, like with a passthrough
+ * (FFmpeg's decoder compresses the dynamics by default). The change applies
+ * from the next packet on.
+ *
+ * @param on        true: compress the dynamics (FFmpeg's default)
+ */
+void cAudioDecoder::SetDynamicRangeCompression(bool on)
+{
+	if (on == m_drc)
+		return;
+
+	m_drc = on;
+	if (m_pAudioCtx->codec_id == AV_CODEC_ID_AC3 || m_pAudioCtx->codec_id == AV_CODEC_ID_EAC3)
+		av_opt_set_double(m_pAudioCtx, "drc_scale", on ? 1.0 : 0.0, AV_OPT_SEARCH_CHILDREN);
+}
+
+/**
+ * Play a decoded frame: encode it to AC-3 or filter it for the PCM output
+ *
+ * @param frame     decoded frame (its data is consumed)
+ * @param tempo     tempo of the frame (1.0: normal, see cAudioTempo)
+ *
+ * @return false, if the format isn't supported
+ */
+bool cAudioDecoder::PlayFrame(AVFrame *frame, double tempo)
+{
+	m_pAudio->SetTempo(tempo);
+	m_ac3Encoder.SetTempo(tempo);
+
+	if (ShouldEncode(frame) && EncodeAc3(frame)) {
+		SetDynamicRangeCompression(false);
+		av_frame_unref(frame);
+		return true;
+	}
+
+	SetDynamicRangeCompression(true);
+
+	if (CheckUpdateFormat(false)) {
+		LOGERROR("audiocodec: %s: unsupported format!", __FUNCTION__);
+		av_frame_unref(frame);
+		return false;
+	}
+
+	m_pAudio->Filter(frame, m_pAudioCtx);
+
+	// The audio device of a decoded stream is set up by the filter graph
+	// (cAudioStream::InitFilter()), CheckUpdateFormat() only sets it up after
+	// a passthrough. So publish the stream for the statistics here.
+	UpdateStreamInfo(false, m_pAudio->GetHwSampleRate(), m_pAudio->GetHwNumChannels());
+
+	return true;
 }
 
 /**
@@ -453,14 +517,21 @@ void cAudioDecoder::DecodePCM(const AVPacket *avpkt)
  *
  * Multichannel audio is encoded, if it is enabled in the setup and the receiver
  * takes AC-3 (AC-3 is passed through). It is only called for audio, which isn't
- * passed through (passthrough of the codec disabled or failed).
+ * passed through (passthrough of the codec disabled or failed, or a changed
+ * tempo). With a changed tempo, the audio of a codec, which is passed through
+ * otherwise, is always encoded, so the receiver still gets a bitstream.
  *
  * @param frame     decoded frame
  */
 bool cAudioDecoder::ShouldEncode(const AVFrame *frame)
 {
-	return m_pAudio->Config()->ConfigAudioAc3Encode && !m_encodeFailed &&
-	       (m_passthroughMask & CODEC_AC3) && frame->ch_layout.nb_channels > 2;
+	if (m_encodeFailed || !(m_passthroughMask & CODEC_AC3))
+		return false;
+
+	if (m_tempo.IsActive() && ShouldTryPassthrough())
+		return true;
+
+	return m_pAudio->Config()->ConfigAudioAc3Encode && frame->ch_layout.nb_channels > 2;
 }
 
 /**
@@ -475,8 +546,11 @@ bool cAudioDecoder::ShouldEncode(const AVFrame *frame)
  */
 bool cAudioDecoder::EncodeAc3(const AVFrame *frame)
 {
-	if (!m_ac3Encoder.IsOpen() || m_ac3Encoder.GetSampleRate() != frame->sample_rate) {
-		if (!m_ac3Encoder.Open(frame->sample_rate, m_pAudioCtx->pkt_timebase)) {
+	// the dialogue level of AC-3 and E-AC-3 is kept (see cAc3Encoder::Open())
+	int dialnorm = m_dialnorm ? m_dialnorm : cAc3Encoder::DEFAULT_DIALNORM;
+
+	if (!m_ac3Encoder.IsOpen() || m_ac3Encoder.GetSampleRate() != frame->sample_rate || m_ac3Encoder.GetDialnorm() != dialnorm) {
+		if (!m_ac3Encoder.Open(frame->sample_rate, m_pAudioCtx->pkt_timebase, dialnorm)) {
 			LOGWARNING("audiocodec: %s: can't encode %s to AC-3, play it as PCM until the next codec change", __FUNCTION__, avcodec_get_name(m_pAudioCtx->codec_id));
 			m_encodeFailed = true;
 			return false;
@@ -527,6 +601,7 @@ void cAudioDecoder::FlushBuffers(void)
 	// the muxer may hold data of a burst, which isn't complete yet (e.g. TrueHD)
 	m_spdif.Close();
 	m_ac3Encoder.Flush();
+	m_tempo.Flush();
 
 	m_lastPts = AV_NOPTS_VALUE;
 	m_codecId = AV_CODEC_ID_NONE;

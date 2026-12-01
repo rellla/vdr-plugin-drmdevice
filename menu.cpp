@@ -30,6 +30,7 @@
 #include "menu.h"
 
 bool cDeviceMenu::s_openMediaMenu = false;               ///< open the file menu of the stopped mediaplayer
+bool cDeviceMenu::s_openMainMenu = false;                ///< open the main menu instead of the hotkeys
 std::string cDeviceMenu::s_mediaSource;                  ///< file or playlist of the stopped mediaplayer
 
 /**
@@ -95,6 +96,35 @@ void cDeviceMenu::OpenMediaMenu(const char *source)
 	s_mediaSource = source ? source : "";
 	s_openMediaMenu = true;
 	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Open the main menu (instead of the hotkeys, see cDeviceHotkeys)
+ */
+void cDeviceMenu::OpenMainMenu(void)
+{
+	s_openMainMenu = true;
+	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Get the object, which the plugin's main menu action opens
+ *
+ * The hotkeys of the key macros (e.g. "@drmdevice Yellow 2") are handled
+ * without the menu (see cDeviceHotkeys), which opens the menu for other keys.
+ * The mediaplayer's menus open at once.
+ *
+ * @param device     the device
+ */
+cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
+{
+	bool playlist = cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry();
+	if (s_openMainMenu || s_openMediaMenu || playlist) {
+		s_openMainMenu = false;
+		return new cDeviceMenu("DRMDevice", device);
+	}
+
+	return new cDeviceHotkeys(device);
 }
 
 /**
@@ -189,75 +219,183 @@ enum Hotkeys {
 	ZOOMNEXT,
 	ZOOMOFF,
 	AUDIOKEYBASE = 130,
-	PASSTHROUGHTOGGLE
+	PASSTHROUGHTOGGLE,
+	REPLAYSPEEDUP,
+	REPLAYSPEEDDOWN
 };
 
 /**
- * Select the next zoom level and show it
- */
-void cDeviceMenu::NextZoomLevel(void)
-{
-	m_pDevice->NextZoomLevel();
-	Skins.QueueMessage(mtInfo, m_pDevice->ZoomLevelString());
-}
-
-/**
- * Switch the passthrough on or off and show it
- */
-void cDeviceMenu::TogglePassthrough(void)
-{
-	m_pDevice->TogglePassthrough();
-	Skins.QueueMessage(mtInfo, m_pDevice->PassthroughString());
-}
-
-/**
- * Handle a key code which was compose by hotkey handling in ProcessKey()
+ * Get the hotkey code of a key
  *
- * @param code       hotkey code to handle (see enum Hotkeys)
+ * A hotkey is a color key followed by a number. The color is stored in the
+ * state, until the number follows.
+ *
+ * @param state     hotkey state (the pressed color key)
+ * @param key       key event
+ * @param device    the device (blue only selects pip functions, if pip is used)
+ *
+ * @return the hotkey code (see enum Hotkeys), HOTKEY_PREFIX (a color key was
+ *         stored), HOTKEY_IGNORED (blue without pip) or HOTKEY_NONE
  */
-void cDeviceMenu::HandleHotKey(int code) {
+int cDeviceHotkeys::Code(HotkeyState &state, eKeys key, cOutputDevice *device)
+{
+	HotkeyState prefix = state;
+	state = HotkeyState::Initial;
+
+	switch (prefix) {
+		case HotkeyState::Initial:
+			if (key == kBlue) {
+				if (!device->UsePip())
+					return HOTKEY_IGNORED;
+				state = HotkeyState::Blue;
+				return HOTKEY_PREFIX;
+			}
+			if (key == kRed)
+				state = HotkeyState::Red;
+			else if (key == kGreen)
+				state = HotkeyState::Green;
+			else if (key == kYellow)
+				state = HotkeyState::Yellow;
+			return state == HotkeyState::Initial ? HOTKEY_NONE : HOTKEY_PREFIX;
+		case HotkeyState::Blue:
+			if (k0 <= key && key <= k9)
+				return static_cast<int>(PIPKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
+			break;
+		case HotkeyState::Red:
+			if (k0 <= key && key <= k9)
+				return static_cast<int>(DETACHKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
+			break;
+		case HotkeyState::Green:
+			if (k0 <= key && key <= k9)
+				return static_cast<int>(ZOOMKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
+			break;
+		case HotkeyState::Yellow:
+			if (k0 <= key && key <= k9)
+				return static_cast<int>(AUDIOKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
+			break;
+	}
+
+	return HOTKEY_NONE;
+}
+
+/**
+ * Execute a hotkey
+ *
+ * @param device    the device
+ * @param code      hotkey code (see enum Hotkeys)
+ *
+ * @return the message, which shows the result (empty: no message)
+ */
+cString cDeviceHotkeys::Execute(cOutputDevice *device, int code)
+{
 	switch (code) {
 		// pip
 		case PIPTOGGLEONOFF:
-			m_pDevice->PipToggle();
+			device->PipToggle();
 			break;
 		case PIPCHANNELUP:
-			m_pDevice->PipChannelChange(1);
+			device->PipChannelChange(1);
 			break;
 		case PIPCHANNELDOWN:
-			m_pDevice->PipChannelChange(-1);
+			device->PipChannelChange(-1);
 			break;
 		case PIPCHANNELSWAP:
-			m_pDevice->PipChannelSwap(false);
+			device->PipChannelSwap(false);
 			break;
 		case PIPPOSITIONSWAP:
-			m_pDevice->PipSwapPosition();
+			device->PipSwapPosition();
 			break;
 		case PIPCHANNELSWITCHBACK:
-			m_pDevice->PipChannelSwap(true);
+			device->PipChannelSwap(true);
 			break;
 		// detach/ attach
 		case DETACHDEVICE:
-			m_pDevice->Detach();
+			device->Detach();
 			break;
 		case ATTACHDEVICE:
-			m_pDevice->Attach();
+			device->Attach();
 			break;
 		// zoom
 		case ZOOMNEXT:
-			NextZoomLevel();
-			break;
+			device->NextZoomLevel();
+			return device->ZoomLevelString();
 		case ZOOMOFF:
-			m_pDevice->SetZoomLevel(0);
-			Skins.QueueMessage(mtInfo, m_pDevice->ZoomLevelString());
-			break;
+			device->SetZoomLevel(0);
+			return device->ZoomLevelString();
 		// audio
 		case PASSTHROUGHTOGGLE:
-			TogglePassthrough();
-			break;
+			device->TogglePassthrough();
+			return device->PassthroughString();
+		case REPLAYSPEEDUP:
+		case REPLAYSPEEDDOWN:
+			// not stored
+			device->SetReplaySpeed(device->GetReplaySpeed() + (code == REPLAYSPEEDUP ? REPLAY_SPEED_STEP : -REPLAY_SPEED_STEP));
+			return cString::sprintf(tr("Replay speed: %d%%"), device->GetReplaySpeed());
 		default:
 			break;
 	}
+
+	return cString();
+}
+
+/**
+ * Handle key event
+ *
+ * @param key       key event
+ */
+eOSState cDeviceHotkeys::ProcessKey(eKeys key)
+{
+	// the message closes after its time, a key closes it and is handled as usual
+	if (m_message.IsShown()) {
+		if (key == kNone)
+			return m_message.TimedOut() ? osEnd : osContinue;
+
+		cRemote::Put(key, true);
+		return osEnd;
+	}
+
+	if (key == kNone) {
+		// the keys of a key macro follow
+		if (m_hotkeyState == HotkeyState::Initial && cRemote::HasKeys())
+			return osContinue;
+		if (m_hotkeyState != HotkeyState::Initial)
+			return m_timer.TimedOut() ? osEnd : osContinue;   // waits for the number
+	}
+
+	int code = Code(m_hotkeyState, key, m_pDevice);
+	if (code == HOTKEY_PREFIX) {
+		m_timer.Set(HOTKEY_TIMEOUT_MS);
+		return osContinue;
+	}
+	if (code == HOTKEY_IGNORED)
+		return osEnd;
+
+	if (code == HOTKEY_NONE) {
+		// no hotkey: the main menu opens (e.g. from VDR's main menu)
+		cDeviceMenu::OpenMainMenu();
+		return osEnd;
+	}
+
+	cString message = Execute(m_pDevice, code);
+	if (isempty(*message))
+		return osEnd;
+
+	m_message.Show(message);
+	return osContinue;
+}
+
+/**
+ * Execute a hotkey of the menu and show its message
+ *
+ * The menu closes, so the message is queued.
+ *
+ * @param code       hotkey code to handle (see enum Hotkeys)
+ */
+void cDeviceMenu::HandleHotKey(int code)
+{
+	cString message = cDeviceHotkeys::Execute(m_pDevice, code);
+	if (!isempty(*message))
+		Skins.QueueMessage(mtInfo, message);
 }
 
 /**
@@ -273,80 +411,30 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 	if (key == kNone)
 		UpdatePlayListMenu();
 
-	switch (m_hotkeyState) {
-		case HotkeyState::Initial:
-			// the color keys have other functions in the mediaplayer menus
-			if (m_shownMenu != ShownMenu::Main)
-				break;
-			if (key == kBlue) {
-				if (!m_pDevice->UsePip())
-					return osEnd;
-
-				m_hotkeyState = HotkeyState::Blue;
-				return osContinue;
-			}
-			if (key == kRed) {
-				m_hotkeyState = HotkeyState::Red;
-				return osContinue;
-			}
-			if (key == kGreen) {
-				m_hotkeyState = HotkeyState::Green;
-				return osContinue;
-			}
-			if (key == kYellow) {
-				m_hotkeyState = HotkeyState::Yellow;
-				return osContinue;
-			}
-			break;
-		case HotkeyState::Blue:              // pip
-			if (k0 <= key && key <= k9) {
-				int hotkeyCode = static_cast<int>(PIPKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
-				m_hotkeyState = HotkeyState::Initial;
-				HandleHotKey(hotkeyCode);
-				return osEnd;
-			}
-			m_hotkeyState = HotkeyState::Initial;
-			break;
-		case HotkeyState::Red:               // detach/ attach
-			if (k0 <= key && key <= k9) {
-				int hotkeyCode = static_cast<int>(DETACHKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
-				m_hotkeyState = HotkeyState::Initial;
-				HandleHotKey(hotkeyCode);
-				return osEnd;
-			}
-			m_hotkeyState = HotkeyState::Initial;
-			break;
-		case HotkeyState::Green:             // zoom
-			if (k0 <= key && key <= k9) {
-				int hotkeyCode = static_cast<int>(ZOOMKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
-				m_hotkeyState = HotkeyState::Initial;
-				HandleHotKey(hotkeyCode);
-				return osEnd;
-			}
-			m_hotkeyState = HotkeyState::Initial;
-			break;
-		case HotkeyState::Yellow:            // audio
-			if (k0 <= key && key <= k9) {
-				int hotkeyCode = static_cast<int>(AUDIOKEYBASE) + static_cast<int>(key) - static_cast<int>(k0);
-				m_hotkeyState = HotkeyState::Initial;
-				HandleHotKey(hotkeyCode);
-				return osEnd;
-			}
-			m_hotkeyState = HotkeyState::Initial;
-			break;
+	// the color keys have other functions in the mediaplayer menus
+	if (m_shownMenu == ShownMenu::Main || m_hotkeyState != HotkeyState::Initial) {
+		int code = cDeviceHotkeys::Code(m_hotkeyState, key, m_pDevice);
+		if (code == cDeviceHotkeys::HOTKEY_PREFIX)
+			return osContinue;
+		if (code == cDeviceHotkeys::HOTKEY_IGNORED)
+			return osEnd;
+		if (code != cDeviceHotkeys::HOTKEY_NONE) {
+			HandleHotKey(code);
+			return osEnd;
+		}
 	}
 
 	item = (cOsdItem *) Get(Current());
 
 	// zoom
 	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pZoomItem) {
-		NextZoomLevel();
+		HandleHotKey(ZOOMNEXT);
 		return osEnd;
 	}
 
 	// audio
 	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pPassthroughItem) {
-		TogglePassthrough();
+		HandleHotKey(PASSTHROUGHTOGGLE);
 		return osEnd;
 	}
 

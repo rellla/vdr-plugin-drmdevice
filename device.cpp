@@ -17,6 +17,7 @@
 
 #include <chrono>
 #include <cinttypes>
+#include <cmath>
 #include <mutex>
 #include <variant>
 #include <libintl.h>
@@ -25,7 +26,9 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 }
 
+#include <vdr/dvbplayer.h>
 #include <vdr/dvbspu.h>
+#include <vdr/player.h>
 #include <vdr/plugin.h>
 #include <vdr/skins.h>
 #include <vdr/status.h>
@@ -104,6 +107,7 @@ bool cOutputDevice::Initialize(void)
 	m_pipUseAlt = m_pConfig->ConfigPipUseAlt;
 	m_channelSwitchMode = static_cast<ChannelSwitchMode>(m_pConfig->ConfigVideoChannelSwitchMode);
 	m_passthroughOn = m_pConfig->ConfigAudioPassthroughState;
+	m_replaySpeed = m_pConfig->ConfigReplaySpeed;
 
 	m_initialized = true;
 
@@ -147,6 +151,107 @@ void cOutputDevice::MainThreadHook(void)
 {
 	if (m_zapCache.SetOutputAvailable)
 		m_zapCache.SetOutputAvailable(!IsDetached() && !PipIsEnabled());
+
+	UpdateReplayTempo();
+}
+
+/**
+ * Set the tempo of a replay
+ *
+ * This is also used by SVDRP, which doesn't store it, so the setup value stays
+ * the default at startup. It is applied with the next MainThreadHook(), a
+ * running replay starts again at the current position (see RestartReplay()).
+ *
+ * @param percent      tempo in % (100: normal)
+ */
+void cOutputDevice::SetReplaySpeed(int percent)
+{
+	m_replaySpeed = std::clamp(percent, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX);
+	LOGDEBUG("device: %s: replay speed %d%%", __FUNCTION__, m_replaySpeed.load());
+	m_restartReplay = true;
+	m_replayTempoTimer.Set(0);
+}
+
+/**
+ * Get the tempo, which the replay currently has
+ *
+ * Unlike GetReplaySpeed() this is 100 with the live picture, during trick speed
+ * and near the end of a replay (see UpdateReplayTempo()).
+ *
+ * @return tempo in % (100: normal)
+ */
+int cOutputDevice::GetReplayTempoPercent(void)
+{
+	if (IsDetached() || !m_pAudio)
+		return 100;
+
+	return static_cast<int>(std::lround(m_pAudio->GetReplayTempo() * 100));
+}
+
+/**
+ * Apply the tempo of a replay
+ *
+ * The tempo is changed with a replay (also of the mediaplayer), but not with
+ * the live picture. Near the end of a replay, the tempo is normal: the replay
+ * of a running recording (timeshift) would reach the live picture and stall.
+ * Called in the main thread, which may access the replay control.
+ */
+void cOutputDevice::UpdateReplayTempo(void)
+{
+	if (IsDetached() || !m_pAudio || !m_replayTempoTimer.TimedOut())
+		return;
+
+	m_replayTempoTimer.Set(REPLAY_TEMPO_CHECK_MS);
+
+#if APIVERSNUM >= 20402
+	cMutexLock lock;
+	cControl *control = cControl::Control(lock, true);
+#else
+	cControl *control = cControl::Control(true);
+#endif
+
+	double tempo = 1.0;
+	int current, total;
+	if (m_replaySpeed != 100 && !Transferring() && control && control->GetIndex(current, total) &&
+	    total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
+		tempo = m_replaySpeed / 100.0;
+
+	m_pAudio->SetReplayTempo(tempo);
+
+	// the buffered audio has the old tempo
+	if (m_restartReplay)
+		RestartReplay(control);
+}
+
+/**
+ * Start the replay again at the current position
+ *
+ * The buffers are emptied and filled again from the recording, like VDR does
+ * after a change of the audio track. So a new tempo applies at once instead of
+ * after the buffered audio. During a pause it waits for the replay to continue.
+ * Only the replay of a recording is supported.
+ *
+ * @param control     the replay control (nullptr: no replay)
+ */
+void cOutputDevice::RestartReplay(cControl *control)
+{
+	cDvbPlayerControl *replay = dynamic_cast<cDvbPlayerControl *>(control);
+	if (!replay) {
+		m_restartReplay = false;
+		return;
+	}
+
+	bool play, forward;
+	int speed;
+	if (!replay->GetReplayMode(play, forward, speed) || !play || speed != -1)
+		return;
+
+	int current, total;
+	if (replay->GetIndex(current, total, true)) {
+		LOGDEBUG2(L_SOUND, "device: %s: at frame %d", __FUNCTION__, current);
+		replay->Goto(current);
+	}
+	m_restartReplay = false;
 }
 
 /**

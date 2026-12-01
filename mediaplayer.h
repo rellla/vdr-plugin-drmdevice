@@ -27,6 +27,7 @@ extern "C" {
 #include <vdr/player.h>
 #include <vdr/tools.h>
 
+#include "infomessage.h"
 #include "subtitle.h"
 
 class cOutputDevice;
@@ -243,6 +244,7 @@ private:
 	bool m_lastForward = false;                         ///< last shown direction
 	int m_lastSpeed = -2;                               ///< last shown speed (-2 = invalid)
 	time_t m_timeoutShow = 0;                           ///< time, when the replay display is hidden (0 = never)
+	cInfoMessage m_message;                             ///< message (e.g. the zoom level)
 	cTimeMs m_updateTimer;                              ///< timer for the progress updates
 	bool m_timeSearchActive = false;                    ///< true, if the time search is active
 	bool m_timeSearchHide = false;                      ///< true, if the replay display is hidden after the time search

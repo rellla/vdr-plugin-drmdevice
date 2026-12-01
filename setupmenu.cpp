@@ -297,6 +297,7 @@ void cDeviceSetupMenu::Create(int current)
 	//
 	if (m_section == SECTION_GENERAL) {
 		Add(new cMenuEditBoolItem(tr("Hide main menu entry"), &m_cHideMainMenuEntry, trVDR("no"), trVDR("yes")));
+		Add(new cMenuEditIntItem(tr("Replay speed (%)"), &m_cReplaySpeed, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX));
 	}
 
 	//
@@ -570,6 +571,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	// General
 	//
 	m_cHideMainMenuEntry = m_pConfig->ConfigHideMainMenuEntry;
+	m_cReplaySpeed = m_pConfig->ConfigReplaySpeed;
 
 	//
 	// Video
@@ -765,6 +767,8 @@ void cDeviceSetupMenu::Store(void)
 	// General
 	//
 	StoreChanged("HideMainMenuEntry", m_pConfig->ConfigHideMainMenuEntry, m_cHideMainMenuEntry);
+	if (StoreChanged("ReplaySpeed", m_pConfig->ConfigReplaySpeed, m_cReplaySpeed))
+		m_pDevice->SetReplaySpeed(m_pConfig->ConfigReplaySpeed);
 
 	//
 	// Video

@@ -123,12 +123,16 @@ public:
 
 	static constexpr int GPU_IMAGE_CACHE_MAX_MB = 1024; ///< maximum size of the gpu image cache (MB)
 
+	static constexpr int REPLAY_SPEED_MIN = 50;  ///< slowest tempo of a replay (%)
+	static constexpr int REPLAY_SPEED_MAX = 200; ///< fastest tempo of a replay (%)
+
 	//
 	// setup.conf parameters
 	//
 
 	// General
 	bool ConfigHideMainMenuEntry = false;       ///< config hide main menu entry
+	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
