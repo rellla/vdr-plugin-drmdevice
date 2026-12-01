@@ -54,6 +54,7 @@ SOURCES_UNDER_TEST = \
 	mediaresume.cpp \
 	pes.cpp \
 	pidcontroller.cpp \
+	playlist.cpp \
 	ringbuffer.cpp \
 	spdif.cpp \
 	subtitletext.cpp
