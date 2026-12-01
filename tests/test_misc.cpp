@@ -130,33 +130,51 @@ TEST_CASE("misc - Alpha blending", "[misc]") {
 	}
 }
 
-TEST_CASE("misc - ZoomCropRect", "[misc]") {
-	int x, y, w, h;
+TEST_CASE("misc - ZoomRects", "[misc]") {
+	cRect screen(0, 0, 1920, 1080);
+	cRect crop;
 
 	SECTION("no zoom shows the whole picture") {
-		ZoomCropRect(1920, 1080, 0, &x, &y, &w, &h);
-		REQUIRE((x == 0 && y == 0 && w == 1920 && h == 1080));
+		cRect dest(0, 0, 1920, 1080);
+		ZoomRects(1920, 1080, 0, screen, dest, crop);
+		REQUIRE(dest == cRect(0, 0, 1920, 1080));
+		REQUIRE(crop == cRect(0, 0, 1920, 1080));
 	}
 
 	SECTION("+34.4% fills a 2.39:1 picture on 16:9") {
-		ZoomCropRect(1920, 1080, 344, &x, &y, &w, &h);
-		// 1920 / 1.344 = 1428.57, 1080 / 1.344 = 803.57
-		REQUIRE((w == 1428 && h == 802));
-		REQUIRE((x == 246 && y == 138));
-		// centered and the aspect ratio is kept
-		REQUIRE(x * 2 + w <= 1920);
-		REQUIRE(y * 2 + h <= 1080);
-		REQUIRE(std::abs(w * 9 - h * 16) < 32);
+		cRect dest(0, 0, 1920, 1080);
+		ZoomRects(1920, 1080, 344, screen, dest, crop);
+		REQUIRE(dest == cRect(0, 0, 1920, 1080));
+		// 1920 / 1.344 = 1428.57, 1080 / 1.344 = 803.57, centered
+		REQUIRE(crop == cRect(246, 138, 1428, 804));
 	}
 
-	SECTION("offsets and sizes are even") {
-		ZoomCropRect(720, 576, 125, &x, &y, &w, &h);
-		REQUIRE((x % 2 == 0 && y % 2 == 0 && w % 2 == 0 && h % 2 == 0));
-		REQUIRE((w == 640 && h == 512 && x == 40 && y == 32));
+	SECTION("+33.3% fills 16:9 with a 16:9 picture letterboxed in 4:3") {
+		cRect dest(240, 0, 1440, 1080);    // 720x576 4:3 with pillarbox
+		ZoomRects(720, 576, 333, screen, dest, crop);
+		REQUIRE(dest == cRect(0, 0, 1920, 1080));
+		// the letterbox of 72 lines at the top and the bottom is cropped
+		REQUIRE(crop == cRect(0, 72, 720, 432));
+	}
+
+	SECTION("a small zoom of a pillarbox only grows the picture") {
+		cRect dest(240, 0, 1440, 1080);
+		ZoomRects(720, 576, 125, screen, dest, crop);
+		REQUIRE(dest == cRect(150, 0, 1620, 1080));
+		REQUIRE(crop == cRect(0, 32, 720, 512));
+	}
+
+	SECTION("offsets and sizes of the shown part are even") {
+		cRect dest(0, 0, 1920, 1080);
+		ZoomRects(720, 576, 125, screen, dest, crop);
+		REQUIRE((crop.X() % 2 == 0 && crop.Y() % 2 == 0 && crop.Width() % 2 == 0 && crop.Height() % 2 == 0));
+		REQUIRE(crop == cRect(40, 32, 640, 512));
 	}
 
 	SECTION("invalid sizes are passed") {
-		ZoomCropRect(0, 0, 344, &x, &y, &w, &h);
-		REQUIRE((x == 0 && y == 0 && w == 0 && h == 0));
+		cRect dest(0, 0, 1920, 1080);
+		ZoomRects(0, 0, 344, screen, dest, crop);
+		REQUIRE(crop == cRect(0, 0, 0, 0));
+		REQUIRE(dest == cRect(0, 0, 1920, 1080));
 	}
 }

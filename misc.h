@@ -14,6 +14,7 @@
 #define __DRMDEVICE_MISC_H
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 
@@ -21,6 +22,7 @@ extern "C" {
 #include <libavutil/frame.h>
 }
 
+#include <vdr/osd.h>
 #include <vdr/remux.h>
 
 #ifdef USE_GLES
@@ -201,34 +203,51 @@ static inline uint32_t ReadBytes(const uint8_t *data, int count)
 }
 
 /**
- * Compute the visible part of a zoomed picture
+ * Compute the shown part of a zoomed picture and its position on the screen
  *
- * The picture is magnified by the zoom-in factor and the overflow is cropped
- * equally off all sides, so the aspect ratio is kept. The offsets and the size
- * are even to keep the chroma planes aligned.
+ * The picture, which is fitted into the screen, is magnified around its centre
+ * by the zoom-in factor. The parts beyond the screen are cropped, so the aspect
+ * ratio is kept: A picture, which fills the width of the screen, is cropped off
+ * all sides. A picture with a pillarbox (e.g. 4:3 on 16:9) grows to the width
+ * of the screen first and is only cropped at the top and the bottom, so +33.3%
+ * fills a 16:9 screen with a 16:9 picture, which is letterboxed in 4:3. The
+ * offsets and the sizes of the shown part are even to keep the chroma planes
+ * aligned.
  *
- * @param width        picture width
- * @param height       picture height
- * @param zoom         zoom-in factor in 1/10 % (0 = no zoom)
- * @param[out] x       x offset of the visible part
- * @param[out] y       y offset of the visible part
- * @param[out] w       width of the visible part
- * @param[out] h       height of the visible part
+ * @param width          picture width
+ * @param height         picture height
+ * @param zoom           zoom-in factor in 1/10 % (0 = no zoom)
+ * @param screen         the screen (the display or the video window)
+ * @param[in,out] dest   the fitted picture on the screen, becomes the position of the shown part
+ * @param[out] crop      the shown part of the picture
  */
-static inline void ZoomCropRect(int width, int height, int zoom, int *x, int *y, int *w, int *h)
+static inline void ZoomRects(int width, int height, int zoom, const cRect &screen, cRect &dest, cRect &crop)
 {
-	*x = 0;
-	*y = 0;
-	*w = width;
-	*h = height;
+	crop.Set(0, 0, width, height);
 
-	if (zoom <= 0 || width <= 0 || height <= 0)
+	if (zoom <= 0 || width <= 0 || height <= 0 || dest.Width() <= 0 || dest.Height() <= 0)
 		return;
 
-	*w = std::max(2, static_cast<int>(static_cast<int64_t>(width) * 1000 / (1000 + zoom)) & ~1);
-	*h = std::max(2, static_cast<int>(static_cast<int64_t>(height) * 1000 / (1000 + zoom)) & ~1);
-	*x = ((width - *w) / 2) & ~1;
-	*y = ((height - *h) / 2) & ~1;
+	// the magnified picture
+	double scale = (1000.0 + zoom) / 1000.0;
+	double zoomedW = dest.Width() * scale;
+	double zoomedH = dest.Height() * scale;
+	double zoomedX = dest.X() - (zoomedW - dest.Width()) / 2;
+	double zoomedY = dest.Y() - (zoomedH - dest.Height()) / 2;
+
+	// its part on the screen
+	double left = std::max<double>(zoomedX, screen.X());
+	double top = std::max<double>(zoomedY, screen.Y());
+	double right = std::min<double>(zoomedX + zoomedW, screen.X() + screen.Width());
+	double bottom = std::min<double>(zoomedY + zoomedH, screen.Y() + screen.Height());
+	dest.Set(std::lround(left), std::lround(top), std::lround(right - left), std::lround(bottom - top));
+
+	// the same part of the picture
+	int cropX = static_cast<int>(std::lround((left - zoomedX) * width / zoomedW)) & ~1;
+	int cropY = static_cast<int>(std::lround((top - zoomedY) * height / zoomedH)) & ~1;
+	int cropW = static_cast<int>(std::lround((right - left) * width / zoomedW)) & ~1;
+	int cropH = static_cast<int>(std::lround((bottom - top) * height / zoomedH)) & ~1;
+	crop.Set(cropX, cropY, std::clamp(cropW, 2, width - cropX), std::clamp(cropH, 2, height - cropY));
 }
 
 /** @} */

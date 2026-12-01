@@ -253,10 +253,13 @@ The values are grouped like the sections of the setup menu.
 	drmdevice.ZoomLevel4 = 0
 	drmdevice.ZoomLevel5 = 0
 		0 - 499 = zoom-in factor of the zoom level in 1/10 % (0 = level disabled)
-		The zoom magnifies the picture to crop black bars, which are part of
-		the broadcast. The aspect ratio is kept and the overflow is cropped
-		equally off all sides. The defaults fill a 2.39:1 (+34.4%) and a 2.00:1
-		(+12.5%) picture on a 16:9 screen.
+		The zoom magnifies the picture on the screen to crop black bars, which
+		are part of the broadcast. The aspect ratio is kept and the parts
+		beyond the screen are cropped: A picture, which fills the width of the
+		screen, is cropped off all sides. A picture with a pillarbox (e.g. 4:3
+		on 16:9) grows to the width of the screen first and is only cropped at
+		the top and the bottom. The defaults fill a 2.39:1 (+34.4%) and a
+		2.00:1 (+12.5%) picture on a 16:9 screen.
 		The active zoom level is reset with every channel switch and replay
 		start and isn't stored. Select it in the plugin menu, with the key
 		macros, with SVDRP ZOOM or with the Blue key in the mediaplayer

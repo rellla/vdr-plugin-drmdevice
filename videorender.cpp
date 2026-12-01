@@ -321,16 +321,18 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 	sRect fittedRect = ComputeFittedRect(frame, dispX, dispY, dispWidth, dispHeight);
 
 	// zoom into the frame (not into a scaled video), the plane crops the source
-	int cropX, cropY, cropW, cropH;
-	ZoomCropRect(buf->Width(), buf->Height(), m_videoIsScaled ? 0 : m_pDevice->GetZoom(), &cropX, &cropY, &cropW, &cropH);
+	cRect screen(dispX, dispY, dispWidth, dispHeight);
+	cRect dest(fittedRect.x, fittedRect.y, fittedRect.w, fittedRect.h);
+	cRect crop;
+	ZoomRects(buf->Width(), buf->Height(), m_videoIsScaled ? 0 : m_pDevice->GetZoom(), screen, dest, crop);
 
 	// now set the plane parameters
 	videoPlane->SetParams(m_pDrmDevice->CrtcId(), buf->Id(),
-		fittedRect.x, fittedRect.y, fittedRect.w, fittedRect.h,
-		cropX, cropY, cropW, cropH);
+		dest.X(), dest.Y(), dest.Width(), dest.Height(),
+		crop.X(), crop.Y(), crop.Width(), crop.Height());
 
-	buf->SetSizeOnScreen(fittedRect.x, fittedRect.y, fittedRect.w, fittedRect.h); // remember for grab
-	buf->SetCropRect(cropX, cropY, cropW, cropH);
+	buf->SetSizeOnScreen(dest.X(), dest.Y(), dest.Width(), dest.Height()); // remember for grab
+	buf->SetCropRect(crop.X(), crop.Y(), crop.Width(), crop.Height());
 
 	return 0;
 }
