@@ -151,8 +151,9 @@ void cDrmPlane::SetPlane(drmModeAtomicReqPtr ModeReq)
 	SetPropertyRequest(ModeReq, "CRTC_W",  GetCrtcW());
 	SetPropertyRequest(ModeReq, "CRTC_H",  GetCrtcH());
 
-	SetPropertyRequest(ModeReq, "SRC_X",   GetSrcX());
-	SetPropertyRequest(ModeReq, "SRC_Y",   GetSrcY());
+	// the source rectangle is in 16.16 fixed point
+	SetPropertyRequest(ModeReq, "SRC_X",   GetSrcX() << 16);
+	SetPropertyRequest(ModeReq, "SRC_Y",   GetSrcY() << 16);
 	SetPropertyRequest(ModeReq, "SRC_W",   GetSrcW() << 16);
 	SetPropertyRequest(ModeReq, "SRC_H",   GetSrcH() << 16);
 }
