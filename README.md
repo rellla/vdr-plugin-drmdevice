@@ -756,7 +756,8 @@ url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg in
 only loads the segments of the played audio and video variants. A HLS stream with a duration
 can be positioned, a live stream can't.
 
-The file menu has these keys:
+The Back key of the file menu shows the parent folder, in the video directory it returns to
+the main menu like the Back key of the playlist menu. The file menu has these keys:
 
 	Ok/Play:       Play the file (continue at the stored position) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
