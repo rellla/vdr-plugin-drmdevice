@@ -366,7 +366,7 @@ bool cVideoStream::ParseH264Packet(AVPacket *avpkt)
 }
 
 /**
- * Test if the packet should be dropped and parse it if needed (see cVideoStream::ParseH264())
+ * Test if the packet should be dropped and parse it if needed (see ParseH264Packet())
  *
  * @param avpkt          AVPacket to test
  * @return               true, if the packet should be dropped, false otherwise

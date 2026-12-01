@@ -72,7 +72,7 @@ void cStateMachine::OnEventReceived(const Event& event)
 	bool needsResume = false;
 
 #ifdef USE_GLES
-	// Lock the GL thread before the state machine lock, because cmdCopyBufferToOutputFb() calls
+	// Lock the GL thread before the state machine lock, because cOglCmdCopyBufferToOutputFb::Execute() calls
 	// cOutputDevice::OsdDraw(), which itself locks the state machine mutex and we can end
 	// up in a deadlock then.
 	// We can safely unlock the thread again after the state change, because cOutputDevice::OsdDraw()

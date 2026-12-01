@@ -685,7 +685,7 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 
 	// resync, if the video pts reaches the scheduled resync pts
 	// skip the resync, if the difference between the resync-pts and the current video pts is greater
-	// than the AV_RESYNC_BORDER_MS to sort out false positives
+	// than the AV_SYNC_BORDER_MS to sort out false positives
 	if (m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE && m_scheduleResyncAtPtsMs <= videoPtsMs) {
 		if (std::abs(m_scheduleResyncAtPtsMs - videoPtsMs) <= m_pAudio->GetAvResyncBorderMs()) {
 			LOGDEBUG2(L_AV_SYNC, "videorender: resync schedule arrived at %s, current audio pts %s video pts %s",
@@ -1068,8 +1068,8 @@ void cVideoRender::OsdClear(void)
  *
  * @param xi         x-coordinate in argb image
  * @param yi         y-coordinate in argb image
- * @param height     height in pixel in argb image
  * @param width      width in pixel in argb image
+ * @param height     height in pixel in argb image
  * @param pitch      pitch of argb image
  * @param argb       32bit ARGB image data
  * @param x          x-coordinate on screen of argb image
