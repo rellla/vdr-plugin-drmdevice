@@ -249,7 +249,7 @@ The values are grouped like the sections of the setup menu.
 
 	drmdevice.ZoomLevel1 = 344
 	drmdevice.ZoomLevel2 = 125
-	drmdevice.ZoomLevel3 = 0
+	drmdevice.ZoomLevel3 = 333
 	drmdevice.ZoomLevel4 = 0
 	drmdevice.ZoomLevel5 = 0
 		0 - 499 = zoom-in factor of the zoom level in 1/10 % (0 = level disabled)
@@ -258,8 +258,9 @@ The values are grouped like the sections of the setup menu.
 		beyond the screen are cropped: A picture, which fills the width of the
 		screen, is cropped off all sides. A picture with a pillarbox (e.g. 4:3
 		on 16:9) grows to the width of the screen first and is only cropped at
-		the top and the bottom. The defaults fill a 2.39:1 (+34.4%) and a
-		2.00:1 (+12.5%) picture on a 16:9 screen.
+		the top and the bottom. The defaults fill a 16:9 screen with a 2.39:1
+		(+34.4%) and a 2.00:1 (+12.5%) picture and with a 16:9 picture, which is
+		letterboxed in 4:3 (+33.3%, e.g. old recordings).
 		The active zoom level is reset with every channel switch and replay
 		start and isn't stored. Select it in the plugin menu, with the key
 		macros, with SVDRP ZOOM or with the Blue key in the mediaplayer
