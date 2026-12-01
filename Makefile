@@ -170,6 +170,7 @@ OBJS = $(PLUGINENTRY).o \
 	softosd.o \
 	spdif.o \
 	statemachine.o \
+	statistics.o \
 	subtitle.o \
 	subtitletext.o \
 	testpicture.o \
