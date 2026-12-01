@@ -137,6 +137,8 @@ const char *cPluginDrmDevice::CommandLineHelp(void)
  *
  * @param argc	number of arguments
  * @param argv	arguments vector
+ *
+ * @return false on an invalid argument
  */
 bool cPluginDrmDevice::ProcessArgs(int argc, char *argv[])
 {
@@ -219,6 +221,8 @@ bool cPluginDrmDevice::ProcessArgs(int argc, char *argv[])
  * Initializes the DVB devices
  *
  * Must be called before accessing any DVB functions
+ *
+ * @return true on success
  */
 bool cPluginDrmDevice::Initialize(void)
 {
@@ -229,6 +233,8 @@ bool cPluginDrmDevice::Initialize(void)
 
 /**
  * Start any background activities the plugin shall perform
+ *
+ * @return true on success
  */
 bool cPluginDrmDevice::Start(void)
 {
@@ -250,7 +256,7 @@ void cPluginDrmDevice::Stop(void)
 }
 
 /**
- * Create main menu entry
+ * Get the text of the main menu entry (nullptr, if it is hidden)
  */
 const char *cPluginDrmDevice::MainMenuEntry(void)
 {
@@ -261,6 +267,8 @@ const char *cPluginDrmDevice::MainMenuEntry(void)
 
 /**
  * Perform the action when selected from the main VDR menu
+ *
+ * @return the object, which is opened
  */
 cOsdObject *cPluginDrmDevice::MainMenuAction(void)
 {
@@ -290,7 +298,7 @@ void cPluginDrmDevice::MainThreadHook(void)
 }
 
 /**
- * Return our setup menu
+ * Create the setup menu
  */
 cMenuSetupPage *cPluginDrmDevice::SetupMenu(void)
 {
@@ -323,6 +331,8 @@ bool cPluginDrmDevice::SetupParse(const char *name, const char *value)
  * @param id     unique identification string that identifies the
  *               service protocol
  * @param data	 custom data structure
+ *
+ * @return       true, if the service is supported (and the request was handled)
  */
 bool cPluginDrmDevice::Service(const char *id, void *data)
 {
@@ -389,6 +399,8 @@ static const char *SVDRPHelpText[] = {
  *
  * return a pointer to a list of help strings for all of the plugin's
  * SVDRP commands.
+ *
+ * @return the help pages (nullptr terminated)
  */
 const char **cPluginDrmDevice::SVDRPHelpPages(void)
 {
@@ -430,6 +442,8 @@ static int FindChannelNumber(const char *channel)
  * @param command       SVDRP command
  * @param option        all command arguments
  * @param reply_code    reply code
+ *
+ * @return              the reply text (nullptr, if the command is unknown)
  */
 cString cPluginDrmDevice::SVDRPCommand(const char *command, const char *option, int &reply_code)
 {

@@ -79,6 +79,14 @@ extern "C" {
 
 /**
  * Convert the luma (Y plane) from SAND to linear buffer (8bit)
+ *
+ * @param dst          destination buffer
+ * @param dstStride    bytes per line of the destination
+ * @param src          source buffer (SAND)
+ * @param stride1      width of a column in bytes
+ * @param stride2      height of a column in lines
+ * @param w            width in pixels
+ * @param h            height in lines
  */
 void Sand128ToPlanarY8(uint8_t *dst, const unsigned int dstStride, const uint8_t *src,
                        unsigned int stride1, unsigned int stride2,
@@ -116,6 +124,14 @@ void Sand128ToPlanarY8(uint8_t *dst, const unsigned int dstStride, const uint8_t
 
 /**
  * Convert the luma (Y plane) from SAND to linear buffer (10bit)
+ *
+ * @param dst          destination buffer (16 bit per sample)
+ * @param dstStride    bytes per line of the destination
+ * @param src          source buffer (SAND)
+ * @param stride1      width of a column in bytes
+ * @param stride2      height of a column in lines
+ * @param w            width in pixels
+ * @param h            height in lines
  */
 static void Sand30ToPlanarY16(uint8_t *dst, const unsigned int dstStride,
                               const uint8_t *src,
@@ -159,6 +175,16 @@ static void Sand30ToPlanarY16(uint8_t *dst, const unsigned int dstStride,
 
 /**
  * Convert the chroma (UV plane) from SAND to linear buffer (10bit)
+ *
+ * @param dstU          destination buffer of U (16 bit per sample)
+ * @param dstStrideU    bytes per line of U
+ * @param dstV          destination buffer of V (16 bit per sample)
+ * @param dstStrideV    bytes per line of V
+ * @param src           source buffer (SAND)
+ * @param stride1       width of a column in bytes
+ * @param stride2       height of a column in lines
+ * @param w             width in pixels
+ * @param h             height in lines
  */
 static void Sand30ToPlanarC16(uint8_t *dstU, const unsigned int dstStrideU,
                               uint8_t *dstV, const unsigned int dstStrideV,
@@ -379,6 +405,14 @@ static int BlitVideo(uint8_t *dst, uint8_t *src, int dstW, int dstH, int dstX, i
 
 /**
  * Call rgb to jpeg for C Plugin
+ *
+ * @param image        RGB image
+ * @param[out] size    size of the JPEG data
+ * @param quality      JPEG quality
+ * @param width        width of the image
+ * @param height       height of the image
+ *
+ * @return             the JPEG data (nullptr on an error), the caller has to delete[] it
  */
 extern "C" uint8_t * CreateJpeg(uint8_t * image, int *size, int quality,
 	int width, int height)
@@ -701,6 +735,8 @@ uint8_t *cGrabBuffer::ConvertToRgb(int *size)
  * @param height          height of requested grab image
  * @param screenWidth     current screen width
  * @param screenHeight    current screen height
+ *
+ * @return                false, if the grab failed
  */
 bool cGrabber::Start(bool jpeg, int quality, int width, int height, int screenWidth, int screenHeight)
 {

@@ -302,6 +302,10 @@ constexpr int FIX(double v) { return (int)(v * 65536.0 + (v < 0 ? -0.5 : 0.5)); 
  * Get the conversion matrix of a frame
  *
  * Without colorspace information, HD frames are BT.709 and SD frames BT.601.
+ *
+ * @param cs        colorspace of the frame
+ * @param range     color range of the frame
+ * @param height    height of the frame
  */
 sYuvMatrix GetMatrix(AVColorSpace cs, AVColorRange range, uint32_t height)
 {
@@ -425,6 +429,10 @@ const sHdrTables &HdrTables(void)
 
 /**
  * Convert a non-linear BT.2020 R'G'B' sample (10 bit) to 8 bit BT.709 RGB
+ *
+ * @param mode        kind of the conversion
+ * @param rgb10       R'G'B' (10 bit)
+ * @param[out] out    R, G, B (8 bit)
  */
 void ToneMap(eToneMap mode, const int rgb10[3], int out[3])
 {
@@ -478,6 +486,9 @@ void ToneMap(eToneMap mode, const int rgb10[3], int out[3])
 
 /**
  * Check, if a frame of the given format and modifier can be sampled
+ *
+ * @param pixFmt      pixel format (fourcc)
+ * @param modifier    format modifier
  */
 bool cFrameSampler::IsSupported(uint32_t pixFmt, uint64_t modifier)
 {
@@ -486,6 +497,11 @@ bool cFrameSampler::IsSupported(uint32_t pixFmt, uint64_t modifier)
 
 /**
  * Get a printable name of the format (for logging)
+ *
+ * @param pixFmt      pixel format (fourcc)
+ * @param modifier    format modifier
+ *
+ * @return            e.g. "NV12" or "unsupported"
  */
 const char *cFrameSampler::FormatName(uint32_t pixFmt, uint64_t modifier)
 {
@@ -507,7 +523,10 @@ const char *cFrameSampler::FormatName(uint32_t pixFmt, uint64_t modifier)
 /**
  * Get a printable name of the conversion of a frame (for the statistics)
  *
- * @return  nullptr, if the frame is SDR BT.709
+ * @param trc        transfer characteristics of the frame
+ * @param primaries  color primaries of the frame
+ *
+ * @return           nullptr, if the frame is SDR BT.709
  */
 const char *cFrameSampler::ToneMapName(AVColorTransferCharacteristic trc, AVColorPrimaries primaries)
 {

@@ -197,6 +197,10 @@ void cAc3Encoder::SetTempo(double tempo)
 
 /**
  * Convert a number of samples into the timebase of the pts values
+ *
+ * @param samples    number of samples
+ *
+ * @return           the duration (with the tempo)
  */
 int64_t cAc3Encoder::SamplesToPts(int64_t samples) const
 {

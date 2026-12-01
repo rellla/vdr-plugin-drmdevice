@@ -105,6 +105,8 @@ void cDrmPlane::SetParams(uint64_t crtcId, uint64_t fbId,
  * @param ModeReq      pointer to the atomic mode request
  * @param propName     name of the property to set
  * @param value        property value
+ *
+ * @return             the return value of drmModeAtomicAddProperty(), -EINVAL, if the plane hasn't the property
  */
 int cDrmPlane::SetPropertyRequest(drmModeAtomicReqPtr ModeReq, const char *propName, uint64_t value)
 {
@@ -203,6 +205,8 @@ int cDrmPlane::HasZpos(int fdDrm)
 
 /**
  * Dump the cached plane parameter modesetting values
+ *
+ * @param id    name of the caller (for the log)
  */
 void cDrmPlane::DumpParameters(const char *id)
 {

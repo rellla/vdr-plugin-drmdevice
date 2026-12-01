@@ -48,6 +48,10 @@ void cAudioTempo::Flush(void)
 
 /**
  * Convert a number of input samples into the timebase of the pts values
+ *
+ * @param samples    number of input samples
+ *
+ * @return           the duration
  */
 int64_t cAudioTempo::SamplesToPts(double samples) const
 {

@@ -265,6 +265,8 @@ void cOutputDevice::ResumeVideoThreads(void)
 #ifdef USE_GLES
 /**
  * Pause the OpenGL worker thread.
+ *
+ * @return true, if the thread was paused (it has to be resumed)
  */
 bool cOutputDevice::HaltOpenGlThread(void)
 {
@@ -282,7 +284,7 @@ void cOutputDevice::ResumeOpenGlThread(void)
 #endif
 
 /**
- * Returns true, the a detached plugin start was forced.
+ * Check, if a detached plugin start was forced
  */
 bool cOutputDevice::IsDetachForced(void)
 {

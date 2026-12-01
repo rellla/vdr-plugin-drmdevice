@@ -59,6 +59,9 @@
  *
  * Translates color from ARGB value to glm::vec4
  *
+ * @param colARGB     color as ARGB value
+ * @param[out] col    color as vector (r, g, b, a: 0.0 - 1.0)
+ *
  * @ingroup osd
  */
 static void ConvertColor(const GLint &colARGB, glm::vec4 &col) {

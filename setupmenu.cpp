@@ -43,6 +43,8 @@ enum PassthroughMode {
  *
  * @param label       text inside separator
  *
+ * @return            the item, which can't be selected
+ *
  * @ingroup menu
  */
 static inline cOsdItem *SeparatorName(const char *label)
@@ -51,7 +53,7 @@ static inline cOsdItem *SeparatorName(const char *label)
 }
 
 /**
- * Get the name of a section of the setup menu
+ * Get the translated name of a section of the setup menu
  *
  * @param section   section (see cDeviceSetupMenu::Section)
  */
@@ -148,6 +150,8 @@ void cDeviceSetupMenu::AddStatistics(void)
 
 /**
  * Build setup menu
+ *
+ * @param current    index of the current item (KEEP_CURRENT: keep it)
  */
 void cDeviceSetupMenu::Create(int current)
 {
@@ -340,6 +344,8 @@ void cDeviceSetupMenu::Create(int current)
  * return to the overview. Back in the overview closes the setup menu.
  *
  * @param key          pressed key
+ *
+ * @return             the state of the menu
  */
 eOSState cDeviceSetupMenu::ProcessKey(eKeys key)
 {
@@ -409,6 +415,8 @@ eOSState cDeviceSetupMenu::ProcessKey(eKeys key)
  *
  * The test picture is shown by a player (like a replay), VDR switches to the
  * live view again, when it is closed (Back, OK or Stop).
+ *
+ * @return osEnd
  */
 eOSState cDeviceSetupMenu::ShowTestPicture(void)
 {
@@ -418,6 +426,8 @@ eOSState cDeviceSetupMenu::ShowTestPicture(void)
 
 /**
  * Init the setup menu and build the overview
+ *
+ * @param device    the device
  */
 cDeviceSetupMenu::cDeviceSetupMenu(cOutputDevice *device)
 	: m_pDevice(device),

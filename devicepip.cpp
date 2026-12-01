@@ -31,6 +31,8 @@
  * @param data    A complete PES packet with optionally fragmented payload
  * @param size    the length of the PES packet including header
  *
+ * @return        number of the played bytes (0: try again later)
+ *
  * The caller must ensure, that PlayPipVideo() is not called in detached state.
  * (CanReplay() and HasDecoder() return false in this state and we are not
  * the primary device.)
@@ -107,7 +109,7 @@ void cOutputDevice::ResetPipStreamLocked(void)
 }
 
 /**
- * Returns true, if pip is currently enabled
+ * Check, if pip is enabled
  */
 bool cOutputDevice::PipIsEnabled(void)
 {

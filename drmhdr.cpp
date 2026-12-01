@@ -47,6 +47,8 @@ enum metadataId {
 /**
  * Encode a chromaticity coordinate in units of 0.00002 (CTA-861-G)
  *
+ * @param xyy    coordinate (0 - 1)
+ *
  * @ingroup drm
  */
 static inline uint16_t EncodeXYY(float xyy)

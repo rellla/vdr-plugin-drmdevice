@@ -88,6 +88,8 @@ cOutputDevice::~cOutputDevice(void)
 
 /**
  * Initialize the device
+ *
+ * @return true
  */
 bool cOutputDevice::Initialize(void)
 {
@@ -119,6 +121,8 @@ bool cOutputDevice::Initialize(void)
  *
  * Gets the service interface of the zapcache plugin: VDR starts all plugins,
  * before it switches to the first live channel, so PlayTs() doesn't read it yet.
+ *
+ * @return true
  */
 int cOutputDevice::Start(void)
 {
@@ -302,6 +306,8 @@ void cOutputDevice::MakePrimaryDevice(bool on)
 
 /**
  * Tells whether this device has an MPEG decoder
+ *
+ * @return true, if the device isn't detached
  */
 bool cOutputDevice::HasDecoder(void) const
 {
@@ -335,6 +341,8 @@ cSpuDecoder *cOutputDevice::GetSpuDecoder(void)
  * @param quality   JPEG quality
  * @param width     number of horizontal pixels in the frame
  * @param height    number of vertical pixels in the frame
+ *
+ * @return          the image data (nullptr on an error), the caller has to free() it
  */
 uchar *cOutputDevice::GrabImage(int &size, bool jpeg, int quality, int width, int height)
 {
@@ -463,6 +471,8 @@ void cOutputDevice::SetVolumeDevice(int volume)
 
 /**
  * Return true if this device can currently start a replay session
+ *
+ * @return true, if the device isn't detached
  */
 bool cOutputDevice::CanReplay(void) const
 {
@@ -477,6 +487,8 @@ bool cOutputDevice::CanReplay(void) const
  * Sets the device into the given play mode.
  *
  * @param play_mode       new play mode (Audio/Video/External...)
+ *
+ * @return                false, if the play mode isn't supported
  */
 bool cOutputDevice::SetPlayMode(ePlayMode play_mode)
 {
@@ -530,6 +542,8 @@ bool cOutputDevice::SetPlayMode(ePlayMode play_mode)
  * @param data   data of exactly one complete PES packet
  * @param size   size of PES packet
  * @param id     PES packet type
+ *
+ * @return       number of the played bytes (0: try again later)
  *
  * The caller must ensure, that PlayAudio() is not called in detached state.
  * (CanReplay() and HasDecoder() return false in this state and we are not
@@ -777,6 +791,8 @@ int cOutputDevice::PlayBufferedTs(void *context, const uchar *packet, int size)
  * @param data    A complete PES packet with optionally fragmented payload
  * @param size    the length of the PES packet including header
  *
+ * @return        number of the played bytes (0: try again later)
+ *
  * This is called directly from VDR
  *
  * The caller must ensure, that PlayVideo() is not called in detached state.
@@ -797,6 +813,8 @@ int cOutputDevice::PlayVideo(const uchar *data, int size)
 /**
  * Gets the current System Time Counter, which can be used to
  * synchronize audio, video and subtitles.
+ *
+ * @return the STC in 90 kHz units (AV_NOPTS_VALUE, if it is unknown)
  */
 int64_t cOutputDevice::GetSTC(void)
 {
@@ -883,6 +901,9 @@ void cOutputDevice::ScaleVideo(const cRect & rect)
  * Fast Reverse       6    3    1
  * Slow Forward       8    4    2
  * Slow Reverse      63   48   24
+ *
+ * @param speed      number of times every frame is displayed (see table)
+ * @param forward    true, if the replay is forward
  */
 void cOutputDevice::TrickSpeed(int speed, bool forward)
 {
@@ -1156,6 +1177,10 @@ bool cOutputDevice::DrainDevice(void)
  *
  * Save the timestamp when a channel switch is initiated (channelNum == 0)
  * for later time measurement, and try a failed audio passthrough again.
+ *
+ * @param device        device, which switches the channel
+ * @param channelNum    new channel (0: the switch starts)
+ * @param liveView      true, if the switch is for the live view
  */
 void cOutputDevice::ChannelSwitch(const cDevice *device, int channelNum, bool liveView)
 {
@@ -1182,6 +1207,11 @@ void cOutputDevice::ChannelSwitch(const cDevice *device, int channelNum, bool li
  *
  * Save the timestamp when a replay is started for later time measurement,
  * and try a failed audio passthrough again.
+ *
+ * @param control           replay control (unused)
+ * @param name              name of the replay (unused)
+ * @param filenameDevice    file name of the replay (unused)
+ * @param on                true, if the replay starts
  */
 void cOutputDevice::Replaying([[maybe_unused]]const cControl *control,
                               [[maybe_unused]]const char *name,
@@ -1220,6 +1250,8 @@ void cOutputDevice::SetDisableDeint(void)
 /**
  * Force the decoder to fallback to software if the hardware decoder fails
  * after the configured amount of packets were sent and no frame was received
+ *
+ * @param enable    true, if the fallback is enabled
  */
 void cOutputDevice::SetDecoderFallbackToSw(bool enable)
 {
@@ -1234,6 +1266,8 @@ void cOutputDevice::SetDecoderFallbackToSw(bool enable)
 
 /**
  * Set the HDR output mode (::HdrMode)
+ *
+ * @param mode    HDR output mode
  */
 void cOutputDevice::SetHdrMode(int mode)
 {
@@ -1579,7 +1613,7 @@ bool cOutputDevice::CheckAudioPlaybackStartConditions()
 
 #ifdef USE_GLES
 /**
- * Get the maximum GPU image cache size
+ * Get the maximum size of the GPU image cache in MB
  */
 int cOutputDevice::MaxSizeGPUImageCache(void)
 {
@@ -1587,7 +1621,7 @@ int cOutputDevice::MaxSizeGPUImageCache(void)
 };
 
 /**
- * Is the OpenGL/ES osd disabled?
+ * Check, if the OpenGL/ES OSD is disabled in the setup
  */
 int cOutputDevice::OglOsdIsDisabled(void)
 {
@@ -1945,7 +1979,7 @@ void cOutputDevice::Attach(void)
 }
 
 /**
- * Returns true, if the device is detached
+ * Check, if the device is detached
  */
 bool cOutputDevice::IsDetached(void) const
 {
@@ -2005,6 +2039,8 @@ static void PrintStreamData(const uchar *payload)
  * @param size            the length of the PES packet including header
  * @param trackJitter     whether to track jitter for this packet
  * @param mainStream      this is a packet of the main stream
+ *
+ * @return                number of the played bytes (0: the input buffer of the stream is full, try again later)
  */
 int cOutputDevice::PlayVideoInternal(cVideoStream *stream, cReassemblyBufferVideo *buffer, const uchar *data, int size, bool trackJitter, bool mainStream)
 {
@@ -2232,7 +2268,8 @@ int64_t cOutputDevice::GetFirstVideoPtsMsToPlay()
 }
 
 /**
- * Returns the buffer fill level threshold in milliseconds.
+ * Get the buffer fill level threshold in ms
+ *
  * Combines the minimum threshold with the user-configured additional buffer length.
  */
 int cOutputDevice::GetBufferFillLevelThresholdMs() {
