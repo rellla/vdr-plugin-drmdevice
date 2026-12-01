@@ -32,6 +32,31 @@ msgstr "Passthrough: automatisch"
 msgid "Passthrough: manual"
 msgstr "Passthrough: manuell"
 
+msgid "No media files found!"
+msgstr "Keine Mediendateien gefunden!"
+
+msgid "Can't write the playlist!"
+msgstr "Playliste kann nicht geschrieben werden!"
+
+#, c-format
+msgid "Added to the playlist %s"
+msgstr "Zur Playliste %s hinzugefügt"
+
+msgid "Add to a playlist"
+msgstr "Zu einer Playliste hinzufügen"
+
+msgid "New playlist"
+msgstr "Neue Playliste"
+
+msgid "No playlists"
+msgstr "Keine Playlisten vorhanden"
+
+msgid "Invalid name!"
+msgstr "Ungültiger Name!"
+
+msgid "The playlist exists already!"
+msgstr "Die Playliste existiert bereits!"
+
 #. TRANSLATORS: note the trailing blank!
 msgid "Jump: "
 msgstr "Springen: "
@@ -81,12 +106,6 @@ msgstr " Schalte auf PiP Kanal"
 #, c-format
 msgid "Replay speed: %d%%"
 msgstr "Wiedergabegeschwindigkeit: %d%%"
-
-msgid "New Playlist"
-msgstr "Neue Playliste erstellen"
-
-msgid "Added to Playlist"
-msgstr "Zur Playliste hinzugefügt"
 
 msgid "Only files in the video directory can be deleted"
 msgstr "Nur Dateien im Videoverzeichnis können gelöscht werden"

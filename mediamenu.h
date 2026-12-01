@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/**
+ * @file mediamenu.h
+ * Sub Menus of the Mediaplayer Header File
+ *
+ * @copyright 2026 by Andreas Baierl. All Rights Reserved.
+ *
+ * @license{AGPL-3.0-or-later}
+ */
+
+#ifndef __DRMDEVICE_MEDIAMENU_H
+#define __DRMDEVICE_MEDIAMENU_H
+
+#include <string>
+#include <vector>
+
+#include <vdr/osdbase.h>
+
+/**
+ * State of a sub menu, which is done: all sub menus are closed
+ *
+ * @ingroup menu
+ */
+static constexpr eOSState osMediaMenuDone = osUser10;
+
+/**
+ * Commands of a File
+ *
+ * Adds the file or the media files of the folder to a playlist or creates a
+ * new playlist with them.
+ *
+ * @ingroup menu
+ */
+class cMediaCommandMenu : public cOsdMenu {
+public:
+	explicit cMediaCommandMenu(const std::string &);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	std::string m_path;                                 ///< the file or folder
+};
+
+/**
+ * Selection of a Playlist, which gets the files
+ *
+ * @ingroup menu
+ */
+class cPlaylistSelectMenu : public cOsdMenu {
+public:
+	explicit cPlaylistSelectMenu(const std::string &);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	std::string m_path;                                 ///< the file or folder
+};
+
+/**
+ * Name of a new Playlist with the files
+ *
+ * @ingroup menu
+ */
+class cPlaylistNameMenu : public cOsdMenu {
+public:
+	explicit cPlaylistNameMenu(const std::string &);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	std::string m_path;                                 ///< the file or folder
+	char m_name[64] = "";                               ///< name of the playlist
+};
+
+#endif

@@ -26,6 +26,7 @@
 
 #include "device.h"
 #include "logger.h"
+#include "mediamenu.h"
 #include "mediaplayer.h"
 #include "menu.h"
 
@@ -42,7 +43,6 @@ cDeviceMenu::cDeviceMenu(const char *title, cOutputDevice *device,
 	  m_pDevice(device)
 {
 	pMenu = this;
-	m_playlist.clear();
 
 	if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry()) {
 		LOGDEBUG2(L_MEDIA, "mediaplayer: %s: pointer to cDrmDeviceControl exist.", __FUNCTION__);
@@ -144,7 +144,7 @@ void cDeviceMenu::MediaMenu(const std::string &source)
 
 	m_lastItem = source.substr(slash + 1);
 	m_path = source.substr(0, slash);
-	FindFileMenu(m_path, NULL);
+	FindFileMenu(m_path);
 }
 
 /**
@@ -418,6 +418,16 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 	eOSState state;
 	cOsdItem *item;
 
+	// the sub menus of the mediaplayer
+	if (HasSubMenu()) {
+		state = cOsdMenu::ProcessKey(key);
+		if (state == osMediaMenuDone) {
+			CloseSubMenu();
+			return osContinue;
+		}
+		return state;
+	}
+
 	if (key == kNone)
 		UpdatePlayListMenu();
 
@@ -485,7 +495,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 		// mediaplayer
 		case osUser8:                   // play file / make play list
 			m_path = cVideoDirectory::Name();
-			FindFileMenu(m_path, NULL);
+			FindFileMenu(m_path);
 			return osContinue;
 		case osUser9:                   // select play list
 			m_path = cPlugin::ConfigDirectory("drmdevice");
@@ -507,7 +517,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 				m_lastItem = m_path.substr(m_path.find_last_of("/") + 1);
 
 				m_path = newPath;
-				FindFileMenu(m_path, NULL);
+				FindFileMenu(m_path);
 				break;
 			}
 			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
@@ -515,7 +525,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 //				PlayListMenu();
 				break;
 			}
-			if (IsValidMediaFile(item->Text())) {
+			if (IsMediaFile(item->Text())) {
 				PlayMedia(item->Text());
 				return osEnd;
 			} else {
@@ -523,7 +533,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 				struct stat sb;
 				if (stat(newPath.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
 					m_path = newPath;
-					FindFileMenu(newPath, NULL);
+					FindFileMenu(newPath);
 				}
 			}
 			break;
@@ -533,36 +543,23 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 				PlayListMenu();
 				break;
 			}
-			if (m_playlist.empty()) {
-				if (item && IsValidMediaFile(item->Text())) {
-					PlayMedia(item->Text());
-					return osEnd;
-				}
-			} else {
-				m_path = cPlugin::ConfigDirectory("drmdevice");
-				PlayMedia(m_playlist.c_str());
+			if (m_shownMenu == ShownMenu::Files) {
+				if (item && strcmp(item->Text(), "[..]"))
+					return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text()));
+				break;
+			}
+			if (item && IsMediaFile(item->Text())) {
+				PlayMedia(item->Text());
 				return osEnd;
 			}
 			break;
 		case kGreen:
-			if (cDrmDeviceControl::Control()) {
+			if (cDrmDeviceControl::Control())
 				cDrmDeviceControl::Control()->Player()->SkipSeconds(-60);
-			} else if (item) {
-				MakePlayList(item->Text(), "w");
-				Interface->Confirm(tr("New Playlist"), 1, true);
-				if (!m_lastItem.empty())
-					m_lastItem.clear();
-				m_lastItem = item->Text();
-				FindFileMenu(m_path, NULL);
-			}
 			break;
 		case kYellow:
-			if (cDrmDeviceControl::Control()) {
+			if (cDrmDeviceControl::Control())
 				cDrmDeviceControl::Control()->Player()->SkipSeconds(60);
-			} else if (item) {
-				MakePlayList(item->Text(), "a");
-				Interface->Confirm(tr("Added to Playlist"), 1, true);
-			}
 			break;
 		case kBlue:
 			if (m_shownMenu == ShownMenu::Files) {
@@ -573,7 +570,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 			state = osStopReplay;
 			break;
 		case kPlay:
-			if (item && IsValidMediaFile(item->Text())) {
+			if (item && IsMediaFile(item->Text())) {
 				PlayMedia(item->Text());
 				return osEnd;
 			}
@@ -665,12 +662,11 @@ void cDeviceMenu::SelectPlaylistMenu(void)
 }
 
 /**
- * Create mediaplayer sub menu find file or make a play list
+ * Create mediaplayer sub menu to find a file
  *
- * @param searchPath     path to start search mediafile
- * @param playlist       if there is a play list write to play list else make a new menu
+ * @param searchPath     the shown folder
  */
-void cDeviceMenu::FindFileMenu(const std::string &searchPath, FILE *playlist)
+void cDeviceMenu::FindFileMenu(const std::string &searchPath)
 {
 	struct dirent **dirList;
 	int n, i;
@@ -681,12 +677,10 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath, FILE *playlist)
 	else
 		sp = searchPath.c_str();
 
-	if (!playlist) {
-		m_shownMenu = ShownMenu::Files;
-		Clear();
-		if (searchPath.size())
-			Add(new cOsdItem("[..]"));
-	}
+	m_shownMenu = ShownMenu::Files;
+	Clear();
+	if (searchPath.size())
+		Add(new cOsdItem("[..]"));
 
 	if ((n = scandir(sp, &dirList, NULL, alphasort)) == -1) {
 		LOGERROR("mediaplayer: %s: scanning directory %s failed (%d): %m", __FUNCTION__, sp, errno);
@@ -698,12 +692,8 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath, FILE *playlist)
 				LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
 			} else {
 				if (S_ISDIR(fileAttributs.st_mode) && dirList[i]->d_name[0] != '.') {
-					if (playlist) {
-						FindFileMenu(str, playlist);
-					} else {
-						Add(new cOsdItem(dirList[i]->d_name),
-							!m_lastItem.compare(0, m_lastItem.length(), dirList[i]->d_name));
-					}
+					Add(new cOsdItem(dirList[i]->d_name),
+						!m_lastItem.compare(0, m_lastItem.length(), dirList[i]->d_name));
 				}
 			}
 		}
@@ -712,15 +702,8 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath, FILE *playlist)
 			if (stat(str.c_str(), &fileAttributs) == -1) {
 				LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
 			} else {
-				if (S_ISREG(fileAttributs.st_mode) && dirList[i]->d_name[0] != '.') {
-					if (playlist) {
-						if (IsValidMediaFile(dirList[i]->d_name))
-							fprintf(playlist, "%s/%s\n", searchPath.c_str(),
-								dirList[i]->d_name);
-					} else {
-						Add(new cOsdItem(dirList[i]->d_name), m_lastItem == dirList[i]->d_name);
-					}
-				}
+				if (S_ISREG(fileAttributs.st_mode) && dirList[i]->d_name[0] != '.')
+					Add(new cOsdItem(dirList[i]->d_name), m_lastItem == dirList[i]->d_name);
 			}
 		}
 		for (i = 0; i < n; i++)
@@ -728,40 +711,8 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath, FILE *playlist)
 		free(dirList);
 	}
 
-	if (!playlist) {
-		SetHelp( m_playlist.empty() ? "Play File" : "Play PL", "New PL", "Add to PL", trVDR("Button$Delete"));
-//		SetHelp(Control->Player->Running ? NULL : "Set new PL",
-//			Control->Player->Running ? "Play Menu" : "Select PL");
-		Display();
-	}
-}
-
-/**
- * Make a play list
- *
- * @param target     path to start search mediafiles
- * @param mode       open file mode
-*/
-void cDeviceMenu::MakePlayList(const char * target, const char * mode)
-{
-	if (m_playlist.empty())
-		m_playlist = "/default.m3u";
-
-	std::string plPath = cPlugin::ConfigDirectory("drmdevice");
-	plPath.append(m_playlist.c_str());
-	FILE *playlist = fopen(plPath.c_str(), mode);
-
-	if (!playlist)
-		return;
-
-	if (IsValidMediaFile(target)) {
-		fprintf(playlist, "%s/%s\n", m_path.c_str(), target);
-	} else {
-		std::string str = m_path + "/" + target;
-		FindFileMenu(str, playlist);
-	}
-
-	fclose (playlist);
+	SetHelp(trVDR("Button$Commands"), NULL, NULL, trVDR("Button$Delete"));
+	Display();
 }
 
 /**
@@ -952,37 +903,5 @@ void cDeviceMenu::DeleteItem(const char *name)
 	if (!next)
 		next = static_cast<cOsdItem *>(Get(current - 1));
 	m_lastItem = next ? next->Text() : "";
-	FindFileMenu(m_path, NULL);
-}
-
-/**
- * Test if it's a media file - at least if it has the right file extension...
- *
- * @param name        file name
- * @return            true if it's a media file
- */
-bool cDeviceMenu::IsValidMediaFile(const char *name)
-{
-	static const char *const extensions[] = {
-		// video
-		"avi", "flv", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ts", "vob", "webm", "wmv",
-		// audio
-		"aac", "ac3", "dts", "flac", "m4a", "mka", "mp2", "mp3", "oga", "ogg", "opus", "wav", "wma",
-		// playlists
-		"m3u", "m3u8",
-	};
-
-	if (IsRecordingPart(name))
-		return true;
-
-	const char *extension = strrchr(name, '.');
-	if (!extension)
-		return false;
-
-	for (const char *known : extensions) {
-		if (!strcasecmp(extension + 1, known))
-			return true;
-	}
-
-	return false;
+	FindFileMenu(m_path);
 }

@@ -121,14 +121,11 @@ private:
 	void MainMenu(void);
 	void MediaMenu(const std::string &);
 	void SelectPlaylistMenu(void);
-	void FindFileMenu(const std::string &, FILE *);
-	void MakePlayList(const char *, const char *);
-	bool IsValidMediaFile(const char *);
+	void FindFileMenu(const std::string &);
 	void PlayMedia(const char *);
 	void DeleteItem(const char *);
 	std::string m_path;                                 ///< current directory of the file menu
 	std::string m_lastItem;                             ///< last selected item (to select it again)
-	std::string m_playlist;                             ///< name of the current playlist
 	ShownMenu m_shownMenu = ShownMenu::Main;            ///< the shown menu
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMainMenu;                         ///< true, if the next menu shall be the main menu (not the hotkeys)

@@ -756,6 +756,11 @@ url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg in
 only loads the segments of the played audio and video variants. A HLS stream with a duration
 can be positioned, a live stream can't.
 
+In the file menu, Ok plays the file or opens the folder. The Red key opens the commands of the
+file or folder: add it to a playlist or create a new playlist with it. A folder adds its media
+files and the media files of its sub folders (a recording only with its first part, which
+plays the following parts). The playlists are stored in the plugin's config directory.
+
 In the file menu, the Blue key deletes the file or the folder with all its files under the
 cursor after a confirmation. Only files in VDR's video directory can be deleted. A symbolic
 link is deleted itself (not its target), and the files of a mounted file system in the folder

@@ -303,6 +303,40 @@ bool IsRecordingPart(const char *name)
 }
 
 /**
+ * Test if it's a media file - at least if it has the right file extension...
+ *
+ * @param name        file name
+ * @return            true if it's a media file
+ *
+ * @ingroup mediaplayer
+ */
+bool IsMediaFile(const char *name)
+{
+	static const char *const extensions[] = {
+		// video
+		"avi", "flv", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ts", "vob", "webm", "wmv",
+		// audio
+		"aac", "ac3", "dts", "flac", "m4a", "mka", "mp2", "mp3", "oga", "ogg", "opus", "wav", "wma",
+		// playlists
+		"m3u", "m3u8",
+	};
+
+	if (IsRecordingPart(name))
+		return true;
+
+	const char *extension = strrchr(name, '.');
+	if (!extension)
+		return false;
+
+	for (const char *known : extensions) {
+		if (!strcasecmp(extension + 1, known))
+			return true;
+	}
+
+	return false;
+}
+
+/**
  * Get the url, which plays a recording from a part to its end
  *
  * The parts of a recording are played together with FFmpeg's concat protocol,
