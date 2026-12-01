@@ -559,42 +559,6 @@ void cVideoRender::LogDroppedDuped(int64_t audioPtsMs, int64_t videoPtsMs, int a
 }
 
 /**
- * Get frame flags
- *
- * @param frame       AVFrame
- *
- * @return            FRAME_FLAG_TRICKSPEED or FRAME_FLAG_STILLPICTURE
- */
-int cVideoRender::GetFrameFlags(AVFrame *frame)
-{
-	if (!frame || !frame->opaque_ref)
-		return 0;
-
-	int *frameFlags = (int *)frame->opaque_ref->data;
-	return *frameFlags;
-}
-
-/**
- * Set frame flags
- *
- * @param frame     AVFrame
- * @param flags     FRAME_FLAG_TRICKSPEED and/or FRAME_FLAG_STILLPICTURE
- */
-void cVideoRender::SetFrameFlags(AVFrame *frame, int flags)
-{
-	int *frameFlags;
-	if (!frame->opaque_ref) {
-		frame->opaque_ref = av_buffer_allocz(sizeof(*frameFlags));
-		if (!frame->opaque_ref) {
-			LOGFATAL("videorender: %s: cannot allocate private frame data", __FUNCTION__);
-		}
-	}
-
-	frameFlags = (int *)frame->opaque_ref->data;
-	*frameFlags = flags;
-}
-
-/**
  * Do the pageflip
  *
  * @param buf       drm buffer

@@ -385,8 +385,6 @@ private:
 
 	std::atomic<bool> m_pipActive = false;     ///< true, if pip should be displayed
 
-	int GetFrameFlags(AVFrame *);
-	void SetFrameFlags(AVFrame *, int);
 	void SetVideoClock(int64_t pts) { m_pts = pts; }    ///< set the pts of the currently displayed frame
 	bool PageFlip(cDrmBuffer *, cDrmBuffer *);
 	int SetVideoBuffer(cDrmBuffer *);
