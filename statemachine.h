@@ -175,7 +175,7 @@ class cOutputDevice;
  *
  * Events can be pushed directly to the state machine (OnEventReceived())
  * or can be pushed through the event handler queue.
- * Pushing directly may block the calling thread until OnEventReceiced()
+ * Pushing directly may block the calling thread until OnEventReceived()
  * returns. Pushing the event to the event handler queue avoids this locking
  * but does not guarantee, that the event is processed immediately.
  *

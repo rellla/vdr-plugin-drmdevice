@@ -1635,20 +1635,20 @@ void cOutputDevice::OsdClose(void)
  *
  * @param xi         x-coordinate in argb image
  * @param yi         y-coordinate in argb image
- * @param height     height in pixel in argb image
  * @param width      width in pixel in argb image
+ * @param height     height in pixel in argb image
  * @param pitch      pitch of argb image
  * @param argb       32bit ARGB image data
  * @param x          x-coordinate on screen of argb image
  * @param y          y-coordinate on screen of argb image
  */
-void cOutputDevice::OsdDraw(int xi, int yi, int height, int width, int pitch,
+void cOutputDevice::OsdDraw(int xi, int yi, int width, int height, int pitch,
 	const uint8_t * argb, int x, int y)
 {
 	if (IsDetached())
 		return;
 
-	m_pRender->OsdDraw(xi, yi, height, width, pitch, argb, x, y);
+	m_pRender->OsdDraw(xi, yi, width, height, pitch, argb, x, y);
 }
 
 /**
@@ -1838,7 +1838,7 @@ void cOutputDevice::SetMediaStreams(bool audio, bool video)
  *
  * @param pkt        AVPacket to play
  *
- * @retval 0         packet could not be player, free audio buffer too small
+ * @retval 0         packet could not be played, the audio buffer is full
  * @retval 1         packet was sent to be decoded
  */
 int cOutputDevice::PlayAudioPkts(AVPacket * pkt)
@@ -1867,8 +1867,8 @@ int cOutputDevice::PlayAudioPkts(AVPacket * pkt)
  *
  * @param pkt        AVPacket to play
  *
- * @retval 0         packet could not be player, free audio buffer too small
- * @retval 1         packet was sent to be decoded
+ * @retval 0         packet could not be played, the video packet queue is full
+ * @retval 1         packet was queued to be decoded
  */
 int cOutputDevice::PlayVideoPkts(AVPacket * pkt)
 {

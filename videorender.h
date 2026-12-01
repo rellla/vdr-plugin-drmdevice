@@ -323,12 +323,12 @@ private:
 	constexpr static int AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS = 20;        ///< threshold in ms, when to duplicate video frames to keep audio and video in sync
 	constexpr static int AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS  = 20;        ///< threshold in ms, when to drop video frames to keep audio and video in sync
 	constexpr static int AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_START_MS = -15; ///< Playback is started, as soon as (video - audio) is smaller than this threshold in ms.
-	                                                                          ///< -20ms                       0ms        +15ms        +20ms
-	                                                                          ///<   |                          |           |            |
-	                                                                          ///<   -AUDIO_BEHIND_VIDEO_MS     |           |            |
-	                                                                          ///<                                          |            AUDIO_AHEAD_VIDEO_MS
-	                                                                          ///<                                          |
-	                                                                          ///<                                          - AUDIO_BEHIND_VIDEO_START_MS
+	                                                                          ///< (video - audio):
+	                                                                          ///< -20ms       -15ms           0ms           +20ms
+	                                                                          ///<   |           |              |              |
+	                                                                          ///<   |           |              |              AUDIO_BEHIND_VIDEO_MS: duplicate frames above
+	                                                                          ///<   |           AUDIO_BEHIND_VIDEO_START_MS: start the video at or below
+	                                                                          ///<   -AUDIO_AHEAD_VIDEO_MS: drop frames below
 	int m_startCounter = 0;             ///< counter for displayed frames, indicates a video start
 	int m_framesDuped = 0;              ///< number of frames duplicated
 	int m_framesDropped = 0;            ///< number of frames dropped

@@ -201,7 +201,7 @@ void cOutputDevice::EnterState(State state)
 			m_pPipStream = nullptr;
 
 #ifdef USE_GLES
-			// The opengl thread was probably locked before cmdCopyBufferToOutputFb().
+			// The opengl thread was probably locked before cOglCmdCopyBufferToOutputFb::Execute().
 			// 1) set running to false
 			// 2) continue the thread (which will skip the waiting cmd->Execute())
 			// 3) do the real thread cancel and cleanup
