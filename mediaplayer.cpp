@@ -18,11 +18,13 @@
 #include <cctype>
 #include <cinttypes>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <random>
 #include <string>
 #include <utility>
 #include <vector>
+#include <unistd.h>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -272,6 +274,66 @@ static bool IsHlsManifest(const char *path)
 	}
 
 	return false;
+}
+
+/**
+ * Check, if a file is a part of a VDR recording (e.g. 001.vdr or 00001.ts)
+ *
+ * @param name            file name (with or without the path)
+ *
+ * @return                true for a part of a PES recording (3 digits, .vdr) or a TS recording (5 digits, .ts)
+ *
+ * @ingroup mediaplayer
+ */
+bool IsRecordingPart(const char *name)
+{
+	const char *file = strrchr(name, '/');
+	file = file ? file + 1 : name;
+
+	const char *extension = strchr(file, '.');
+	if (!extension)
+		return false;
+
+	size_t digits = extension - file;
+	if (strspn(file, "0123456789") != digits)
+		return false;
+
+	return (digits == 3 && !strcasecmp(extension, ".vdr")) || (digits == 5 && !strcasecmp(extension, ".ts"));
+}
+
+/**
+ * Get the url, which plays a recording from a part to its end
+ *
+ * The parts of a recording are played together with FFmpeg's concat protocol,
+ * so the replay continues with the next part and the whole rest of the
+ * recording can be positioned.
+ *
+ * @param path            path of a local file
+ *
+ * @return                "concat:<part>|<next part>|...", the path, if it isn't a part with further parts
+ *
+ * @ingroup mediaplayer
+ */
+static std::string RecordingUrl(const std::string &path)
+{
+	if (!IsRecordingPart(path.c_str()))
+		return path;
+
+	size_t slash = path.find_last_of('/');
+	std::string folder = path.substr(0, slash + 1);
+	std::string file = path.substr(slash + 1);
+	size_t digits = file.find('.');
+	std::string extension = file.substr(digits);
+
+	std::string url = path;
+	for (int number = atoi(file.c_str()) + 1; ; number++) {
+		std::string part = folder + *cString::sprintf("%0*d%s", static_cast<int>(digits), number, extension.c_str());
+		if (access(part.c_str(), R_OK))
+			break;
+		url += "|" + part;
+	}
+
+	return url == path ? path : "concat:" + url;
 }
 
 /**
@@ -553,7 +615,9 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	if (!IsUrl(url) && strcasestr(url, ".M3U"))
 		av_dict_set(&options, "protocol_whitelist", "file,http,https,tcp,tls,crypto,data", 0);
 
-	int err = avformat_open_input(&format, url, NULL, &options);
+	// the parts of a recording are played together
+	std::string source = RecordingUrl(url);
+	int err = avformat_open_input(&format, source.c_str(), NULL, &options);
 	av_dict_free(&options);
 	if (err != 0) {
 		LOGERROR("mediaplayer: %s: Could not open file '%s': %s", __FUNCTION__, url, av_err2str(err));
