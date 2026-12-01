@@ -138,6 +138,7 @@ int cOutputDevice::Start(void)
 void cOutputDevice::Stop(void)
 {
 	LOGDEBUG("device: %s", __FUNCTION__);
+	m_statistics.Close();
 	TriggerDetachEvent();
 }
 
@@ -153,6 +154,7 @@ void cOutputDevice::MainThreadHook(void)
 		m_zapCache.SetOutputAvailable(!IsDetached() && !PipIsEnabled());
 
 	UpdateReplayTempo();
+	m_statistics.Update();
 }
 
 /**

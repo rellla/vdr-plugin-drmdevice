@@ -72,6 +72,12 @@ msgstr " Passthrough ausschalten"
 msgid " Switch passthrough on"
 msgstr " Passthrough einschalten"
 
+msgid " Hide the statistics"
+msgstr " Statistiken ausblenden"
+
+msgid " Show the statistics over the picture"
+msgstr " Statistiken über dem Bild einblenden"
+
 #, c-format
 msgid "Replay speed: %d%%"
 msgstr "Wiedergabegeschwindigkeit: %d%%"

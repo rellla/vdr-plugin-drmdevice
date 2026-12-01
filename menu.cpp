@@ -195,6 +195,12 @@ void cDeviceMenu::MainMenu(void)
 	Add(SeparatorName("Audio"));
 	Add(m_pPassthroughItem = new cOsdItem(hk(m_pDevice->IsPassthroughOn() ? tr(" Switch passthrough off") : tr(" Switch passthrough on"))));
 
+	Add(SeparatorSpace());
+
+	// statistics
+	Add(SeparatorName("Statistics"));
+	Add(m_pStatisticsItem = new cOsdItem(hk(m_pDevice->IsStatisticsShown() ? tr(" Hide the statistics") : tr(" Show the statistics over the picture"))));
+
 	SetCurrent(Get(current));          // restore selected menu entry
 	Display();
 }
@@ -215,6 +221,7 @@ enum Hotkeys {
 	DETACHKEYBASE = 110,
 	DETACHDEVICE,
 	ATTACHDEVICE,
+	STATISTICSTOGGLE,
 	ZOOMKEYBASE = 120,
 	ZOOMNEXT,
 	ZOOMOFF,
@@ -314,6 +321,9 @@ cString cDeviceHotkeys::Execute(cOutputDevice *device, int code)
 			break;
 		case ATTACHDEVICE:
 			device->Attach();
+			break;
+		case STATISTICSTOGGLE:
+			device->ToggleStatistics();
 			break;
 		// zoom
 		case ZOOMNEXT:
@@ -435,6 +445,12 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 	// audio
 	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pPassthroughItem) {
 		HandleHotKey(PASSTHROUGHTOGGLE);
+		return osEnd;
+	}
+
+	// statistics
+	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pStatisticsItem) {
+		HandleHotKey(STATISTICSTOGGLE);
 		return osEnd;
 	}
 

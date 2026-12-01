@@ -12,6 +12,7 @@
 #include <cstring>
 #include <string>
 
+#include <vdr/font.h>
 #include <vdr/i18n.h>
 
 #include "audio.h"
@@ -166,4 +167,45 @@ std::vector<std::function<cString(void)>> StatisticsTexts(cOutputDevice *device)
 			return cString::sprintf(" %s", *device->PassthroughString());
 		}
 	};
+}
+
+/**
+ * Open, update or close the overlay
+ *
+ * Called in VDR's main thread, which draws the OSDs. The texts are updated
+ * every second. While the device is detached, the overlay isn't shown.
+ */
+void cStatisticsOverlay::Update(void)
+{
+	if (!m_shown || m_pDevice->IsDetached()) {
+		Close();
+		return;
+	}
+
+	if (m_pOsd && !m_timer.TimedOut())
+		return;
+	m_timer.Set(UPDATE_MS);
+
+	if (m_texts.empty())
+		m_texts = StatisticsTexts(m_pDevice);
+
+	const cFont *font = cFont::GetFont(fontSml);
+	int width = cOsd::OsdWidth();
+	int height = m_texts.size() * font->Height() + 2 * BORDER;
+
+	if (!m_pOsd) {
+		m_pOsd = cOsdProvider::NewOsd(cOsd::OsdLeft(), cOsd::OsdTop(), OSD_LEVEL);
+		tArea area = { 0, 0, width - 1, height - 1, 32 };
+		if (m_pOsd->CanHandleAreas(&area, 1) != oeOk)
+			area.bpp = 8;
+		m_pOsd->SetAreas(&area, 1);
+	}
+
+	m_pOsd->DrawRectangle(0, 0, width - 1, height - 1, BACKGROUND);
+	int y = BORDER;
+	for (auto &text : m_texts) {
+		m_pOsd->DrawText(BORDER, y, text(), clrWhite, clrTransparent, font, width - 2 * BORDER);
+		y += font->Height();
+	}
+	m_pOsd->Flush();
 }
