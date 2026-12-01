@@ -2,6 +2,27 @@
 
 This document contains technical documentation for developers.
 
+## Source Files
+
+All source files are in the main directory, like in VDR itself. They belong to these
+parts:
+
+| Part | Files | Content |
+|---|---|---|
+| Plugin | plugindrmdevice, config, menu, setupmenu, infomessage, statistics | entry point, setup.conf, SVDRP and services, main and setup menu, hotkeys, messages, statistics (setup menu and overlay) |
+| Output device | device, devicestate, devicepip, statemachine | the cDevice for VDR: PES/TS input, buffering, A/V sync, state machine of the playmodes, PiP |
+| Input | pes, h264parser, jittertracker | PES parsing and reassembly, checks of the TS packets, H.264 SPS parsing, jitter of the arriving packets |
+| Video | videostream, videodecoder, decoderwatchdog, videofilter, videorender | video input queue, decoder (hardware/software), watchdog of a stalled decoder, deinterlacer and scaler, display thread and A/V sync |
+| Display (DRM) | drmdevice, drmplane, drmbuffer, drmhdr, edid, hardwaredevice | DRM/KMS modesetting, planes, buffers, HDR metadata, EDID of the display, quirks of the hardware |
+| Audio | audio, audiodecoder, audiotempo, audioprocessor, ac3encoder, spdif, alsadevice, ringbuffer, filllevel, pidcontroller | audio output stream and filters, decoder, tempo, normalizer/compressor/dialogue boost, AC-3 encoder, passthrough (IEC 61937), ALSA, ring buffer, clock drift compensation |
+| OSD | osdprovider, softosd, openglosd, openglshader, dummyosd | OSD provider, software OSD, OpenGL/ES OSD and its shaders |
+| PiP | pip | PiP receiver and handler (the device part is devicepip) |
+| Mediaplayer | mediaplayer, mediamenu, mediaresume, playlist, subtitle, subtitletext | player and control, sub menus (commands, info, playlists), resume positions, playlists, text subtitles |
+| Images of the video | grab, framesnapshot, mappedframe, framesampler, ambient, testpicture | screenshots (SVDRP GRAB), snapshots and CPU mapping of displayed buffers, ambient image service, test picture |
+| Helpers | logger, misc, pool, queue | logging, helper functions, object pool, thread-safe queue |
+| Services | services/ | headers of the service interfaces for other plugins |
+| Tests | tests/ | unit tests (`make -C tests test`) |
+
 ## Playmode Graph
 
 This graph is a representation, how VDR changes the playmode and which commands are called in the device. It is the base graph for the following state diagrams. Simply walk through the graph from top to bottom. Every box start with the VDR command (Play(), Pause(), Forward(), Backward()) and includes the current playmodes the command is executed on.
