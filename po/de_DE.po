@@ -500,6 +500,13 @@ msgstr "Audioausgabe: PCM, %d Hz, %d Kanäle"
 msgid "Audio device: %s"
 msgstr "Audiogerät: %s"
 
+msgid "A/V offset: none"
+msgstr "A/V-Versatz: keiner"
+
+#, c-format
+msgid "A/V offset: %d ms, audio buffer: %d ms"
+msgstr "A/V-Versatz: %d ms, Audiopuffer: %d ms"
+
 #, c-format
 msgid "channel switch done in %ldms (%ldms)"
 msgstr "Kanal gewechselt in %ldms (%ldms)"
