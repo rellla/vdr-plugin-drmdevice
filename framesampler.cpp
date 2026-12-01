@@ -112,6 +112,7 @@ int NeededPlanes(eLayout layout)
 	}
 }
 
+/** Read a 16 bit value (little endian) from an unaligned address */
 inline uint16_t Load16(const uint8_t *p)
 {
 	uint16_t v;
@@ -119,6 +120,7 @@ inline uint16_t Load16(const uint8_t *p)
 	return v;
 }
 
+/** Read a 32 bit value (little endian) from an unaligned address */
 inline uint32_t Load32(const uint8_t *p)
 {
 	uint32_t v;
@@ -296,6 +298,7 @@ struct sYuvMatrix {
 	int yOffset;///< black level of Y
 };
 
+/** Convert a factor to fixed point with 16 fractional bits (rounded) */
 constexpr int FIX(double v) { return (int)(v * 65536.0 + (v < 0 ? -0.5 : 0.5)); }
 
 /**
@@ -345,6 +348,7 @@ sYuvMatrix GetMatrix(AVColorSpace cs, AVColorRange range, uint32_t height)
 	return m;
 }
 
+/** Limit a value to 10 bit (0 - 1023) */
 inline int Clamp10(int v)
 {
 	return v < 0 ? 0 : (v > 1023 ? 1023 : v);
@@ -379,6 +383,14 @@ constexpr double HDR_REFERENCE_WHITE = 203.0;   ///< nits of the HDR reference w
 constexpr double HLG_PEAK = 1000.0;             ///< nits of the HLG reference display
 constexpr float TONEMAP_KNEE = 0.75f;           ///< below, the brightness is kept, above it is compressed towards SDR white
 
+/**
+ * Get the conversion of a frame to SDR BT.709
+ *
+ * @param trc          transfer characteristics of the frame
+ * @param primaries    color primaries of the frame
+ *
+ * @return             TONEMAP_NONE, if the frame is SDR BT.709 already
+ */
 eToneMap GetToneMap(AVColorTransferCharacteristic trc, AVColorPrimaries primaries)
 {
 	if (trc == AVCOL_TRC_SMPTE2084)
@@ -421,6 +433,7 @@ struct sHdrTables {
 	}
 };
 
+/** Get the lookup tables of the conversions (created at the first call) */
 const sHdrTables &HdrTables(void)
 {
 	static const sHdrTables tables;     // thread safe initialization

@@ -93,6 +93,13 @@ void cOglShader::Use(void)
 	GL_CHECK(glUseProgram(m_id));
 }
 
+/**
+ * Load and compile the shader program of a type
+ *
+ * @param type    type of the shader
+ *
+ * @return        false on an error
+ */
 bool cOglShader::Load(eShaderType type)
 {
 	const char *vertexCode = NULL;
@@ -164,6 +171,14 @@ void cOglShader::SetMatrix4(const GLchar *name, const glm::mat4 &matrix)
 	GL_CHECK(glUniformMatrix4fv(glGetUniformLocation(m_id, name), 1, GL_FALSE, glm::value_ptr(matrix)));
 }
 
+/**
+ * Compile the shaders and link them to the program
+ *
+ * @param vertexCode      source of the vertex shader
+ * @param fragmentCode    source of the fragment shader
+ *
+ * @return                false on an error (it is logged)
+ */
 bool cOglShader::Compile(const char *vertexCode, const char *fragmentCode)
 {
 	GLuint sVertex, sFragment;
@@ -198,6 +213,14 @@ bool cOglShader::Compile(const char *vertexCode, const char *fragmentCode)
 	return true;
 }
 
+/**
+ * Check, if a shader was compiled or the program was linked, and log the error
+ *
+ * @param object     the shader or the program
+ * @param program    true, if the object is the program
+ *
+ * @return           false on an error
+ */
 bool cOglShader::CheckCompileErrors(GLuint object, bool program) {
 	GLint success;
 	GLchar infoLog[1024];
@@ -259,6 +282,7 @@ void cOglGlyph::BindTexture(void)
 	GL_CHECK(glBindTexture(GL_TEXTURE_2D, m_texture));
 }
 
+/** Create the texture of the glyph from its bitmap (8 bit luminance) */
 void cOglGlyph::LoadTexture(void)
 {
 	// Disable byte-alignment restriction
@@ -480,6 +504,14 @@ FT_Library cOglFont::s_ftLib = 0;
 cList<cOglFont> *cOglFont::s_pFonts = 0;
 bool cOglFont::s_initiated = false;
 
+/**
+ * Open a font and create its atlas
+ *
+ * If the font file can't be opened, the font has no atlas (see Get()).
+ *
+ * @param fontName      file name of the font
+ * @param charHeight    height of the characters in pixel
+ */
 cOglFont::cOglFont(const char *fontName, int charHeight)
 	: m_name(fontName),
 	  m_size(charHeight)
@@ -521,6 +553,14 @@ cOglFont::~cOglFont(void)
 		FT_Done_Face(m_face);
 }
 
+/**
+ * Get a font from the cache or create it
+ *
+ * @param name          file name of the font
+ * @param charHeight    height of the characters in pixel
+ *
+ * @return              the font (nullptr, if it can't be opened)
+ */
 cOglFont *cOglFont::Get(const char *name, int charHeight)
 {
 	if (!s_pFonts)
@@ -566,6 +606,13 @@ void cOglFont::Cleanup(void)
 	s_ftLib = 0;
 }
 
+/**
+ * Get a glyph from the cache or render it (with a thin outline)
+ *
+ * @param charCode    unicode of the character
+ *
+ * @return            the glyph (nullptr on an error)
+ */
 cOglGlyph* cOglFont::Glyph(FT_ULong charCode) const
 {
 	// Non-breaking space:
@@ -626,6 +673,12 @@ cOglGlyph* cOglFont::Glyph(FT_ULong charCode) const
 	return glyph;
 }
 
+/**
+ * Get the kerning in pixel between two characters (cached in the glyph)
+ *
+ * @param glyph      the glyph
+ * @param prevSym    unicode of the previous character (0: none)
+ */
 int cOglFont::Kerning(cOglGlyph *glyph, FT_ULong prevSym) const
 {
 	int kerning = 0;
@@ -665,6 +718,11 @@ cOglFb::~cOglFb(void)
 		GL_CHECK(glDeleteFramebuffers(1, &m_framebuffer));
 }
 
+/**
+ * Create the texture and the framebuffer object
+ *
+ * @return    false, if the framebuffer is incomplete
+ */
 bool cOglFb::Init(void)
 {
 	GL_CHECK(glGenTextures(1, &m_texture));
@@ -1213,6 +1271,13 @@ bool cOglCmdDrawEllipse::Execute(void)
 	return true;
 }
 
+/**
+ * Create the vertices of a full ellipse (triangle fan)
+ *
+ * @param[out] numVertices    number of the vertices
+ *
+ * @return                    the vertices (x, y), the caller deletes them
+ */
 GLfloat *cOglCmdDrawEllipse::CreateVerticesFull(int &numVertices)
 {
 	int size = 364;
@@ -1229,6 +1294,13 @@ GLfloat *cOglCmdDrawEllipse::CreateVerticesFull(int &numVertices)
 	return vertices;
 }
 
+/**
+ * Create the vertices of a quadrant (1 - 4) or its inverse (-1 - -4) (triangle fan)
+ *
+ * @param[out] numVertices    number of the vertices
+ *
+ * @return                    the vertices (x, y), the caller deletes them
+ */
 GLfloat *cOglCmdDrawEllipse::CreateVerticesQuadrant(int &numVertices)
 {
 	int size = 94;
@@ -1296,6 +1368,13 @@ GLfloat *cOglCmdDrawEllipse::CreateVerticesQuadrant(int &numVertices)
 	return vertices;
 }
 
+/**
+ * Create the vertices of a half ellipse (5 - 8) (triangle fan)
+ *
+ * @param[out] numVertices    number of the vertices
+ *
+ * @return                    the vertices (x, y), the caller deletes them
+ */
 GLfloat *cOglCmdDrawEllipse::CreateVerticesHalf(int &numVertices)
 {
 	int size = 184;
@@ -1794,6 +1873,14 @@ void cOglThread::Stop(void)
 	m_stalled = false;
 }
 
+/**
+ * Queue a command for the OpenGL thread
+ *
+ * If the queue holds more than OGL_CMDQUEUE_SIZE commands, the next calls wait,
+ * until the thread executed half of them.
+ *
+ * @param cmd    the command (the thread deletes it)
+ */
 void cOglThread::DoCmd(cOglCmd* cmd)
 {
 	while (m_stalled)
@@ -1814,6 +1901,16 @@ void cOglThread::DoCmd(cOglCmd* cmd)
 		m_wait.Signal();
 }
 
+/**
+ * Store an image as texture
+ *
+ * Waits up to 5s, until the thread created the texture.
+ *
+ * @param image    the image
+ *
+ * @return         the image handle (negative), 0, if the image can't be stored
+ *                 (too big, cache full or no free slot)
+ */
 int cOglThread::StoreImage(const cImage &image)
 {
 	if (!m_maxCacheSize) {
@@ -1870,6 +1967,11 @@ int cOglThread::StoreImage(const cImage &image)
 	return slot;
 }
 
+/**
+ * Reserve a free slot of the image cache
+ *
+ * @return    the image handle (-1 - -OGL_MAX_OSDIMAGES), 0, if there is no free slot
+ */
 int cOglThread::GetFreeSlot(void)
 {
 	Lock();
@@ -1884,6 +1986,11 @@ int cOglThread::GetFreeSlot(void)
 	return slot;
 }
 
+/**
+ * Free a slot of the image cache
+ *
+ * @param slot    the image handle
+ */
 void cOglThread::ClearSlot(int slot)
 {
 	int i = -slot - 1;
@@ -1905,6 +2012,13 @@ sOglImage *cOglThread::GetImageRef(int slot)
 	return 0;
 }
 
+/**
+ * Delete the texture of an image and free its slot
+ *
+ * Waits, until the thread deleted the texture (or stopped).
+ *
+ * @param imageHandle    the image handle
+ */
 void cOglThread::DropImageData(int imageHandle)
 {
 	sOglImage *imageRef = GetImageRef(imageHandle);
@@ -1931,6 +2045,12 @@ void cOglThread::DropImageData(int imageHandle)
 	ClearSlot(imageHandle);
 }
 
+/**
+ * Thread loop: initialize OpenGL, then execute the queued commands
+ *
+ * Signals startWait, when the initialization is done (or failed). At the end,
+ * the OpenGL objects are deleted and the EGL context is released.
+ */
 void cOglThread::Action(void)
 {
 	if (!InitOpenGL()) {
@@ -2338,6 +2458,19 @@ void cOglPixmap::DrawGridText(const cPoint &point, const char *s, tColor colorFg
 }
 #endif
 
+/**
+ * Draw a text (see cPixmap::DrawText())
+ *
+ * @param point         position of the text
+ * @param s             the text (UTF-8)
+ * @param colorFg       foreground color
+ * @param colorBg       background color (clrTransparent: none)
+ * @param font          the font
+ * @param width         width of the text area (0: the width of the text)
+ * @param height        height of the text area (0: the height of the font)
+ * @param alignment     alignment in the text area (ta*)
+ * @param isGridText    true for the coordinates of the debug grid (GRIDTEXT)
+ */
 void cOglPixmap::DrawTextInternal(const cPoint &point, const char *s, tColor colorFg, tColor colorBg, const cFont *font, int width, int height, int alignment, bool isGridText)
 {
 	if (!m_pOglThread->Active())
@@ -2468,6 +2601,16 @@ void cOglPixmap::Copy(const cPixmap *pixmap, const cRect &source, const cPoint &
 	RenderPixmapInternal(pixmap, source, dest, false);
 }
 
+/**
+ * Render or copy a part of another pixmap into this pixmap
+ *
+ * Only OpenGL pixmaps are supported.
+ *
+ * @param pixmap      the source pixmap (not this one)
+ * @param source      area in the draw port of the source pixmap
+ * @param dest        position in this pixmap
+ * @param useAlpha    true: render with the alpha of the source (Render()), false: copy (Copy())
+ */
 void cOglPixmap::RenderPixmapInternal(const cPixmap *pixmap, const cRect &source, const cPoint &dest, bool useAlpha)
 {
 	LOGDEBUG2(L_OPENGL, "openglosd: %s: %s", __FUNCTION__, useAlpha ? "Render()" : "Copy()");
@@ -2524,6 +2667,16 @@ void cOglPixmap::Pan(const cPoint &dest, const cRect &source)
 }
 
 #ifdef GRIDPOINTS
+/**
+ * Mark the corners of a rectangle (debug grid, GRIDPOINTS)
+ *
+ * @param rect      the rectangle
+ * @param offset    horizontal offset of the marks
+ * @param size      size of the marks
+ * @param clr       color of the marks
+ * @param bg        background color of the coordinates (GRIDPOINTSTEXT)
+ * @param font      font of the coordinates (GRIDPOINTSTEXT)
+ */
 void cOglPixmap::DrawGridRect(const cRect &rect, int offset, int size, tColor clr, tColor bg, const cFont *font)
 {
 	int x1 = rect.X() + offset;
@@ -2601,6 +2754,14 @@ cOglOsd::~cOglOsd()
 	m_pOglThread->DoCmd(new cOglCmdDeleteFb(m_pBufferFramebuffer));
 }
 
+/**
+ * Set the areas: the osd gets one true color buffer, which covers all areas
+ *
+ * @param areas       the areas
+ * @param numAreas    number of the areas
+ *
+ * @return            the result of cOsd::SetAreas(), oeUnknown, if the OpenGL thread stopped
+ */
 eOsdError cOglOsd::SetAreas(const tArea *areas, int numAreas)
 {
 	// nobody would create the buffer, if the thread was stopped (e.g. the device was detached)
@@ -2692,6 +2853,12 @@ void cOglOsd::DestroyPixmap(cPixmap *Pixmap)
 	}
 }
 
+/**
+ * Show the changes
+ *
+ * The dirty area of the pixmaps is rendered layer by layer into the buffer of
+ * the osd, which is copied to the output framebuffer.
+ */
 void cOglOsd::Flush(void)
 {
 	if (!m_pOglThread->Active() || !Active())
