@@ -45,6 +45,7 @@ extern "C" {
 #include "mediaresume.h"
 #include "menu.h"
 #include "misc.h"
+#include "playlist.h"
 
 /**
  * @addtogroup mediaplayer
@@ -348,7 +349,7 @@ static std::string RecordingUrl(const std::string &path)
  */
 static bool IsM3UPlaylist(const char *source)
 {
-	return strcasestr(source, ".M3U") && !IsUrl(source) && !IsHlsManifest(source);
+	return cPlaylist::IsPlaylist(source) && !IsUrl(source) && !IsHlsManifest(source);
 }
 
 /**
@@ -482,49 +483,20 @@ void cDrmDevicePlayer::Action(void)
  */
 void cDrmDevicePlayer::ReadPlaylist(const char *playlist)
 {
-	std::ifstream inputFile;
 	cPlaylistEntry *lastEntry = nullptr;
 	m_entries = 0;
 
-	inputFile.open(playlist);
-	if (!inputFile.good()) {
-		LOGERROR("mediaplayer: %s: open PL %s failed", __FUNCTION__, playlist);
-		return;
+	for (const std::string &path : cPlaylist::Read(playlist)) {
+		cPlaylistEntry *entry = new cPlaylistEntry(path);
+
+		if (!lastEntry)
+			m_pFirstEntry = entry;
+		else
+			lastEntry->SetNextEntry(entry);
+
+		lastEntry = entry;
+		m_entries++;
 	}
-
-	// relative paths are relative to the folder of the playlist
-	std::string folder = playlist;
-	folder.resize(folder.find_last_of('/') + 1);
-
-	bool firstLine = true;
-	while (!inputFile.eof()) {
-		std::string s;
-		getline(inputFile, s);
-
-		// UTF-8 byte order mark and DOS line endings
-		if (firstLine && !s.compare(0, 3, "\xEF\xBB\xBF"))
-			s.erase(0, 3);
-		firstLine = false;
-		if (s.size() && s.back() == '\r')
-			s.pop_back();
-
-		if (s.size() && s.compare(0, 1, "#")) {
-			if (s[0] != '/' && !IsUrl(s.c_str()))
-				s = folder + s;
-
-			cPlaylistEntry *entry = new cPlaylistEntry(s);
-
-			if (!lastEntry)
-				m_pFirstEntry = entry;
-			else
-				lastEntry->SetNextEntry(entry);
-
-			lastEntry = entry;
-			m_entries++;
-		}
-	}
-
-	inputFile.close();
 }
 
 /**

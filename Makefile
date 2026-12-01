@@ -165,6 +165,7 @@ OBJS = $(PLUGINENTRY).o \
 	pes.o \
 	pidcontroller.o \
 	pip.o \
+	playlist.o \
 	ringbuffer.o \
 	setupmenu.o \
 	softosd.o \
