@@ -104,6 +104,12 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 		m_pDrmBufferQueue->SetChunkSize(2); // reserve space for both fields in the render queue
 	} else if (enableDeinterlacer) {
 		filterDescr = "bwdif=1:-1:0";
+	} else if (videoCtx->codec_id == AV_CODEC_ID_MJPEG || videoCtx->codec_id == AV_CODEC_ID_PNG ||
+	           videoCtx->codec_id == AV_CODEC_ID_BMP || videoCtx->codec_id == AV_CODEC_ID_GIF ||
+	           videoCtx->codec_id == AV_CODEC_ID_TIFF || videoCtx->codec_id == AV_CODEC_ID_WEBP) {
+		// a picture of the mediaplayer (e.g. a photo) may be much larger than the screen,
+		// but its NV12 buffer has to fit into the memory and the display plane
+		filterDescr = "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2";
 	} else {
 		filterDescr = "scale";
 	}
