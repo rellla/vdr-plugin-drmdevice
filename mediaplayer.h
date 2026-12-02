@@ -92,7 +92,7 @@ public:
 	bool CanSeek(void) { return m_seekable; }                                 ///< true, if the current file is seekable
 	bool IsActive(void) { return cThread::Active(); }                         ///< true, if the player thread is running
 
-	/** get the file with the resume positions */
+	/** get the file with the resume positions (only in the main thread, see cPlugin::CacheDirectory()) */
 	static std::string ResumeFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/resume"; }
 
 	// cPlayer
@@ -163,6 +163,7 @@ private:
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
+	std::string m_resumeFile;                           ///< file with the resume positions (got in the main thread)
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
