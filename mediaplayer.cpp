@@ -1106,10 +1106,9 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 }
 
 /**
- * Convert a pts of a packet to the position in the file
+ * Convert a pts of a packet to the position in the file in ms
  *
  * @param pts       pts in the PES timebase
- * @return          position in ms
  */
 int64_t cDrmDevicePlayer::PtsToPositionMs(int64_t pts)
 {
@@ -1117,13 +1116,11 @@ int64_t cDrmDevicePlayer::PtsToPositionMs(int64_t pts)
 }
 
 /**
- * Get the current playback position
+ * Get the current playback position in ms
  *
  * After an Empty() the device still reports the position of the old frame,
  * until a frame of the new position is played. Meanwhile the new position
  * is returned.
- *
- * @return          position in ms
  */
 int64_t cDrmDevicePlayer::GetPositionMs(void)
 {

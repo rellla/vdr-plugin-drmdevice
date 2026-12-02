@@ -1139,11 +1139,9 @@ gbm_bo_get_offset(struct gbm_bo *bo, int plane);
 /// @endcond
 
 /**
- * Get a drm buffer from a gbm buffer object
+ * Get the drm buffer of a gbm buffer object
  *
  * @param bo        gbm buffer object
- *
- * @return          a drm buffer corresponding to the gbm buffer object
  */
 cDrmBuffer *cDrmDevice::GetBufFromBo(struct gbm_bo *bo)
 {
@@ -1231,8 +1229,6 @@ cDrmBuffer *cDrmDevice::GetBufFromBo(struct gbm_bo *bo)
  * @param resources       drm resources
  * @param encoder         drm encoder
  *
- * @return                CRTC_ID
- *
  * @ingroup drm
  */
 static int32_t FindCrtcForEncoder(const drmModeRes *resources, const drmModeEncoder *encoder)
@@ -1255,8 +1251,6 @@ static int32_t FindCrtcForEncoder(const drmModeRes *resources, const drmModeEnco
  *
  * @param resources       drm resources
  * @param connector       drm connector
- *
- * @return                CRTC_ID
  */
 int32_t cDrmDevice::FindCrtcForConnector(const drmModeRes *resources, const drmModeConnector *connector)
 {

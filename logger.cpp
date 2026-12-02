@@ -36,9 +36,7 @@ extern "C" {
  ****************************************************************************/
 
 /**
- * Get an instance to the global logger
- *
- * @return    pointer to the logger instance
+ * Get the instance of the global logger
  */
 std::shared_ptr<cLogger> cLogger::GetLogger()
 {

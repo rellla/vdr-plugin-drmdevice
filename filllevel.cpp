@@ -79,11 +79,9 @@ void cBufferFillLevelLowPassFilter::UpdateAvgBufferFillLevel(int hardwareBufferF
 }
 
 /**
- * Converts the filter state to a string representation.
+ * Get the name of a filter state
  *
  * @param state     The state to convert
- *
- * @return String representation of the state
  */
 const char* cBufferFillLevelLowPassFilter::StateToString(State state)
 {

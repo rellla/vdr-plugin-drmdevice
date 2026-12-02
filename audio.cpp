@@ -73,11 +73,9 @@ cAudioStream::cAudioStream(cOutputDevice *device)
  *****************************************************************************/
 
 /**
- * Put FFmpeg channel layout in a dynamic array of strings
+ * Get the FFmpeg channel layout as an array of strings
  *
  * @param layout      current FFmpeg channel layout
- *
- * @return ffmpeg layout as an array of strings
  *
  * @ingroup audio
  */
@@ -97,12 +95,10 @@ static std::vector<std::string> GetFFmpegChannelLayoutAsArray(const AVChannelLay
 }
 
 /**
- * Check, if FFmpeg and Alsa channel layout match
+ * Check, if the FFmpeg and the ALSA channel layout match
  *
  * @param ff      Array of FFmpeg channel layout
  * @param alsa    Array of Alsa channel layout
- *
- * @return true if the channel layouts match
  *
  * @ingroup audio
  */
@@ -797,7 +793,7 @@ int cAudioStream::GetUsedRingbufferMs(void)
 }
 
 /**
- * Get the output PTS of the ringbuffer
+ * Get the output PTS of the ringbuffer in ms
  *
  * Calculates the presentation timestamp of the next audio sample that will be
  * output from the ringbuffer. This is the input PTS minus the duration of audio
@@ -806,8 +802,6 @@ int cAudioStream::GetUsedRingbufferMs(void)
  *
  * Note: This does not account for ALSA/kernel buffer delays. For the actual
  * hardware output PTS, use GetHardwareOutputPtsMs() instead.
- *
- * @return     PTS in milliseconds
  */
 int64_t cAudioStream::GetOutputPtsMs(void)
 {
@@ -948,8 +942,6 @@ int64_t cAudioStream::GetHardwareOutputDelayMs(void)
 
 /**
  * Get the hardware output PTS in timebase units
- *
- * @return      presentation timestamp in timebase units
  */
 int64_t cAudioStream::GetHardwareOutputPtsTimebaseUnits(void)
 {

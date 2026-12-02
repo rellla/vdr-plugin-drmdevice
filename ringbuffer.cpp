@@ -262,9 +262,7 @@ size_t cRingbuffer::GetReadPointer(const void **rp)
 }
 
 /**
- * Get free bytes in ring buffer
- *
- * @return         Number of bytes free in buffer
+ * Get the free bytes of the ring buffer
  */
 size_t cRingbuffer::FreeBytes(void)
 {
@@ -272,9 +270,7 @@ size_t cRingbuffer::FreeBytes(void)
 }
 
 /**
- * Get used bytes in ring buffer.
- *
- * @return         Number of bytes used in buffer.
+ * Get the used bytes of the ring buffer
  */
 size_t cRingbuffer::UsedBytes(void)
 {

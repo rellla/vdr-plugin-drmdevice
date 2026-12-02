@@ -238,13 +238,12 @@ static constexpr int DTS_SUBSTREAM_HEADER_SIZE = 10;
 static constexpr int DTS_SUBSTREAM_MAX_SIZE = 65536;
 
 /**
- * Get the size of a DTS-HD extension substream frame
+ * Get the size of a DTS-HD extension substream frame in bytes
  *
  * Header: SYNC (32), UserDefinedBits (8), nExtSSIndex (2), bHeaderSizeType (1),
  * nuExtSSHeaderSize (8 or 12), nuExtSSFsize (16 or 20), ...
  *
  * @param data      start of the substream (DTS_SUBSTREAM_HEADER_SIZE bytes)
- * @return          size of the substream frame in bytes
  * @throws std::invalid_argument on an invalid header
  */
 static int GetDtsSubstreamSize(const uint8_t *data)
@@ -342,8 +341,6 @@ bool cPes::IsValid(void)
  *
  * @param data      data to check
  * @param size      size of the data
- *
- * @return true, if a video PES packet starts
  */
 bool cPesVideo::IsStart(const uint8_t *data, int size)
 {
@@ -367,12 +364,10 @@ bool cPes::IsHeaderValid(void)
 }
 
 /**
- * Check if the PES packet contains a Presentation Time Stamp (PTS)
+ * Check, if the PES packet contains a Presentation Time Stamp (PTS)
  *
  * Examines the PES header flags to determine if a PTS is present in the packet.
  * The PTS presence is indicated by specific bits in the PES header flags field.
- *
- * @return true if the PES packet contains a PTS, false otherwise
  */
 bool cPes::HasPts(void)
 {
@@ -396,12 +391,10 @@ int64_t cPes::GetPts(void)
 }
 
 /**
- * Get a pointer to the PES payload data
+ * Get a pointer to the PES payload
  *
  * Returns a pointer to the start of the payload data, skipping the PES header.
  * For H.264/HEVC streams with a leading zero byte, the leading zero is also skipped.
- *
- * @return Pointer to the payload data
  */
 const uint8_t *cPes::GetPayload(void)
 {
@@ -409,12 +402,10 @@ const uint8_t *cPes::GetPayload(void)
 }
 
 /**
- * Get the size of the PES payload
+ * Get the size of the PES payload in bytes
  *
  * Calculates the size of the payload by subtracting the header size
  * (and optional leading zero for H.264/HEVC) from the total packet size.
- *
- * @return Size of the payload in bytes
  */
 int cPes::GetPayloadSize(void)
 {
@@ -781,7 +772,7 @@ int cReassemblyBufferAudio::GetCompleteFrameSize(AVCodecID codec, const uint8_t 
 }
 
 /**
- * Get the frame size for a given codec and frame header
+ * Get the frame size in bytes for a given codec and frame header
  *
  * Calculates the frame size by parsing the codec-specific frame header.
  * Only used for testing purposes to expose the AudioCodecMap frame size calculation.
@@ -789,7 +780,6 @@ int cReassemblyBufferAudio::GetCompleteFrameSize(AVCodecID codec, const uint8_t 
  * @param codec The audio codec ID
  * @param data Pointer to the frame header data
  *
- * @return Frame size in bytes
  * @throws std::out_of_range if codec is not in AudioCodecMap
  * @throws std::invalid_argument if frame header is invalid
  */
@@ -1019,8 +1009,6 @@ void cTsVideoCheck::Check(const uint8_t *data, int length, bool started)
  *
  * @param data      PES payload
  * @param size      size of the payload
- *
- * @return true, if a key frame starts
  */
 bool cReassemblyBufferVideo::IsKeyFrame(const uint8_t *data, int size) const
 {

@@ -24,7 +24,6 @@
  * Split a text into trimmed lines and drop the empty ones
  *
  * @param text      text with '\n' as line breaks
- * @return          the lines
  *
  * @ingroup mediaplayer
  */
