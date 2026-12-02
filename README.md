@@ -666,13 +666,18 @@ detach and attach the plugin automatically.
 
 Replay speed service
 --------------------
-The VDR service "DrmDevice-ReplaySpeed-v1.0" returns the tempo, which the replay currently has
+The VDR service "ReplaySpeed-v1.0" returns the tempo, which the replay currently has
 (see drmdevice.ReplaySpeed), in % into an int. It is 100 with the live picture, during trick
-speed and in the last 10 seconds of a replay. E.g. a skin shows the real remaining time:
+speed and in the last 10 seconds of a replay. Only the primary device answers. E.g. a skin
+shows the real remaining time:
 
 	int speed = 100;
-	cPluginManager::CallFirstService("DrmDevice-ReplaySpeed-v1.0", &speed);
+	if (!cPluginManager::CallFirstService("ReplaySpeed-v1.0", &speed) || speed <= 0)
+		speed = 100;
 	int remainingSeconds = (total - current) / fps * 100 / speed;
+
+services/replayspeed_service.h is under the MIT license, so other output plugins can provide
+the same service.
 
 
 Ambient image service

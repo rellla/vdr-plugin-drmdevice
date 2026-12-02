@@ -34,6 +34,7 @@
 #include "menu.h"
 #include "plugindrmdevice.h"
 #include "setupmenu.h"
+#include "services/replayspeed_service.h"
 
 /**
  * @addtogroup plugin
@@ -335,10 +336,13 @@ bool cPluginDrmDevice::Service(const char *id, void *data)
 		return ambient && ambient->GetImage(static_cast<AmbientImage_v1_0_t *>(data));
 	}
 
-	// tempo of the replay in % (int), e.g. for the remaining time of a skin
-	if (!strcmp(id, "DrmDevice-ReplaySpeed-v1.0")) {
+	// tempo of the replay in % (int), e.g. for the remaining time of a skin (see services/replayspeed_service.h)
+	// Only the primary device answers, so another output plugin can answer, while it plays.
+	if (!strcmp(id, REPLAYSPEED_SERVICE)) {
+		if (!m_pDevice || !m_pDevice->IsPrimaryDevice())
+			return false;
 		if (data)
-			*static_cast<int *>(data) = m_pDevice ? m_pDevice->GetReplayTempoPercent() : 100;
+			*static_cast<int *>(data) = m_pDevice->GetReplayTempoPercent();
 		return true;
 	}
 
