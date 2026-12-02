@@ -860,9 +860,7 @@ static const char *alsaToFFmpegChannel(const char *alsaName)
 }
 
 /**
- * Put the channel layout of the current ALSA PCM handle in a dynamic array of strings
- *
- * @return ALSA channel layout as an array of strings
+ * Get the channel layout of the current ALSA PCM handle as an array of strings
  *
  * @ingroup audio
  */

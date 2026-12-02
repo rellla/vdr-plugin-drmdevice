@@ -130,7 +130,6 @@ using Event = std::variant<
  * Get the name of an event (for logging)
  *
  * @param e      event
- * @return       name of the event
  */
 inline const char* EventToString(const Event& e) {
 	return std::visit(overload{
@@ -153,7 +152,6 @@ inline const char* EventToString(const Event& e) {
  * Get the name of a state (for logging)
  *
  * @param s      state
- * @return       name of the state
  */
 inline const char* StateToString(State s) {
 	switch(s) {
@@ -180,7 +178,6 @@ class cOutputDevice;
  * but does not guarantee, that the event is processed immediately.
  *
  * The user may choose, which solution fits best for the present use case.
- *
  *
  * @ingroup device
  */

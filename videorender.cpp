@@ -914,8 +914,6 @@ bool cVideoRender::CanHandleHdr(void)
  * previous frame.
  *
  * @param[in,out] colorTrc  transfer characteristics of the frame (changed to SDR, if the sink can't show it)
- *
- * @return true, if the HDR output metadata is used
  */
 bool cVideoRender::UseHdr(int *colorTrc)
 {
@@ -1173,11 +1171,9 @@ void cVideoRender::PushFrame(
 }
 
 /**
- * Get the output PTS in milliseconds
+ * Get the output PTS in ms
  *
  * Returns the presentation timestamp of the next frame to be displayed.
- *
- * @return PTS in milliseconds
  */
 int64_t cVideoRender::GetOutputPtsMs(void)
 {

@@ -96,8 +96,6 @@ static inline void eglCheckError(const char *stmt, const char *fname, int line) 
  * Check, if this is an interlaced frame
  *
  * @param frame    AVFrame
- *
- * @return         true, if this frame is an interlaced frame
  */
 static inline bool isInterlacedFrame(AVFrame *frame)
 {
@@ -139,15 +137,13 @@ static inline const char* av_err2string(int errnum)
  ***************************************************************************************/
 
 /**
- * Nice time-stamp string.
+ * Format a timestamp as a nice string
  *
  * The string stays valid for the next two calls of the same thread, so up to
  * three timestamps can be used in one log message. Each thread has its own buffers.
  *
  * @param ts       time stamp
  * @param divisor  optional divisor for the given timestamp int (must be > 0)
- *
- * @return nice formatted timestamp string
  */
 static inline const char *Timestamp2String(int64_t ts, uint8_t divisor)
 {
@@ -177,8 +173,6 @@ static inline const char *Timestamp2String(int64_t ts, uint8_t divisor)
  *
  * @param color    premultiplied color component
  * @param alpha    alpha value (> 0)
- *
- * @return         color component with straight alpha
  */
 static inline uint8_t UnmultiplyAlpha(uint8_t color, uint8_t alpha)
 {
@@ -191,8 +185,6 @@ static inline uint8_t UnmultiplyAlpha(uint8_t color, uint8_t alpha)
  * @param back     back color component
  * @param front    front color component (straight alpha)
  * @param alpha    alpha value of the front
- *
- * @return         blended color component
  */
 static inline uint8_t BlendColor(uint8_t back, uint8_t front, uint8_t alpha)
 {

@@ -319,10 +319,7 @@ bool cOutputDevice::HasDecoder(void) const
 }
 
 /**
- * Get the device SPU decoder.
- *
- * @return a pointer to the device's SPU decoder
- *         (or NULL, if this device doesn't have an SPU decoder)
+ * Get the SPU decoder of the device (nullptr, if it has none)
  */
 cSpuDecoder *cOutputDevice::GetSpuDecoder(void)
 {
@@ -1086,8 +1083,7 @@ bool cOutputDevice::Poll([[maybe_unused]] cPoller & poller, int timeoutMs)
 }
 
 /**
- * Return true, if the output buffers are empty, false otherwise.
- * Wait max. up to timeoutMs in case the buffers are not empty.
+ * Wait up to timeoutMs, until the output buffers are empty
  *
  * This function does not initiate a decoder drain like DrainDevice()
  * so some data may stay unprocessed in the decoder, while the other
@@ -1422,8 +1418,6 @@ bool cOutputDevice::VideoArrivedInAudioOnlyPlayback(void)
  *   5) if a player waits for empty buffers (DrainDevice() or Flush()):
  *      -> a video frame reached the renderer or only audio was received
  *
- * @return true, if all conditions for a playback start are met, false otherwise
- *
  * @note In order to signal ThresholdReached, both (audio and video) need to have a valid pts in audio + video mode!
  */
 bool cOutputDevice::CheckPlaybackStartConditions()
@@ -1539,7 +1533,7 @@ int64_t cOutputDevice::GetAudibleAudioPtsMs(void)
 }
 
 /**
- * Returns true, if audio playback should start without respect to a/v-sync
+ * Check, if the audio playback starts without respect to the a/v sync
  *
  * This is true
  * - if we are in live tv mode
@@ -1547,8 +1541,6 @@ int64_t cOutputDevice::GetAudibleAudioPtsMs(void)
  * - if audio wasn't started already
  * - audio buffer is filled enough to start audio playback
  * - if the device already received video data
- *
- * @return true, if all conditions are met to start audio playback
  *
  * @note Used for fast channel switch
  */
@@ -2231,13 +2223,11 @@ int cOutputDevice::GetVideoAudioDelayMs(void)
 }
 
 /**
- * Calculate the first audio PTS that should be played during synchronized playback
+ * Calculate the first audio PTS in ms, which is played during the synchronized playback
  *
  * This method determines the starting audio presentation timestamp when transitioning
  * from BUFFERING to PLAY state. It synchronizes audio with video by taking the maximum
  * of both output PTSes, then adjusts for user-configured audio/video delay.
- *
- * @return the first audio PTS in milliseconds that should be played
  *
  * @note A positive delay (GetVideoAudioDelayMs()) means audio is intentionally delayed (video ahead)
  * @note A negative delay means video is intentionally delayed (audio ahead)

@@ -42,11 +42,10 @@ cPidController::cPidController(double kp, double ki, double kd, double maxOutput
 }
 
 /**
- * Calculate the new output value.
+ * Calculate the new output value
  *
  * @param currentValue     The current value
  * @param dt               The time elapsed since the last update (seconds)
- * @return The output value
  */
 double cPidController::Update(double currentValue, double dt)
 {

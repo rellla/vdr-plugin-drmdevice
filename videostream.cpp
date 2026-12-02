@@ -202,8 +202,6 @@ void cVideoStream::CloseDecoder(void)
 
 /**
  * Check, if a hardware decoder is used
- *
- * @return true, if a hardware decoder is used
  */
 bool cVideoStream::IsHardwareDecoder(void)
 {

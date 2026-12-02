@@ -91,9 +91,7 @@ cPluginDrmDevice::~cPluginDrmDevice(void)
 }
 
 /**
- * Return plugin version number
- *
- * @return the version number as constant string
+ * Get the version number of the plugin
  */
 const char *cPluginDrmDevice::Version(void)
 {
@@ -101,9 +99,7 @@ const char *cPluginDrmDevice::Version(void)
 }
 
 /**
- * Return plugin short description
- *
- * @return a short description as constant string
+ * Get the short description of the plugin
  */
 const char *cPluginDrmDevice::Description(void)
 {
@@ -111,9 +107,7 @@ const char *cPluginDrmDevice::Description(void)
 }
 
 /**
- * Return a string that describes all known command line options
- *
- * @return the command line help as constant string
+ * Get the help of the command line options
  */
 const char *cPluginDrmDevice::CommandLineHelp(void)
 {
@@ -395,12 +389,7 @@ static const char *SVDRPHelpText[] = {
 };
 
 /**
- * Return SVDRP commands help pages
- *
- * return a pointer to a list of help strings for all of the plugin's
- * SVDRP commands.
- *
- * @return the help pages (nullptr terminated)
+ * Get the help pages of the SVDRP commands (nullptr terminated)
  */
 const char **cPluginDrmDevice::SVDRPHelpPages(void)
 {

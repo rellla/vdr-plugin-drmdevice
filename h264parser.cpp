@@ -55,13 +55,11 @@ bool isValidStartCode(const uint8_t *data, int offset, int size, int &startCodeL
 }
 
 /**
- * H.264 Parser Helper to get the nal unit type
+ * Get the type of a nal unit (H.264 parser helper)
  *
  * @param data               pointer to the data stream
  * @param offset             start parsing at offset
  * @param startCodeLength    start code length (3 or 4)
- *
- * @return the nal unit type
  *
  * @ingroup misc
  */

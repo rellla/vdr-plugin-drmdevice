@@ -91,8 +91,6 @@ bool IsDtsHdProfile(int profile)
  * @param sampleRate    sample rate of the stream (0, if unknown: 48kHz is used)
  * @param profile       profile of the stream (only used for DTS)
  * @param dtshd         true, if the DTS-HD part of a DTS stream shall be passed through
- *
- * @return the output format
  */
 sPassthroughFormat GetPassthroughFormat(AVCodecID codecId, int sampleRate, int profile, bool dtshd)
 {
