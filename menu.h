@@ -53,6 +53,23 @@ enum class ShownMenu {
 };
 
 /**
+ * Selection of the Zoom Level
+ *
+ * Lists no zoom and the zoom levels, which are enabled in the setup. Ok
+ * selects a level and closes the menu.
+ *
+ * @ingroup menu
+ */
+class cZoomMenu : public cOsdMenu {
+public:
+	explicit cZoomMenu(cOutputDevice *);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	cOutputDevice *m_pDevice;                           ///< pointer to the device
+};
+
+/**
  * Hotkeys of the Key Macros
  *
  * The plugin's main menu action opens this object instead of the menu. So the
@@ -112,6 +129,7 @@ private:
 	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
 	void HandleHotKey(int);
 	cOsdItem *m_pZoomItem = nullptr;                    ///< main menu item, which selects the next zoom level
+	cOsdItem *m_pZoomMenuItem = nullptr;                ///< main menu item, which opens the selection of the zoom level
 	cOsdItem *m_pPassthroughItem = nullptr;             ///< main menu item, which toggles the passthrough
 	cOsdItem *m_pStatisticsItem = nullptr;              ///< main menu item, which toggles the statistics overlay
 

@@ -180,7 +180,8 @@ public:
 	int GetZoomLevel(void) const { return m_zoomLevel; }      ///< get the active zoom level (0 = off)
 	bool SetZoomLevel(int);
 	int NextZoomLevel(void);
-	cString ZoomLevelString(void);
+	cString ZoomLevelString(int);
+	cString ZoomLevelString(void) { return ZoomLevelString(GetZoomLevel()); } ///< describe the active zoom level
 
 	// Osd
 #ifdef USE_GLES

@@ -1301,18 +1301,20 @@ int cOutputDevice::NextZoomLevel(void)
 }
 
 /**
- * Describe the active zoom level for the user
+ * Describe a zoom level for the user
+ *
+ * @param level  zoom level (1 - 5) or 0 for no zoom
  *
  * @return       e.g. "Zoom 1 (+34.4%)" or "Zoom off"
  */
-cString cOutputDevice::ZoomLevelString(void)
+cString cOutputDevice::ZoomLevelString(int level)
 {
-	int zoom = GetZoom();
+	int zoom = level > 0 && level <= cDeviceConfig::ZOOM_LEVELS ? m_pConfig->ConfigZoomLevel[level - 1] : 0;
 
 	if (!zoom)
 		return tr("Zoom off");
 
-	return cString::sprintf(tr("Zoom %d (+%d.%d%%)"), GetZoomLevel(), zoom / 10, zoom % 10);
+	return cString::sprintf(tr("Zoom %d (+%d.%d%%)"), level, zoom / 10, zoom % 10);
 }
 
 /**
