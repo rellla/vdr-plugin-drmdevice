@@ -214,6 +214,7 @@ public:
 	/** true, if the statistics overlay is switched on */
 	bool IsStatisticsShown(void) { return m_statistics.IsShown(); }
 	const cTsVideoCheck &GetTsVideoCheck(void) const { return m_tsVideoCheck; } ///< checks the video TS packets
+	void ResetTsVideoCheckCounters(void) { m_tsVideoCheck.ResetCounters(); }   ///< reset the counters of the lost, damaged and scrambled video TS packets
 
 	// Mediaplayer
 	bool SetAudioCodec(enum AVCodecID, AVCodecParameters *, AVRational);

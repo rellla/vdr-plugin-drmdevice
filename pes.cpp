@@ -901,6 +901,20 @@ void cTsVideoCheck::Reset(void)
 }
 
 /**
+ * Reset the counters of the lost, damaged and scrambled packets
+ *
+ * Reset() keeps them, so they count since the start of VDR.
+ */
+void cTsVideoCheck::ResetCounters(void)
+{
+	m_lostPackets = 0;
+	m_errorPackets = 0;
+	m_scrambledPackets = 0;
+	m_lostPacketsBeforeStart = 0;
+	m_errorPacketsBeforeStart = 0;
+}
+
+/**
  * Check, if the continuity counter of a TS packet with payload shows lost packets
  *
  * @param data      TS packet

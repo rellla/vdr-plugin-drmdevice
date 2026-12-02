@@ -96,6 +96,7 @@ void cDeviceSetupMenu::ShowSection(int section)
 
 	m_section = section;
 	Create(current);
+	SetHelp(section == SECTION_STATISTICS ? tr("Button$Reset") : nullptr);
 }
 
 /**
@@ -372,6 +373,12 @@ eOSState cDeviceSetupMenu::ProcessKey(eKeys key)
 
 	// let an edited item handle the key first (e.g. OK in a string item)
 	eOSState state = cOsdMenu::ProcessKey(key);
+
+	// the counters of the TS packets count since the start of VDR
+	if (state == osUnknown && key == kRed && m_section == SECTION_STATISTICS) {
+		m_pDevice->ResetTsVideoCheckCounters();
+		return osContinue;
+	}
 
 	if (state == osUnknown && key == kOk) {
 		if (m_section != SECTION_STATISTICS)	// nothing to store

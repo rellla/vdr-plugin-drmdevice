@@ -191,6 +191,9 @@ msgstr "Statistiken"
 msgid "Expert settings"
 msgstr "Experteneinstellung"
 
+msgid "Button$Reset"
+msgstr "Zurücksetzen"
+
 #, c-format
 msgid "OSD: Using %s rendering"
 msgstr "OSD: Benutze %s rendering"
