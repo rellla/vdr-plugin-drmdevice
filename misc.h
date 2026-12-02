@@ -22,6 +22,11 @@ extern "C" {
 #include <libavutil/frame.h>
 }
 
+// the channel layout API (AVChannelLayout) is used everywhere
+#if LIBAVUTIL_VERSION_INT < AV_VERSION_INT(57,28,100)
+#error "FFmpeg 5.1 or newer is needed"
+#endif
+
 #include <vdr/osd.h>
 #include <vdr/remux.h>
 
