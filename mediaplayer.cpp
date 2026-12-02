@@ -429,7 +429,8 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 	: cPlayer(pmAudioVideo),
 	  cThread("drmdev player"),
 	  m_pDevice(device),
-	  m_fromStart(fromStart)
+	  m_fromStart(fromStart),
+	  m_resumeFile(ResumeFile())
 {
 	m_pSource = (char *) malloc(1 + strlen(url));
 	strcpy(m_pSource, url);
@@ -1021,7 +1022,7 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 
 	// resume the replay of local files (like cDvbPlayer)
 	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/';
-	cMediaResume resume(ResumeFile());
+	cMediaResume resume(m_resumeFile);
 
 	if (canResume && !m_fromStart) {
 		int64_t positionMs = resume.Get(url);
