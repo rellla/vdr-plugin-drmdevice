@@ -14,44 +14,47 @@ Features
 - Hardware accelerated video deinterlacing (depending on hardware and FFmpeg support)
 - Software fallback for decoding and deinterlacing
 - Optional GPU accelerated OSD composing (OpenGL/ES)
-- Audio decoding with alsa (PCM)
-- Audio passthrough support (AC3, E-AC3, DTS, TrueHD, DTS-HD), optionally
+- Audio decoding with FFmpeg and output with ALSA (PCM)
+- Audio passthrough support (AC-3, E-AC-3, DTS, TrueHD, DTS-HD), optionally
   with the formats reported by the HDMI sink
 - AC-3 encoding of multichannel audio for receivers, which only decode AC-3
   (optional)
+- Audio processing options (dialogue boost, equalizer, normalization, compression, downmix)
+- Adjustable replay speed
 - UHD support
 - HDR display support
 - Auto-switch display mode to video source (optional)
 - Zoom levels to crop black bars of the broadcast
 - Picture-in-picture support (depending on hardware)
-- Integrated media player with audio track selection and text subtitles
+- Integrated mediaplayer with playlists
 - Grabbing support - video, osd and pip - mpeg2, h264, hevc (8/10bit)
 - Detach/Attach support (release display, audio and GPU resources, but keep VDR running)
 - Support for the zapcache plugin (channel switch with the buffered packets of pre-tuned channels)
-- Ambient image service for the ambient lighting of vdr-plugin-hyperion
+- Services for other plugins (image for ambient lighting, replay speed)
 - Output for the dvd plugin (incl. LPCM audio)
 - Test picture (geometry, colours, levels and resolution of the display)
+- Statistics overlay
 - Many adjustable (expert) settings via setup menu
 
 
 Supported Hardware
 ------------------
 In general, any device that provides a DRM/KMS output and is supported by FFmpeg should work.
-This is true for most of the devices, that are supported by LibreELEC.
+This is true for most of the devices, which LibreELEC supports.
 
-Current development happens on a **Raspberry PI 4** and a **Radxa Rock 4B Plus (RK3399)**.
+Current development happens on a **Raspberry Pi 4** and a **Radxa Rock 4B Plus (RK3399)**.
 
-|                   | 576i MPEG2 | 720p H.264 | 1080i H.264 | 1080p HEVC |
-| ----------------- | ---------- | ---------- | ----------- | ---------- |
-| Allwinner         | Not tested | Not tested | Not tested  | Not tested |
-| Amlogic           | ✅         | ✅         | ✅          | ✅         |
-| Raspberry Pi 2    | ❌         | SW         | SW          | SW         |
-| Raspberry Pi 3    | Not tested | Not tested | Not tested  | Not tested |
-| Raspberry Pi 4    | SW         | ✅         | ✅          | ✅         |
-| Raspberry Pi 5    | SW         | SW         | SW          | ✅         |
-| Rockchip RK3399   | ✅         | ✅         | ✅          | ✅         |
-| Rockchip RK3399T  | ✅         | ✅         | ✅          | ✅         |
-| Rockchip RK3568B2 | ✅         | ✅         | ✅          | ✅         |
+|                     | 576i MPEG2 | 720p H.264 | 1080i H.264 | 1080p HEVC |
+| ------------------- | ---------- | ---------- | ----------- | ---------- |
+| Allwinner           | Not tested | Not tested | Not tested  | Not tested |
+| Amlogic (Odroid N2) | ✅         | ✅         | ✅          | ✅         |
+| Raspberry Pi 2      | ❌         | SW         | SW          | SW         |
+| Raspberry Pi 3      | Not tested | Not tested | Not tested  | Not tested |
+| Raspberry Pi 4      | SW         | ✅         | ✅          | ✅         |
+| Raspberry Pi 5      | SW         | SW         | SW          | ✅         |
+| Rockchip RK3399     | ✅         | ✅         | ✅          | ✅         |
+| Rockchip RK3399T    | ✅         | ✅         | ✅          | ✅         |
+| Rockchip RK3568B2   | ✅         | ✅         | ✅          | ✅         |
 
 ✅= Hardware decoding  
 SW = Device does not support hardware decoding. Software decoding is used.  
@@ -60,7 +63,9 @@ SW = Device does not support hardware decoding. Software decoding is used.
 
 Why do we need another output device version?
 ---------------------------------------------
-This is a continuation of [softhddevice-drm-gles](https://github.com/rellla/vdr-plugin-softhddevice-drm-gles.git). In October 2026 softhddevice-drm-gles was simply renamed to drmdevice and got major renaming in file and class names without any functional changes.
+This is a continuation of [softhddevice-drm-gles](https://github.com/rellla/vdr-plugin-softhddevice-drm-gles.git).
+In October 2026 softhddevice-drm-gles was renamed to drmdevice, its files and classes were
+renamed, too, without any functional changes.
 The original softhddevice-drm-gles was basically a fork of https://github.com/zillevdr/vdr-plugin-softhddevice-drm.git but has received major rewrites over the time.
 
 The target of this version are embedded devices, see supported hardware.
@@ -72,13 +77,13 @@ This code does not work with vendor provided software or even closed source bina
 www.LibreELEC.tv is a good source to look for what is possible with mainlined media related software.
 In the LibreELEC project you can find at least patches for all the software, even if some piece of code
 isn't able to be mainlined or simply not already there. Because LibreELEC is a distribution to run
-kodi on, you'll find everything you need.
+Kodi on, you'll find everything you need.
 
 
 How does it internally work?
 ----------------------------
 - FFmpeg for video decoding and deinterlacing
-- Alsa for audio output
+- ALSA for audio output
 - Kernel mode setting with DRM (zero-copy)
 - OSD rendering with OpenGL/ES
 
@@ -91,7 +96,7 @@ The OSD is either composed with OpenGL/ES or with CPU (see below).
 Both, video and OSD are rendered directly on separate drm planes with kms.
 When the video is hardware decoded, we don't need much CPU, because everything is done
 with a zero-copy approach. That's the same for OpenGL/ES OSD.
-Audio output is handled by Alsa.
+Audio decoding is done with FFmpeg, too, the audio output is handled by ALSA.
 
 See the [developer page](DEVELOPER/README.md) for helpful descriptions, graphs and diagrams
 of VDR and drmdevice internals to see how things work together.
@@ -126,7 +131,7 @@ Requirements
 	Have a look at https://github.com/LibreELEC/LibreELEC.tv/tree/master/packages/linux
 	and choose the linux source and patches which matches your platform.
 	Some of the needed patches have not yet been upstreamed, so you probably need to build the kernel on your own.
-	LibreELEC supports Rockchip, Allwinner, Raspberry PI and Amlogic.
+	LibreELEC supports Rockchip, Allwinner, Raspberry Pi and Amlogic.
 	Have a look at https://github.com/LibreELEC/LibreELEC.tv/tree/master/projects to find platform
 	specific patches.
 
@@ -155,7 +160,7 @@ directory of the VDR source with its vdr.pc):
 	make
 	make install
 
-The build needs the development files of alsa, libavcodec, libavfilter, libavformat,
+The build needs the development files of alsa-lib, libavcodec, libavfilter, libavformat,
 libavutil, libswresample, libswscale and libdrm (found with pkg-config). The OpenGL/ES OSD additionally
 needs gles2, egl, gbm, freetype2 and glm. It is built automatically, if gles2, egl and gbm
 are found, "GLES=0 make" builds without it (see OpenGL/ES).
@@ -192,12 +197,12 @@ Setup: Environment Variables
 Environment values have a higher priority than command line arguments.
 
 	ALSA_DEVICE=default
-		alsa PCM device name (without it and without -a, the plugin
+		ALSA PCM device name (without it and without -a, the plugin
 		searches for a device, the hdmi: devices first)
 	ALSA_MIXER=default
-		alsa control device name
+		ALSA control device name
 	ALSA_MIXER_CHANNEL=PCM
-		alsa control channel name
+		ALSA control channel name
 
 
 Setup: /etc/vdr/setup.conf
@@ -219,10 +224,11 @@ The values are grouped like the sections of the setup menu.
 		normal during trick speed and in the last 10 seconds of a replay, so the
 		replay of a running recording doesn't stall at the live picture.
 		The tempo can be changed with SVDRP SPED or with the key macros
-		"@drmdevice Yellow 2" (+5%) and "@drmdevice Yellow 3" (-5%). This isn't
-		stored, the setup value is the default at startup. A running replay of
-		a recording starts again at the current position (like a short jump),
-		so the new tempo applies at once.
+		"@drmdevice Yellow 2" (+5%) and "@drmdevice Yellow 3" (-5%) on the
+		keys User0 - User9 (see Keymacros). This isn't stored, the setup value
+		is the default at startup. A running replay of a recording starts
+		again at the current position (like a short jump), so the new tempo
+		applies at once.
 
 ### Video
 
@@ -233,16 +239,19 @@ The values are grouped like the sections of the setup menu.
 		    doesn't report, is output as SDR
 
 	drmdevice.VideoDisplayMode = 0
-		0  = use the display mode, which was either set by command line or autodetected at plugin start
+		0  = use the display mode, which was either set by command line or
+		     autodetected at plugin start
 		1  = display mode follows video resolution (width, height, refresh rate)
-		     If the output device offers a display mode, that *exactly* matches the video mode
-		     in terms of width - height - refresh rate, choose that one.
-		     An interlaced stream is deinterlaced, e.g. a 1920x1080i stream with 25 frames
-		     per second chooses 1920x1080@50.
+		     If the output device offers a display mode, that *exactly* matches
+		     the video mode in terms of width - height - refresh rate, choose
+		     that one. An interlaced stream is deinterlaced, e.g. a 1920x1080i
+		     stream with 25 frames per second chooses 1920x1080@50.
 		     Caveat: A 576i video stream will always be mapped to default mode.
-		2  = display mode follows video resolution respecting interlaced modes (width, height, refresh rate, interlaced flag)
-		     Same as above, but now the display also chooses an interlaced mode for interlaced input (except for 576i) if available,
-		     e.g. a 1920x1080i stream with 25 frames per second chooses 1920x1080i@25
+		2  = display mode follows video resolution respecting interlaced modes
+		     (width, height, refresh rate, interlaced flag)
+		     Same as above, but now the display also chooses an interlaced mode
+		     for interlaced input (except for 576i) if available, e.g. a
+		     1920x1080i stream with 25 frames per second chooses 1920x1080i@25
 		     (interlaced modes halve the refresh rate in the description).
 		The setup menu also offers the modes of the display for a manual selection,
 		which isn't stored.
@@ -263,10 +272,9 @@ The values are grouped like the sections of the setup menu.
 		letterboxed in 4:3 (+33.3%, e.g. old recordings).
 		The active zoom level is reset with every channel switch and replay
 		start and isn't stored. Select it in the plugin menu ("Next zoom
-		level" or a level of "Select zoom level"), with the key macros, with
-		SVDRP ZOOM or with the Blue key during a replay of the mediaplayer.
-		During a replay, VDR only handles the key macros of the keys
-		User0 - User9.
+		level" or a level of "Select zoom level"), with the key macros (see
+		Keymacros), with SVDRP ZOOM or with the Blue key during a replay of
+		the mediaplayer.
 
 	drmdevice.VideoChannelSwitchMode = 0
 		0 = fast channel switch is disabled
@@ -274,9 +282,9 @@ The values are grouped like the sections of the setup menu.
 		2 = enable fast channel switch: video is presented immediately as a still-picture and audio starts as soon as possible
 		The zapcache plugin (vdr-plugin-zapcache) tunes the neighbour channels
 		ahead and buffers them, a channel switch to them starts with the buffered
-		packets since an I-frame (drmdevice uses its service interface). In mode 2
-		the video of such a switch starts with the heard audio, the frames before
-		are skipped (a switch without the buffer doesn't skip frames).
+		packets since an I-frame (see Services). In mode 2 the video of such a
+		switch starts with the heard audio, the frames before are skipped (a
+		switch without the buffer doesn't skip frames).
 
 ### Audio
 
@@ -290,12 +298,12 @@ The values are grouped like the sections of the setup menu.
 		passthrough).
 
 	drmdevice.AudioPassthrough = 0
-		0 = none, 4 = AC-3, 8 = EAC-3, 16 = DTS, 32 = TrueHD, 64 = DTS-HD,
+		0 = none, 4 = AC-3, 8 = E-AC-3, 16 = DTS, 32 = TrueHD, 64 = DTS-HD,
 		128 = automatic
 
-		For AC-3/EAC-3/DTS/TrueHD/DTS-HD the passthrough device is used and the
+		For AC-3/E-AC-3/DTS/TrueHD/DTS-HD the passthrough device is used and the
 		audio stream is passed undecoded to the output device.
-		Add the values above: e.g. 12 = AC-3 + EAC-3
+		Add the values above: e.g. 12 = AC-3 + E-AC-3
 		negating the value disables passthrough but remembers the setting
 		automatic (128, "Passthrough: automatic" in the setup menu): the codecs
 		are taken from the ELD of the HDMI sink (TV or AV receiver), which
@@ -369,7 +377,8 @@ The values are grouped like the sections of the setup menu.
 		1 = Equalizer enabled
 
 	drmdevice.AudioEqBand[01b..18b] = 0
-		-15 to 1 = equalizer band gain (see Setup menu)
+		-15 - 1 = gain of the band (see Setup menu): 0 = unchanged, every step
+		below lowers it by 5% (-15 = 25%), 1 = 150%
 
 ### Picture-in-picture
 
@@ -473,6 +482,7 @@ The values are grouped like the sections of the setup menu.
 		(the memory is only used, when images are cached)
 
 	drmdevice.ShowChannelSwitchDurationMessage = 0
+		0 = off
 		1 = the skin shows an info message of the channel switch duration
 
 
@@ -480,12 +490,13 @@ SVDRP Commands
 --------------
 
 	PLAY Url    Play the media from the given url.
-		Tested extension: *.mp3, *.mp4, *.m3u, *.m3u8
-
 		Url can be a
-			- local file: /path_to_file/media_file.mp4
-			- playlist: playlist_name.m3u
-			- link: http://www.media-server/path_to_file/media_file.mp4
+			- local file with its full path: /path_to_file/media_file.mp4
+			- playlist with its full path: /path_to_playlist/playlist_name.m3u
+			  (the playlists of the plugin menu are in the plugin's config directory)
+			- link: http://www.media-server/path_to_file/media_file.mp4 (also an
+			  HLS stream)
+		Every format, which FFmpeg plays, can be played (see Mediaplayer).
 
 	DETA         Detach the plugin.
 		An "ATTA" is needed in order to exit a detached state and to continue playback.
@@ -545,15 +556,20 @@ Keymacros
 ---------
 
 The functions are called with key macros in VDR's keymacros.conf: "@drmdevice" opens the
-plugin, followed by a color key and a number key. E.g. to put the pip and the detach/attach
-on the User keys:
+plugin, followed by a color key and a number key. E.g. to put the pip, the detach/attach and
+the replay speed on the User keys:
 
 	User1   @drmdevice Blue 1
 	User2   @drmdevice Red 1
 	User3   @drmdevice Red 2
+	User4   @drmdevice Yellow 2
+	User5   @drmdevice Yellow 3
 
+During a replay (a recording or the mediaplayer), VDR only handles the key macros of the
+keys User0 - User9. So put the functions, which are used during a replay (e.g. the replay
+speed or the zoom), on these keys.
 
-Currently supported:  
+Currently supported:
 
 	@drmdevice Blue 1      Toggle pip
 	@drmdevice Blue 2      Pip channel +
@@ -597,14 +613,14 @@ LibreELEC is a good source to find out the current status of what is already ups
 Have a look at https://github.com/LibreELEC/LibreELEC.tv/tree/master/packages/multimedia/ffmpeg
 and choose the FFmpeg source and patches which match your platform.
 Most of them have not yet been upstreamed, so you probably need to build FFmpeg on your own.
-LibreELEC supports Rockchip, Allwinner, Raspberry PI and Amlogic.
+LibreELEC supports Rockchip, Allwinner, Raspberry Pi and Amlogic.
 Have a look at https://github.com/LibreELEC/LibreELEC.tv/tree/master/projects to find platform
 specific patches.
 
 The following instructions may help you to setup FFmpeg (may be outdated):
 
 - Raspberry Pi
-	- [rpi-ffmpeg](https://github.com/jc-kynesim/rpi-ffmpeg) is the very recent version for RPI4/RPI5 (For Raspberry Pi LibreELEC normally patches the upstream FFmpeg version to get the version from jc-kynesim)
+	- [rpi-ffmpeg](https://github.com/jc-kynesim/rpi-ffmpeg) is the very recent version for Raspberry Pi 4/5 (For Raspberry Pi LibreELEC normally patches the upstream FFmpeg version to get the version from jc-kynesim)
 	- check out a recent branch (note: the master branch is not the one you want to have)
 	- most likely this branch has everything you need and you don't need any further patches (in doubt, check [how it is handled in LibreELEC](https://github.com/LibreELEC/LibreELEC.tv/tree/master/packages/multimedia/ffmpeg))
 	- build FFmpeg as usual with the "configure - make - make install" logic
@@ -645,8 +661,8 @@ Picture-in-Picture (PiP)
 The plugin supports the picture-in-picture feature. This allows you to move your current
 stream into a small overlay window and continue watching TV as usual. You can change channels
 on the main and in the pip window. It's also possible to swap both windows. Audio is only
-available in the main stream. The pip window is opened with the current channel (or the channel given to SVDRP PION) and does
-not remember the last pip channel.
+available in the main stream. The pip window is opened with the current channel (or the
+channel given to SVDRP PION) and does not remember the last pip channel.
 You can define your individual pip window size and position and an alternative window. It's possible
 to swap between the two positions.
 PiP can be controlled via SVDRP, menu or via remote control keys, which are defined as hotkeys in
@@ -679,28 +695,39 @@ Players of other plugins, which use the external play mode of VDR (e.g. vdr-plug
 detach and attach the plugin automatically.
 
 
-Replay speed service
---------------------
-The VDR service "ReplaySpeed-v1.0" returns the tempo, which the replay currently has
-(see drmdevice.ReplaySpeed), in % into an int. It is 100 with the live picture, during trick
-speed and in the last 10 seconds of a replay. Only the primary device answers. E.g. a skin
-shows the real remaining time:
+Services
+--------
+VDR plugins can work together with services. A service is a function with a name (e.g.
+"AmbientImage-v1.0"), which a plugin offers. Another plugin calls it by this name with
+cPluginManager::CallFirstService() and exchanges a data structure, which both plugins
+know from a common header file. The version in the name changes with an incompatible
+change of the data. If no loaded plugin offers the service, the call just fails, so the
+plugins don't depend on each other: they work alone, too, only without the common
+function. There is nothing to configure, a service is used, as soon as both plugins are
+loaded.
 
-	int speed = 100;
-	if (!cPluginManager::CallFirstService("ReplaySpeed-v1.0", &speed) || speed <= 0)
-		speed = 100;
-	int remainingSeconds = (total - current) / fps * 100 / speed;
+drmdevice offers these services to other plugins:
 
-services/replayspeed_service.h is under the MIT license, so other output plugins can provide
-the same service.
+| Service                    | Used by                      | Function                                 |
+| -------------------------- | ---------------------------- | ---------------------------------------- |
+| AmbientImage-v1.0          | vdr-plugin-hyperion          | a small RGB image of the displayed video |
+| ReplaySpeed-v1.0           | e.g. a skin (remaining time) | the tempo of the replay                  |
 
+drmdevice uses this service of another plugin:
 
-Ambient image service
----------------------
+| Service                    | Offered by                   | Function                                 |
+| -------------------------- | ---------------------------- | ---------------------------------------- |
+| ZapCache-v1.0              | vdr-plugin-zapcache          | channel switch with the buffered packets |
+
+The header files of the services are in the folder services/, they are under the MIT
+license, so other plugins can use them, too.
+
+### Ambient image (AmbientImage-v1.0)
+
 drmdevice provides a small RGB image of the displayed video for the ambient lighting of
-vdr-plugin-hyperion with the VDR service "AmbientImage-v1.0", see services/ambientimage_service.h.
-ambientimage_service.h is under the MIT license, so other output plugins can provide the same
-service.
+[vdr-plugin-hyperion](https://github.com/rellla/vdr-plugin-hyperion), see
+services/ambientimage_service.h. Other output plugins can provide the same service, so
+hyperion doesn't depend on drmdevice.
 
 - The consumer calls the service in its own thread. The call waits for the next frame and reads
   the image from it in the calling thread, the display thread only hands over a snapshot of the
@@ -714,6 +741,36 @@ service.
 - Only the video is read (no OSD). A scaled video or a video with a different aspect ratio is
   placed into the image as it is shown on the screen, the rest is black.
 - The result has flags for a displayed video, a paused playback and a detached device.
+
+### Replay speed (ReplaySpeed-v1.0)
+
+The service returns the tempo, which the replay currently has (see drmdevice.ReplaySpeed),
+in % into an int, see services/replayspeed_service.h. It is 100 with the live picture,
+during trick speed and in the last 10 seconds of a replay. Only the output plugin of the
+primary device answers, so other output plugins can provide the same service. E.g. a skin
+shows the real remaining time:
+
+	int speed = 100;
+	if (!cPluginManager::CallFirstService("ReplaySpeed-v1.0", &speed) || speed <= 0)
+		speed = 100;
+	int remainingSeconds = (total - current) / fps * 100 / speed;
+
+### Zap cache (ZapCache-v1.0)
+
+The zapcache plugin (vdr-plugin-zapcache) tunes the neighbour channels ahead and buffers
+them with free devices. drmdevice gets its interface at the start (see
+services/zapcache_service.h), the log shows "using the zapcache plugin". Then:
+
+- a channel switch to a buffered channel starts with the buffered packets since an I-frame,
+  so the picture is there at once (see drmdevice.VideoChannelSwitchMode and Fast channel
+  switch modes)
+- drmdevice reports the first picture, the start of the playback and the dropped and
+  repeated frames after a channel switch for the statistics of the zapcache plugin
+- drmdevice tells the zapcache plugin, when it can't use the buffer (while it is detached
+  or shows a pip), so the zapcache plugin releases the devices meanwhile
+
+Without the zapcache plugin, the channel switch works as usual.
+
 
 Fast channel switch modes
 -------------------------
@@ -740,10 +797,10 @@ The buffering mechanism and A/V-Sync is documented in the [developer readme](DEV
 
 Mediaplayer
 -----------
-The plugin has an integrated mediaplayer reduced to the most important player functions.
-Playback can be started with svdrp or via the main menu. The mediaplayer functions come first
-in the main menu: "Files" shows the files of the video directory (see below), "Playlists"
-shows the playlists to play or to edit them.
+The plugin has an integrated mediaplayer for audio and video files, pictures, playlists
+and VDR's recordings. Playback can be started with SVDRP PLAY or via the plugin menu. The
+mediaplayer functions come first in the plugin menu: "Files" shows the files of the video
+directory (see below), "Playlists" shows the playlists to play, to edit or to delete them.
 
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
@@ -756,13 +813,12 @@ A picture is shown until the replay is stopped or the next file of the playlist 
 selected (Next key). A large picture is reduced to 3840x2160.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
-are ignored, relative paths are relative to the folder of the playlist. A HLS stream (a m3u8
-url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead. FFmpeg
-only loads the segments of the played audio and video variants. A HLS stream with a duration
-can be positioned, a live stream can't.
+are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an
+m3u8 url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead.
+FFmpeg only loads the segments of the played audio and video variants. An HLS stream with a
+duration can be positioned, a live stream can't.
 
-The Back key of the file menu shows the parent folder, in the video directory it returns to
-the main menu like the Back key of the playlist menu. The file menu has these keys:
+The file menu has these keys:
 
 	Ok/Play:       Play the file (continue at the stored position) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
@@ -771,6 +827,13 @@ the main menu like the Back key of the playlist menu. The file menu has these ke
 	Yellow:        Delete the file or folder
 	Blue:          Info: size, date, duration, streams, the position, where the replay
 	               continues, and the info of a recording
+	Back:          Show the parent folder, in the video directory the plugin menu
+
+Yellow deletes the file or the folder with all its files under the cursor after a
+confirmation. Only files in VDR's video directory can be deleted. A symbolic link is
+deleted itself (not its target), and the files of a mounted file system in the folder are
+kept. A recording, which VDR records or replays at the moment, isn't deleted (also not as
+part of a folder). The deletion of a large folder may take some time.
 
 A folder adds its media files and the media files of its sub folders to a playlist (a
 recording only with its first part, which plays the following parts, and without the
@@ -784,12 +847,7 @@ The playlist menu has these keys:
 	               from the entry, Yellow: remove the entry, Blue: info of the entry)
 	Yellow:        Delete the playlist
 	Blue:          Info of the playlist
-
-The Yellow key of the file menu deletes the file or the folder with all its files under the cursor after a
-confirmation. Only files in VDR's video directory can be deleted. A symbolic
-link is deleted itself (not its target), and the files of a mounted file system in the folder
-are kept. A recording, which VDR records or replays at the moment, isn't deleted (also not
-as part of a folder). The deletion of a large folder may take some time.
+	Back:          Show the plugin menu
 
 The replay works like the replay of a VDR recording, the keys and the replay display
 behave like in VDR. The settings "Multi speed mode", "Show replay mode", "Show remaining time",
