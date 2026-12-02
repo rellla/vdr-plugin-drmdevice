@@ -803,7 +803,7 @@ are used. In replay mode, you can control playback with the following keys:
 	Yellow:        Skip forward (skip distance, the repeat distance if held)
 	Stop:          Stop replay and end player
 	Blue:          Next zoom level (see drmdevice.ZoomLevel1-5)
-	Back:          Stop replay and open the file menu
+	Back:          Stop replay and open the file or playlist menu
 	Prev/Next:     Previous/ next file in playlist
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
