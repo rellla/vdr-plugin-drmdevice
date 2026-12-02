@@ -76,7 +76,8 @@ static bool IsFollowingRecordingPart(const std::string &path)
 /**
  * Collect the media files of a folder and its sub folders
  *
- * The sub folders come first, the files are sorted by their names.
+ * The sub folders come first, the files are sorted by their names. Pictures
+ * aren't collected, e.g. the cover of an album would stop the replay.
  *
  * @param folder   the folder
  * @param files    gets the media files (full paths)
@@ -98,7 +99,8 @@ static void CollectMediaFiles(const std::string &folder, std::vector<std::string
 		if (entries[i]->d_name[0] != '.' && stat(path.c_str(), &sb) == 0) {
 			if (S_ISDIR(sb.st_mode))
 				CollectMediaFiles(path, files);
-			else if (S_ISREG(sb.st_mode) && IsMediaFile(entries[i]->d_name) && !IsFollowingRecordingPart(path))
+			else if (S_ISREG(sb.st_mode) && IsMediaFile(entries[i]->d_name) && !IsPictureFile(entries[i]->d_name) &&
+			         !IsFollowingRecordingPart(path))
 				mediaFiles.push_back(path);
 		}
 		free(entries[i]);

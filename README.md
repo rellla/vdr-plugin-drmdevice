@@ -747,10 +747,13 @@ shows the playlists to play or to edit them.
 
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
-mka, mp2, mp3, oga, ogg, opus, wav, wma), playlists (m3u, m3u8) and the parts of VDR's
-recordings (001.vdr of the old PES recordings, 00001.ts of the TS recordings). A part of a
-recording is played with the following parts, so the whole rest of the recording can be
-played and positioned.
+mka, mp2, mp3, oga, ogg, opus, wav, wma), pictures (bmp, gif, jpeg, jpg, png, tif, tiff,
+webp), playlists (m3u, m3u8) and the parts of VDR's recordings (001.vdr of the old PES
+recordings, 00001.ts of the TS recordings). A part of a recording is played with the
+following parts, so the whole rest of the recording can be played and positioned.
+
+A picture is shown until the replay is stopped or the next file of the playlist is
+selected (Next key). A large picture is reduced to 3840x2160.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. A HLS stream (a m3u8
@@ -770,7 +773,8 @@ the main menu like the Back key of the playlist menu. The file menu has these ke
 	               continues, and the info of a recording
 
 A folder adds its media files and the media files of its sub folders to a playlist (a
-recording only with its first part, which plays the following parts). The playlists are
+recording only with its first part, which plays the following parts, and without the
+pictures, e.g. the cover of an album). The playlists are
 stored in the plugin's config directory.
 
 The playlist menu has these keys:
