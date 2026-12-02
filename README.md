@@ -114,7 +114,7 @@ Requirements
 	Video Disk Recorder - turns a pc into a powerful set top box
 	for DVB (http://www.tvdr.de/).
 
-- FFmpeg
+- FFmpeg (version >= 5.1)
 
 	Depending on upstreaming efforts a patched FFmpeg version may be needed to take advantage of
 	hardware accelerated decoding and deinterlacing (see below).
@@ -589,7 +589,7 @@ In this case, VDR is using CPU based OSD rendering.
 
 FFmpeg
 ------
-The plugin should work with any recent upstream FFmpeg version but may lack
+The plugin should work with any upstream FFmpeg version since 5.1 but may lack
 hardware decoder acceleration. If you want to drive the plugin with a hardware
 accelerated decoder, you may need to build FFmpeg on your own.
 

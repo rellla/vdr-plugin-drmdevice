@@ -227,10 +227,6 @@ int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 		return err;
 	}
 
-#if LIBAVFILTER_VERSION_INT < AV_VERSION_INT(7,16,100)
-	avfilter_register_all();
-#endif
-
 	if (!(m_pFilterGraph = avfilter_graph_alloc())) {
 		LOGERROR("audio: %s: Unable to create filter graph.", __FUNCTION__);
 		return -1;

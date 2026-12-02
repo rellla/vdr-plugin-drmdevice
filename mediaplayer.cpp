@@ -643,11 +643,7 @@ int cDrmDevicePlayer::GetFile(std::string &title, std::string &path)
  */
 bool cDrmDevicePlayer::OpenFile(const char *url)
 {
-#if LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(59,0,100)
-	AVCodec *videoCodec;
-#else
 	const AVCodec *videoCodec;
-#endif
 	AVFormatContext *format = avformat_alloc_context();
 	AVDictionary *options = nullptr;
 
