@@ -947,8 +947,9 @@ The setup menu of the plugin helps with problems:
 
 - "Statistics" shows the current state: the video and audio stream, the video decoder
   (hardware or software), the deinterlacer, the display mode, the audio output, the
-  repeated and dropped frames and the offset of the video to the audio (0: as configured
-  with drmdevice.AudioDelay). The plugin menu ("Statistics") and the key macro
+  repeated and dropped frames, the lost and damaged video TS packets and the offset of the
+  video to the audio (0: as configured with drmdevice.AudioDelay). The counters of the TS
+  packets count since the start of VDR, the Red key resets them. The plugin menu ("Statistics") and the key macro
   "@drmdevice Red 3" show them over the picture, until they are switched off again.
 - "Expert settings" contains settings, which may help with problems of the decoder or the
   buffering.

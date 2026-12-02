@@ -266,6 +266,7 @@ private:
 class cTsVideoCheck {
 public:
 	void Reset(void);
+	void ResetCounters(void);
 	void Check(const uint8_t *, int, bool);
 	bool IsDamaged(const uint8_t *) const;
 	int GetLostPackets(void) const { return m_lostPackets; }                         ///< number of lost packets after the stream start

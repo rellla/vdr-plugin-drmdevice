@@ -2050,6 +2050,30 @@ TEST_CASE("cTsVideoCheck - continuity", "[pes][ts]") {
         check.Check(createTsPacket(100, 7, false).data(), 188, true);
         REQUIRE(check.GetLostPackets() == 1);
     }
+
+    SECTION("reset the counters") {
+        check.Check(createTsPacket(100, 3, true).data(), 188, false);
+        check.Check(createTsPacket(100, 6, false).data(), 188, false);
+        check.Check(createTsPacket(100, 7, false, 0xE0, true).data(), 188, false);
+        check.Check(createTsPacket(100, 8, false).data(), 188, true);
+        check.Check(createTsPacket(100, 11, false).data(), 188, true);
+        check.Check(createTsPacket(100, 12, false, 0xE0, true).data(), 188, true);
+        check.Check(createTsPacket(100, 13, false).data(), 188, true);
+        REQUIRE(check.GetLostPackets() == 2);
+        REQUIRE(check.GetErrorPackets() == 1);
+        REQUIRE(check.GetLostPacketsBeforeStart() == 2);
+        REQUIRE(check.GetErrorPacketsBeforeStart() == 1);
+
+        check.ResetCounters();
+        REQUIRE(check.GetLostPackets() == 0);
+        REQUIRE(check.GetErrorPackets() == 0);
+        REQUIRE(check.GetLostPacketsBeforeStart() == 0);
+        REQUIRE(check.GetErrorPacketsBeforeStart() == 0);
+
+        // the PID and its last counter are kept
+        check.Check(createTsPacket(100, 15, false).data(), 188, true);
+        REQUIRE(check.GetLostPackets() == 1);
+    }
 }
 
 TEST_CASE("cPesVideo - start of a video PES packet", "[pes]") {
