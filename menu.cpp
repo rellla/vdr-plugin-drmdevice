@@ -16,6 +16,7 @@
 #include <ftw.h>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 #include <vdr/interface.h>
 #include <vdr/menu.h>
@@ -89,7 +90,7 @@ static inline cOsdItem *SeparatorSpace(void)
  * Open the plugin menu with the file of the stopped mediaplayer
  *
  * Used by the mediaplayer's Back key, which stops the replay and returns
- * to the mediaplayer's file menu (like VDR's replay returns to the
+ * to the mediaplayer's file or playlist menu (like VDR's replay returns to the
  * recordings menu).
  *
  * @param source     played file or playlist
@@ -133,7 +134,9 @@ cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
 /**
  * Create the file menu with the given file selected
  *
- * Falls back to the main menu, if the file isn't a local file (e.g. an url).
+ * A playlist of the plugin's config directory selects it in the menu of the
+ * playlists. Falls back to the main menu, if the file isn't a local file
+ * (e.g. an url).
  *
  * @param source     file or playlist
  */
@@ -147,6 +150,16 @@ void cDeviceMenu::MediaMenu(const std::string &source)
 
 	m_lastItem = source.substr(slash + 1);
 	m_path = source.substr(0, slash);
+
+	if (m_path == cPlugin::ConfigDirectory(PLUGIN_NAME_I18N)) {
+		std::vector<std::string> playlists = cPlaylist::List(m_path);
+		auto it = std::find(playlists.begin(), playlists.end(), m_lastItem);
+		if (it != playlists.end()) {
+			SelectPlaylistMenu(it - playlists.begin());
+			return;
+		}
+	}
+
 	FindFileMenu(m_path);
 }
 
