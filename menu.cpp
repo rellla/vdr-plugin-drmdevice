@@ -159,25 +159,6 @@ void cDeviceMenu::MainMenu(void)
 	current = Current();               // get current menu item index
 	Clear();                           // clear the menu
 
-	// pip
-	if (m_pDevice->UsePip()) {
-		Add(SeparatorName("PIP"));
-		Add(new cOsdItem(hk(tr(" Toggle")), osUser1));
-		Add(new cOsdItem(hk(tr(" Channel +")), osUser2));
-		Add(new cOsdItem(hk(tr(" Channel -")), osUser3));
-		Add(new cOsdItem(hk(tr(" Swap channels")), osUser4));
-		Add(new cOsdItem(hk(tr(" Swap position")), osUser5));
-		Add(new cOsdItem(hk(tr(" Switch to pip channel")), osUser6));
-	}
-
-	Add(SeparatorSpace());
-
-	// detach
-	Add(SeparatorName("Detach"));
-	Add(new cOsdItem(hk(tr(" Detach device")), osUser7));
-
-	Add(SeparatorSpace());
-
 	// mediaplayer
 	Add(SeparatorName("Mediaplayer"));
 	Add(new cOsdItem(hk(tr(" play file / make play list")), osUser8));
@@ -200,6 +181,25 @@ void cDeviceMenu::MainMenu(void)
 	// statistics
 	Add(SeparatorName("Statistics"));
 	Add(m_pStatisticsItem = new cOsdItem(hk(m_pDevice->IsStatisticsShown() ? tr(" Hide the statistics") : tr(" Show the statistics over the picture"))));
+
+	Add(SeparatorSpace());
+
+	// detach
+	Add(SeparatorName("Detach"));
+	Add(new cOsdItem(hk(tr(" Detach device")), osUser7));
+
+	// pip
+	if (m_pDevice->UsePip()) {
+		Add(SeparatorSpace());
+
+		Add(SeparatorName("PIP"));
+		Add(new cOsdItem(hk(tr(" Toggle")), osUser1));
+		Add(new cOsdItem(hk(tr(" Channel +")), osUser2));
+		Add(new cOsdItem(hk(tr(" Channel -")), osUser3));
+		Add(new cOsdItem(hk(tr(" Swap channels")), osUser4));
+		Add(new cOsdItem(hk(tr(" Swap position")), osUser5));
+		Add(new cOsdItem(hk(tr(" Switch to pip channel")), osUser6));
+	}
 
 	SetCurrent(Get(current));          // restore selected menu entry
 	Display();

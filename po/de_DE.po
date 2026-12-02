@@ -36,27 +36,6 @@ msgstr "Passthrough: manuell"
 msgid "Jump: "
 msgstr "Springen: "
 
-msgid " Toggle"
-msgstr " Ein/Aus"
-
-msgid " Channel +"
-msgstr " Kanal +"
-
-msgid " Channel -"
-msgstr " Kanal -"
-
-msgid " Swap channels"
-msgstr " Tausche Kanäle"
-
-msgid " Swap position"
-msgstr " Tausche Position"
-
-msgid " Switch to pip channel"
-msgstr " Schalte auf PiP Kanal"
-
-msgid " Detach device"
-msgstr " Device trennen"
-
 msgid " play file / make play list"
 msgstr " Datei abspielen / Playliste erstellen"
 
@@ -77,6 +56,27 @@ msgstr " Statistiken ausblenden"
 
 msgid " Show the statistics over the picture"
 msgstr " Statistiken über dem Bild einblenden"
+
+msgid " Detach device"
+msgstr " Device trennen"
+
+msgid " Toggle"
+msgstr " Ein/Aus"
+
+msgid " Channel +"
+msgstr " Kanal +"
+
+msgid " Channel -"
+msgstr " Kanal -"
+
+msgid " Swap channels"
+msgstr " Tausche Kanäle"
+
+msgid " Swap position"
+msgstr " Tausche Position"
+
+msgid " Switch to pip channel"
+msgstr " Schalte auf PiP Kanal"
 
 #, c-format
 msgid "Replay speed: %d%%"
