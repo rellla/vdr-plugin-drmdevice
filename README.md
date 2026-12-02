@@ -262,9 +262,11 @@ The values are grouped like the sections of the setup menu.
 		(+34.4%) and a 2.00:1 (+12.5%) picture and with a 16:9 picture, which is
 		letterboxed in 4:3 (+33.3%, e.g. old recordings).
 		The active zoom level is reset with every channel switch and replay
-		start and isn't stored. Select it in the plugin menu, with the key
-		macros, with SVDRP ZOOM or with the Blue key in the mediaplayer
-		(the key macros don't work during a replay).
+		start and isn't stored. Select it in the plugin menu ("Next zoom
+		level" or a level of "Select zoom level"), with the key macros, with
+		SVDRP ZOOM or with the Blue key during a replay of the mediaplayer.
+		During a replay, VDR only handles the key macros of the keys
+		User0 - User9.
 
 	drmdevice.VideoChannelSwitchMode = 0
 		0 = fast channel switch is disabled

@@ -111,6 +111,51 @@ void cDeviceMenu::OpenMainMenu(void)
 	cRemote::CallPlugin(PLUGIN_NAME_I18N);
 }
 
+/*****************************************************************************
+ * cZoomMenu
+ ****************************************************************************/
+
+/**
+ * Create the selection of the zoom level with the active level selected
+ *
+ * @param device     the device
+ */
+cZoomMenu::cZoomMenu(cOutputDevice *device)
+	: cOsdMenu(tr("Zoom")),
+	  m_pDevice(device)
+{
+	for (int level = 0; level <= cDeviceConfig::ZOOM_LEVELS; level++) {
+		if (level == 0 || m_pDevice->Config()->ConfigZoomLevel[level - 1])
+			Add(new cOsdItem(m_pDevice->ZoomLevelString(level), osUnknown, true), level == m_pDevice->GetZoomLevel());
+	}
+}
+
+/**
+ * Handle a key: Ok selects the zoom level
+ *
+ * @param key        the key
+ *
+ * @return           the state of the menu (osEnd: the level was selected)
+ */
+eOSState cZoomMenu::ProcessKey(eKeys key)
+{
+	eOSState state = cOsdMenu::ProcessKey(key);
+
+	if (state == osUnknown && key == kOk) {
+		// the items are "Zoom off" and the enabled levels in their order
+		int index = Current();
+		for (int level = 0; level <= cDeviceConfig::ZOOM_LEVELS; level++) {
+			if ((level == 0 || m_pDevice->Config()->ConfigZoomLevel[level - 1]) && index-- == 0) {
+				m_pDevice->SetZoomLevel(level);
+				Skins.QueueMessage(mtInfo, m_pDevice->ZoomLevelString());
+				return osEnd;
+			}
+		}
+	}
+
+	return state;
+}
+
 /**
  * Get the object, which the plugin's main menu action opens
  *
@@ -186,6 +231,7 @@ void cDeviceMenu::MainMenu(int current)
 	// zoom
 	Add(SeparatorName("Zoom"));
 	Add(m_pZoomItem = new cOsdItem(hk(tr(" Next zoom level"))));
+	Add(m_pZoomMenuItem = new cOsdItem(hk(tr(" Select zoom level"))));
 
 	Add(SeparatorSpace());
 
@@ -468,6 +514,8 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 		HandleHotKey(ZOOMNEXT);
 		return osEnd;
 	}
+	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pZoomMenuItem)
+		return AddSubMenu(new cZoomMenu(m_pDevice));
 
 	// audio
 	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pPassthroughItem) {
