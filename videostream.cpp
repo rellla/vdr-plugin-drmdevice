@@ -773,10 +773,10 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 			LOGDEBUG("videostream: %s: %s: deinterlacer disabled by user configuration", m_identifier, __FUNCTION__);
 
 		// Use the filter thread if:
-		// - AV_PIX_FMT_YUV420P, interlaced -> software deinterlacer (bwdif filter)
-		// - AV_PIX_FMT_YUV420P, progressive -> scale filter to get NV12 frames
+		// - software decoded, interlaced -> software deinterlacer (bwdif filter)
+		// - software decoded, progressive -> scale filter to get NV12 frames
 		// - AV_PIX_FMT_DRM_PRIME, interlaced, hw deinterlacer available -> hw deinterlacer
-		if (frame->format == AV_PIX_FMT_YUV420P ||
+		if (frame->format != AV_PIX_FMT_DRM_PRIME ||
 		   (frame->format == AV_PIX_FMT_DRM_PRIME && m_useDeinterlacer))
 			m_videoFilter.InitAndStart(m_pDecoder->GetContext(), frame, m_useDeinterlacer);
 

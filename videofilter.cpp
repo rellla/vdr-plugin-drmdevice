@@ -92,22 +92,21 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 #endif
 
 	// interlaced and non-trickspeed AV_PIX_FMT_DRM_PRIME (hardware decoded) -> hardware deinterlacer
-	// interlaced and non-trickspeed AV_PIX_FMT_YUV420P (software decoded) -> software deinterlacer
-	// progressive and trickspeed AV_PIX_FMT_YUV420P (software decoded) -> scale filter (for NV12 output)
+	// interlaced and non-trickspeed software decoded formats -> software deinterlacer
+	// progressive and trickspeed software decoded formats -> scale filter (for NV12 output)
 	// progressive and trickspeed AV_PIX_FMT_DRM_PRIME (hardware decoded) doesn't get to the FilterHandlerThread
-	if (enableDeinterlacer) {
-		if (frame->format == AV_PIX_FMT_DRM_PRIME) {
-			filterDescr = "deinterlace_v4l2m2m";
-			m_pDrmBufferQueue->SetChunkSize(2); // reserve space for both fields in the render queue
-		} else if (frame->format == AV_PIX_FMT_YUV420P) {
-			filterDescr = "bwdif=1:-1:0";
-		}
-	} else if (frame->format == AV_PIX_FMT_YUV420P) {
+	// Software decoded formats other than AV_PIX_FMT_YUV420P (e.g. RGB of a png, 4:2:2 or
+	// 10 bit) are converted by the scale filter, which the filter graph inserts.
+	if (frame->format == AV_PIX_FMT_DRM_PRIME) {
+		if (!enableDeinterlacer)
+			LOGFATAL("video filter: %s: Unexpected pixel format: %d", __FUNCTION__, frame->format);
+		filterDescr = "deinterlace_v4l2m2m";
+		m_pDrmBufferQueue->SetChunkSize(2); // reserve space for both fields in the render queue
+	} else if (enableDeinterlacer) {
+		filterDescr = "bwdif=1:-1:0";
+	} else {
 		filterDescr = "scale";
 	}
-
-	if (!filterDescr)
-		LOGFATAL("video filter: %s: Unexpected pixel format: %d", __FUNCTION__, frame->format);
 
 	m_pBuffersinkCtx = avfilter_graph_alloc_filter(m_pFilterGraph, buffersink, "out");
 	if (!m_pBuffersinkCtx)
