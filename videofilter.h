@@ -36,7 +36,7 @@ class cDrmBuffer;
  * Video Filter
  *
  * Filter thread, which deinterlaces (software or hardware) or converts
- * (YUV420P to NV12) the decoded frames and outputs them to the renderer.
+ * (software decoded formats to NV12) the decoded frames and outputs them to the renderer.
  *
  * @ingroup filter
  */
