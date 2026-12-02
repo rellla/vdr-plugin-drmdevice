@@ -40,6 +40,7 @@ class cOutputDevice;
 
 bool IsRecordingPart(const char *);
 bool IsMediaFile(const char *);
+bool IsPictureFile(const char *);
 std::string RecordingUrl(const std::string &);
 
 /**
@@ -108,6 +109,7 @@ public:
 	void NextEntry(void);
 	void PrevEntry(void);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
+	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
 	void ToggleRandomPlay(void) { m_random = !m_random; }                     ///< toggle random play of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
@@ -199,6 +201,7 @@ private:
 
 	int64_t m_seekMs = -1;                              ///< position to read from next (-1, if the reading continues)
 	bool m_stillPending = false;                        ///< true, if a still picture shall be shown at m_seekMs
+	std::atomic<bool> m_picture = false;                ///< true, if the current file is a picture (shown as still picture)
 	int64_t m_trickMs = 0;                              ///< position of the last frame sent in trick mode
 	bool m_eof = false;                                 ///< true, if the end of the file was read
 	bool m_bof = false;                                 ///< true, if the begin of the file was reached in backward trick mode

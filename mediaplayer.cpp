@@ -303,6 +303,49 @@ bool IsRecordingPart(const char *name)
 }
 
 /**
+ * Test if a file name has one of the given extensions (case insensitive)
+ *
+ * @param name        file name
+ * @param extensions  extensions without the dot
+ * @return            true, if the extension of the name is in the list
+ *
+ * @ingroup mediaplayer
+ */
+template<size_t N>
+static bool HasExtension(const char *name, const char *const (&extensions)[N])
+{
+	const char *extension = strrchr(name, '.');
+	if (!extension)
+		return false;
+
+	for (const char *known : extensions) {
+		if (!strcasecmp(extension + 1, known))
+			return true;
+	}
+
+	return false;
+}
+
+/**
+ * Test if it's a picture - at least if it has the right file extension
+ *
+ * A picture is shown until the replay is stopped or the next file is selected.
+ *
+ * @param name        file name
+ * @return            true if it's a picture
+ *
+ * @ingroup mediaplayer
+ */
+bool IsPictureFile(const char *name)
+{
+	static const char *const extensions[] = {
+		"bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "webp",
+	};
+
+	return HasExtension(name, extensions);
+}
+
+/**
  * Test if it's a media file - at least if it has the right file extension...
  *
  * @param name        file name
@@ -321,19 +364,7 @@ bool IsMediaFile(const char *name)
 		"m3u", "m3u8",
 	};
 
-	if (IsRecordingPart(name))
-		return true;
-
-	const char *extension = strrchr(name, '.');
-	if (!extension)
-		return false;
-
-	for (const char *known : extensions) {
-		if (!strcasecmp(extension + 1, known))
-			return true;
-	}
-
-	return false;
+	return IsRecordingPart(name) || HasExtension(name, extensions) || IsPictureFile(name);
 }
 
 /**
@@ -1021,7 +1052,8 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 		return;
 
 	// resume the replay of local files (like cDvbPlayer)
-	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/';
+	bool picture = IsPictureFile(url);
+	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/' && !picture;
 	cMediaResume resume(m_resumeFile);
 
 	if (canResume && !m_fromStart) {
@@ -1034,6 +1066,17 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 	}
 
 	m_fromStart = false;    // only the first file
+
+	// A picture is shown as still picture (the playback would wait for more frames) and
+	// stays on the screen until the replay is stopped or the next file is selected.
+	m_picture = picture;
+	if (picture) {
+		LOCK_THREAD;
+		Empty();
+		m_seekMs = -1;
+		m_playMode = pmStill;
+		ShowStillPicture();
+	}
 
 	bool ended = false;
 	while (Running() && !m_stopFile) {
@@ -1063,6 +1106,7 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 	}
 
 	CloseFile();
+	m_picture = false;
 }
 
 /**
@@ -2037,6 +2081,18 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 	if (m_timeSearchActive && key != kNone) {
 		TimeSearchProcess(key);
 		return osContinue;
+	}
+
+	// a picture can't be played or positioned, the keys would clear it
+	if (m_pPlayer->IsPicture()) {
+		switch (int(RAWKEY(key))) {
+			case kPlay: case kPause: case kPlayPause: case kUp: case kDown:
+			case kFastRew: case kFastFwd: case kLeft: case kRight:
+			case kRed: case kGreen: case kYellow:
+				return osContinue;
+			default:
+				break;
+		}
 	}
 
 	if (key == kPlayPause) {
