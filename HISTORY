@@ -362,3 +362,16 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
   (codec_audio -> audiodecoder, codec_video -> videodecoder).
 - Added tests for the state machine, the HDR metadata, the dialogue boost, the
   zoom and the playlists. The CI builds on arm64, too.
+
+2026-12-03: Version 2.5.1
+
+- Keep the last picture at a channel switch (setup VideoKeepLastFrame, default
+  off): the picture of the live view stays on the screen, until the new
+  channel shows its first one. A radio channel, the end of a replay and a
+  detach show black.
+- Fixed the missing audio after a channel switch (for about 17s): a video only
+  playback was detected, if the audio arrived a little later than the video.
+  The audio, which arrives in a video only playback, starts it again.
+- The passthrough completes the burst, which was cut by a flush (e.g. a
+  channel switch), with zeros, so the next bursts keep their period.
+- The Red key of the statistics resets the counters of the TS packets.
