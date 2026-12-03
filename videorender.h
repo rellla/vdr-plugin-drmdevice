@@ -244,6 +244,11 @@ public:
 	void PushPipFrame(AVFrame *);
 	int64_t GetOutputPtsMs(void);
 	void DisplayBlackFrame(void);
+	void HoldLastFrame(void);
+	void ReleaseHeldFrame(void);
+	bool RequestHeldFrameRelease(void);
+	bool IsLastFrameHeld(void) { return m_lastFrameHeld; }                                            ///< true, if the last frame of the previous stream is held
+	bool IsHeldFrameReleaseRequested(void) { return m_heldFrameReleaseRequested && m_lastFrameHeld; } ///< true, if the held frame is about to be released
 	void ClearDecoderToDisplayQueue(void);
 	bool IsOutputBufferFull(void);
 	void SetDisplayOneFrameThenPause(bool pause) { m_displayOneFrameThenPause = pause; } ///< display one more frame, then pause
@@ -350,6 +355,10 @@ private:
 	cDrmBuffer *m_pCurrentlyDisplayed = nullptr;    ///< pointer to currently displayed DRM buffer
 	cDrmBuffer *m_pCurrentlyPipDisplayed = nullptr; ///< pointer to currently displayed DRM buffer
 	bool m_osdShown = false;            ///< set, if osd is shown currently
+
+	std::atomic<bool> m_lastFrameHeld = false;             ///< the last frame of the previous stream stays on the screen (see HoldLastFrame())
+	std::atomic<bool> m_heldFrameReleaseRequested = false; ///< the decoder thread requests to release the held frame
+
 	std::atomic<bool> m_videoPlaybackPaused = true;                        ///< set, if playback is frozen (used for pause)
 	std::atomic<bool> m_resumeAudioScheduled = false;                      ///< set, if audio resume is scheduled after a pause
 	std::atomic<int64_t> m_videoPlaybackPauseScheduledAt = AV_NOPTS_VALUE; ///< if set, video will be paused at the given pts

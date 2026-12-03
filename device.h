@@ -308,6 +308,7 @@ private:
 	/** current channel switch mode */
 	std::atomic<ChannelSwitchMode> m_channelSwitchMode = CHANNEL_SWITCH_AVSYNC;
 	bool m_logPlaybackStart = true;                 ///< log the duration until the playback started
+	bool m_liveTv = false;                          ///< the playback is the live view (transfer mode), its last picture stays at a channel switch
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)

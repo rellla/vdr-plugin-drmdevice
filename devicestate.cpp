@@ -175,7 +175,13 @@ void cOutputDevice::EnterState(State state)
 			FlushAudio();
 
 			m_pVideoStream->CancelFilterThread();
-			m_pRender->DisplayBlackFrame();
+			// At a channel switch of the live view, the last picture stays on the screen, until
+			// the new channel shows its first one. The transfer has already ended here, so
+			// Transferring() is checked at the playback start.
+			if (m_pConfig->ConfigVideoKeepLastFrame && m_liveTv)
+				m_pRender->HoldLastFrame();
+			else
+				m_pRender->DisplayBlackFrame();
 			m_pRender->Reset();
 			m_playbackMode = NONE;
 
@@ -365,6 +371,7 @@ bool cOutputDevice::SchedulePlaybackStart(void)
 	} else if (receivedAudio) {
 		LOGDEBUG("device: audio only detected");
 		m_playbackMode = AUDIO_ONLY;
+		m_pRender->ReleaseHeldFrame();    // e.g. a radio channel shows black
 		m_pAudio->DropSamplesOlderThanPtsMs(m_pAudio->GetOutputPtsMs());
 	} else if (receivedVideo) {
 		LOGDEBUG("device: video only detected");
