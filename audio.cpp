@@ -763,6 +763,17 @@ void cAudioStream::FlushBuffers(void)
 	if (m_inputPts != AV_NOPTS_VALUE)
 		FlushAlsaBuffers();
 
+	// The passthrough device keeps playing (see cAlsaDevice::FlushBuffers()), but it may
+	// stop within a burst, whose rest is dropped with the ringbuffer. Complete this burst
+	// with zeros (the stuffing of a burst) first, so the next bursts keep their period and
+	// the receiver keeps the lock to the bitstream. Only the cut frame is lost.
+	m_spdifPad.clear();
+	if (m_alsa.IsPassthroughActive() && m_spdifBurstSize > 0) {
+		int phase = m_spdifReadPhase % m_spdifBurstSize;
+		if (phase)
+			m_spdifPad.assign(m_spdifBurstSize - phase, 0);
+	}
+
 	m_fillLevel.Reset();
 	m_fillLevel.ResetFramesCounters();
 	m_pidController.Reset();
@@ -1109,6 +1120,7 @@ void cAudioStream::FlushAlsaBuffers(void)
 void cAudioStream::DropAlsaBuffers(void)
 {
 	m_alsa.FlushBuffers(true);
+	m_spdifPad.clear();     // the bitstream starts again
 
 	m_audioProcessor.ResetCompressor();
 	m_audioProcessor.ResetNormalizer();
@@ -1194,6 +1206,13 @@ bool cAudioStream::CyclicCall(void)
 		if (m_alsa.HandleError(freeAlsaBufferFrames))
 			SignalUnderrun();
 		return false;
+	}
+
+	// complete the burst, which the device played before a flush, first (see FlushBuffers())
+	if (!m_spdifPad.empty()) {
+		if (m_alsa.IsPassthroughActive())
+			return SendSpdifPad(freeAlsaBufferFrames);
+		m_spdifPad.clear();
 	}
 
 	if (m_alsa.IsPassthroughActive() && m_paused) {
@@ -1332,6 +1351,34 @@ bool cAudioStream::SendPause(void)
 
 	int framesToWrite = m_alsa.BytesToFrames(m_spdifBurstSize);
 	int framesWritten = m_alsa.Write(m_amplifyBuffer.data(), framesToWrite);
+
+	return m_alsa.CheckWrittenFrames(framesWritten, framesToWrite);
+}
+
+/**
+ * Write the zeros, which complete the burst of the device after a flush
+ *
+ * See FlushBuffers(). The rest is written with the next call, if the device has
+ * no space for all of it.
+ *
+ * @param freeAlsaBufferFrames     number of frames that can be written to the hardware
+ *
+ * @retval true      the zeros were written completely
+ * @retval false     nothing or only a part was written
+ */
+bool cAudioStream::SendSpdifPad(int freeAlsaBufferFrames)
+{
+	int framesToWrite = std::min(m_alsa.BytesToFrames(m_spdifPad.size()), freeAlsaBufferFrames);
+	if (framesToWrite <= 0)
+		return false;
+
+	int framesWritten = m_alsa.Write(m_spdifPad.data(), framesToWrite);
+	if (framesWritten > 0) {
+		m_spdifPad.erase(m_spdifPad.begin(), m_spdifPad.begin() + m_alsa.FramesToBytes(framesWritten));
+		LOGDEBUG2(L_SOUND, "audio: %s: completed the burst with %d frames of zeros", __FUNCTION__, framesWritten);
+	} else if (framesWritten != -EAGAIN) {
+		m_spdifPad.clear();     // the device is recovered, the bitstream starts again
+	}
 
 	return m_alsa.CheckWrittenFrames(framesWritten, framesToWrite);
 }
