@@ -1395,6 +1395,22 @@ bool cOutputDevice::VideoArrivedInAudioOnlyPlayback(void)
 }
 
 /**
+ * Check, if audio arrived during a video only playback
+ *
+ * The audio stays paused in a video only playback, so it would only fill the
+ * buffer, until no more data is accepted. This happens, if the video reaches its
+ * threshold, before the first audio arrives (e.g. at a channel switch, the audio
+ * may arrive only a few milliseconds later). Then a resync is needed to start the
+ * audio playback.
+ *
+ * @return true, if a resync is needed
+ */
+bool cOutputDevice::AudioArrivedInVideoOnlyPlayback(void)
+{
+	return m_pStateMachine->GetState() == PLAY && m_playbackMode == VIDEO_ONLY && m_receivedAudio;
+}
+
+/**
  * Check, if all conditions are met to start the playback
  *
  * During the BUFFERING state, this method determines when sufficient audio/video data

@@ -717,9 +717,13 @@ bool cVideoRender::DisplayFrame(void)
 
 	// The events are triggered in ProcessEvents(), after the render mutex is unlocked.
 	// The state machine halts this thread, so the events must not be triggered here.
-	if (m_pDevice->VideoArrivedInAudioOnlyPlayback())
+	if (m_pDevice->VideoArrivedInAudioOnlyPlayback()) {
+		LOGDEBUG("videorender: %s: video arrived in an audio only playback, resync", __FUNCTION__);
 		m_eventQueue.push_back(ResyncEvent{});
-	else if (m_pDevice->CheckPlaybackStartConditions())
+	} else if (m_pDevice->AudioArrivedInVideoOnlyPlayback()) {
+		LOGDEBUG("videorender: %s: audio arrived in a video only playback, resync", __FUNCTION__);
+		m_eventQueue.push_back(ResyncEvent{});
+	} else if (m_pDevice->CheckPlaybackStartConditions())
 		m_eventQueue.push_back(BufferingThresholdReachedEvent{});
 
 	if (m_pDevice->CheckAudioPlaybackStartConditions())
