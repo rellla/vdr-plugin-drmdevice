@@ -39,7 +39,7 @@ class cVideoDecoder {
 public:
 	/** Create a video decoder, the identifier is used for logging */
 	cVideoDecoder(const char *);
-	int Open(enum AVCodecID, AVCodecParameters *, AVRational, bool);
+	int Open(enum AVCodecID, AVCodecParameters *, AVRational, bool, bool = true);
 	void Close(void);
 	int SendPacket(const AVPacket *);
 	int ReceiveFrame(AVFrame **);

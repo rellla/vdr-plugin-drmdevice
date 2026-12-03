@@ -273,17 +273,36 @@ void cVideoStream::CheckForcingFrameDecode(void)
 
 /**
  * Open the decoder including an H.264 parsing if needed
+ *
+ * The held last frame of the previous stream keeps its decoder alive (see
+ * cVideoRender::HoldLastFrame()), so a decoder, which can't run twice (e.g. a
+ * hardware decoder with only one instance), may fail to open meanwhile. Then the
+ * render thread releases the frame (black is shown) and the decoder is opened
+ * again, when it is released.
+ *
+ * @return true, if the decoder is open
  */
-void cVideoStream::OpenDecoder(void)
+bool cVideoStream::OpenDecoder(void)
 {
-	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, false))
-		LOGFATAL("videostream %s: %s: Could not open the decoder!", m_identifier, __FUNCTION__);
+	if (m_pRender->IsHeldFrameReleaseRequested())
+		return false;
+
+	bool frameHeld = m_pRender->IsLastFrameHeld();
+	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, false, !frameHeld)) {
+		if (!frameHeld || !m_pRender->RequestHeldFrameRelease())
+			LOGFATAL("videostream %s: %s: Could not open the decoder!", m_identifier, __FUNCTION__);
+
+		LOGINFO("videostream %s: %s: the decoder failed to open, release the last frame of the previous stream and try again", m_identifier, __FUNCTION__);
+		return false;
+	}
 
 	m_pConfig->CurrentDecoderType = m_pDecoder->IsHardwareDecoder() ? "hardware" : "software";
 	m_pConfig->CurrentDecoderName = m_pDecoder->Name();
 	m_newStream = false;
 	m_logPackets = m_pConfig->ConfigParseH264StreamStart ? m_pConfig->ConfigParseH264StreamStart + 1 : 0;
 	m_dropInvalidPackets = m_pConfig->ConfigDropInvalidH264PFrames ? m_pConfig->ConfigDropInvalidH264PFrames + 1 : 0;
+
+	return true;
 }
 
 /**
@@ -500,8 +519,8 @@ void cVideoStream::DecodeInput(void)
 	}
 
 	// open decoder on new stream
-	if (m_newStream)
-		OpenDecoder();
+	if (m_newStream && !OpenDecoder())
+		return;
 
 	// A hardware decoder may fail for good (e.g. it aborts the session on a damaged stream),
 	// then it rejects every packet with EIO and has to be restarted.

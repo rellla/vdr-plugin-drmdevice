@@ -512,6 +512,7 @@ bool cOutputDevice::SetPlayMode(ePlayMode play_mode)
 	case pmAudioOnlyBlack:
 	case pmVideoOnly:
 		m_logPlaybackStart = true;
+		m_liveTv = Transferring();
 		LOGDEBUG2(L_AV_SYNC, "TRACE: +%5dms SetPlayMode()", (int)durationSinceChannelSwitchMs);
 		TriggerEvent(PlayEvent{});
 		break;

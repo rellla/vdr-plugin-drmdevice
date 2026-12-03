@@ -140,6 +140,7 @@ public:
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
 	int ConfigVideoDisplayMode = CONFIG_DISPLAY_MODE_DEFAULT; ///< display mode (enum ConfigDisplayModes)
 	int ConfigVideoChannelSwitchMode = CHANNEL_SWITCH_AVSYNC; ///< channel switch mode (enum ChannelSwitchMode)
+	int ConfigVideoKeepLastFrame = 0;                         ///< the last picture stays on the screen at a channel switch (0: black)
 	/** zoom-in factor of the zoom levels in 1/10 % (0 = level disabled): +34.4% fills 2.39:1, +12.5% fills 2.00:1, +33.3% fills 16:9 letterboxed in 4:3 on 16:9 */
 	int ConfigZoomLevel[ZOOM_LEVELS] = { 344, 125, 333, 0, 0 };
 

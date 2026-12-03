@@ -166,7 +166,7 @@ private:
 	int64_t GetFrameDuration(const AVFrame *);
 	void UpdateStreamInfo(const AVFrame *);
 	void CheckForcingFrameDecode(void);
-	void OpenDecoder(void);
+	bool OpenDecoder(void);
 	bool ParseH264Packet(AVPacket *);
 	bool PacketDropNeeded(AVPacket *);
 	int64_t PtsToMs(int64_t pts) { return pts * av_q2d(m_timebase) * 1000; }  ///< convert a pts of the stream timebase to ms

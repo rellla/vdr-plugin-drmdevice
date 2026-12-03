@@ -286,6 +286,17 @@ The values are grouped like the sections of the setup menu.
 		switch starts with the heard audio, the frames before are skipped (a
 		switch without the buffer doesn't skip frames).
 
+	drmdevice.VideoKeepLastFrame = 0
+		1 = the last picture of the live view stays on the screen at a channel
+		    switch, until the new channel shows its first picture, however long
+		    the switch takes (a radio channel shows black, as soon as its audio
+		    starts)
+		0 = black at a channel switch (default)
+		The end of a replay and a detach show black. If the decoder of the new
+		channel can't be opened, while the last picture is held (e.g. a hardware
+		decoder with only one instance), the picture is released (black) and the
+		decoder is opened again.
+
 ### Audio
 
 	drmdevice.AudioSoftvol = 0

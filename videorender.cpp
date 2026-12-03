@@ -709,6 +709,12 @@ bool cVideoRender::DisplayFrame(void)
 {
 	bool frameTick = m_flipCounter % m_framesPerFlipCycle == 0;
 
+	// the decoder thread can't open the new decoder, while the held frame keeps the previous one alive
+	if (m_heldFrameReleaseRequested.exchange(false) && m_lastFrameHeld) {
+		LOGDEBUG2(L_DRM, "videorender: %s: release the held last frame for the new decoder", __FUNCTION__);
+		DisplayBlackFrame();
+	}
+
 	// The events are triggered in ProcessEvents(), after the render mutex is unlocked.
 	// The state machine halts this thread, so the events must not be triggered here.
 	if (m_pDevice->VideoArrivedInAudioOnlyPlayback())
@@ -739,8 +745,9 @@ bool cVideoRender::DisplayFrame(void)
 	bool pageFlipDone = false;
 	if (drmBuffer) {
 		if (m_framePresentationCounter == 0) {
-			// the frame of the current buffer is already freed, if its page flip failed
-			if (m_pCurrentlyDisplayed && m_pCurrentlyDisplayed->frame) {
+			// the frame of the current buffer is already freed, if its page flip failed,
+			// a held frame belongs to the previous stream
+			if (!m_lastFrameHeld && m_pCurrentlyDisplayed && m_pCurrentlyDisplayed->frame) {
 				int64_t interFrameGapMs = std::abs(PtsToMs(drmBuffer->frame->pts - m_pCurrentlyDisplayed->frame->pts));
 				m_framePresentationCounter = GetFramePresentationCount(interFrameGapMs);
 			} else
@@ -829,6 +836,7 @@ bool cVideoRender::DisplayFrame(void)
 		if (m_pCurrentlyDisplayed)
 			m_pCurrentlyDisplayed->PresentationFinished();
 
+		m_lastFrameHeld = false;    // the held frame was destroyed after use
 		m_lastFrameWasDropped = false;
 		m_pCurrentlyDisplayed = drmBuffer;
 
@@ -866,6 +874,7 @@ void cVideoRender::DisplayBlackFrame(void)
 {
 	LOGDEBUG2(L_DRM, "videorender: %s: closing, set a black FB", __FUNCTION__);
 
+	m_lastFrameHeld = false;
 	PageFlip(&m_bufBlack, NULL);
 
 	if (m_pCurrentlyDisplayed) {
@@ -873,6 +882,61 @@ void cVideoRender::DisplayBlackFrame(void)
 		m_pCurrentlyDisplayed->Destroy();
 		m_pCurrentlyDisplayed = nullptr;
 	}
+}
+
+/**
+ * Keep the last frame of the stream on the screen (instead of DisplayBlackFrame())
+ *
+ * At a channel switch, the frame stays, until the new stream shows its first frame
+ * (it is destroyed after use, see ClearDecoderToDisplayQueue()), however long the
+ * switch takes. It is released earlier (black is shown), if the new stream has no
+ * video (e.g. a radio channel), at the end of the playback and at a detach. The
+ * frame keeps its decoder alive, until it is released.
+ *
+ * Must be called with the render thread halted.
+ */
+void cVideoRender::HoldLastFrame(void)
+{
+	m_heldFrameReleaseRequested = false;
+
+	if (!m_pCurrentlyDisplayed || !m_pCurrentlyDisplayed->frame) {
+		DisplayBlackFrame();
+		return;
+	}
+
+	LOGDEBUG2(L_DRM, "videorender: %s: keep the last frame on the screen", __FUNCTION__);
+	m_lastFrameHeld = true;
+}
+
+/**
+ * Release the held last frame of the previous stream, black is shown instead
+ *
+ * Must be called with the render thread halted.
+ */
+void cVideoRender::ReleaseHeldFrame(void)
+{
+	if (m_lastFrameHeld)
+		DisplayBlackFrame();
+}
+
+/**
+ * Request the render thread to release the held last frame of the previous stream
+ *
+ * Called by the decoder thread, if the new decoder can't be opened, while the held
+ * frame keeps the previous one alive. The decoder thread doesn't wait for the
+ * render thread here: the state machine halts both threads and may wait for the
+ * decoder thread meanwhile. The decoder is opened again, when the frame is released
+ * (see IsHeldFrameReleaseRequested()).
+ *
+ * @return true, if a frame is held and will be released
+ */
+bool cVideoRender::RequestHeldFrameRelease(void)
+{
+	if (!m_lastFrameHeld)
+		return false;
+
+	m_heldFrameReleaseRequested = true;
+	return true;
 }
 
 /**
@@ -1607,6 +1671,9 @@ void cVideoRender::Exit(void)
 
 	Reset();
 	Stop();
+
+	// a held last frame keeps the decoder of the previous stream alive
+	ReleaseHeldFrame();
 
 	// restore saved CRTC configuration
 	m_pDrmDevice->RestoreCrtc();

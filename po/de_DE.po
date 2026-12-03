@@ -219,6 +219,9 @@ msgstr "Anzeigemodus"
 msgid "Enable fast channel switch"
 msgstr "Aktiviere schnelles Umschalten"
 
+msgid "Keep the last picture at a channel switch"
+msgstr "Letztes Bild beim Umschalten stehen lassen"
+
 #, c-format
 msgid "Zoom level %d (/1000)"
 msgstr "Zoomstufe %d (/1000)"

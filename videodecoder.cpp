@@ -158,12 +158,13 @@ cVideoDecoder::cVideoDecoder(const char *identifier)
  * @param par                      codec parameters
  * @param timebase                 timebase
  * @param forceSoftwareDecoder     force software decoding
+ * @param softwareFallback         use the software decoder, if the hardware decoder can't be opened
  *
  * @retval 0                       decoder successfully opend
  * @retval -1                      opening the decoder failed
  */
 int cVideoDecoder::Open(enum AVCodecID codecId, AVCodecParameters * par,
-                        AVRational timebase, bool forceSoftwareDecoder)
+                        AVRational timebase, bool forceSoftwareDecoder, bool softwareFallback)
 {
 	std::unique_lock<std::mutex> lock(m_mutex);
 
@@ -258,7 +259,7 @@ int cVideoDecoder::Open(enum AVCodecID codecId, AVCodecParameters * par,
 	int err = avcodec_open2(m_pVideoCtx, m_pVideoCtx->codec, NULL);
 	if (err < 0) {
 		avcodec_free_context(&m_pVideoCtx);
-		if (!m_isHardwareDecoder) {
+		if (!m_isHardwareDecoder || !softwareFallback) {
 			LOGERROR("videocodec: %s: %s: Error opening the decoder: %s", m_identifier, __FUNCTION__, av_err2str(err));
 			return -1;
 		}
