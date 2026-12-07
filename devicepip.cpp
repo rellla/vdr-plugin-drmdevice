@@ -53,12 +53,14 @@ int cOutputDevice::PlayPipVideo(const uchar *data, int size)
 
 /**
  * Resets pip stream and render pipeline
+ *
+ * @param channelSwitch    a new channel follows (see cVideoRender::ClearPipDecoderToDisplayQueue())
  */
-void cOutputDevice::ResetPipStream(void)
+void cOutputDevice::ResetPipStream(bool channelSwitch)
 {
 	auto lock = m_pStateMachine->Lock();
 
-	ResetPipStreamLocked();
+	ResetPipStreamLocked(channelSwitch);
 }
 
 /**
@@ -85,8 +87,10 @@ bool cOutputDevice::TryResetPipStream(void)
 
 /**
  * Resets pip stream and render pipeline, the caller has to lock the state machine
+ *
+ * @param channelSwitch    a new channel follows (see cVideoRender::ClearPipDecoderToDisplayQueue())
  */
-void cOutputDevice::ResetPipStreamLocked(void)
+void cOutputDevice::ResetPipStreamLocked(bool channelSwitch)
 {
 	if (!m_pPipStream)   // detached
 		return;
@@ -100,7 +104,7 @@ void cOutputDevice::ResetPipStreamLocked(void)
 
 	m_pRender->Halt();
 
-	m_pRender->ClearPipDecoderToDisplayQueue();
+	m_pRender->ClearPipDecoderToDisplayQueue(channelSwitch);
 	m_pRender->ResetPipDecodingStrategy();
 	m_pRender->ResetPipBufferReuseStrategy();
 

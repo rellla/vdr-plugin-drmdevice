@@ -364,6 +364,9 @@ msgstr "Alt. Abstand links (%)"
 msgid "Alternative video top (%)"
 msgstr "Alt. Abstand oben (%)"
 
+msgid "Window at a channel switch"
+msgstr "Fenster beim Umschalten"
+
 msgid "Enable logging"
 msgstr "Aktiviere Logs"
 
@@ -481,6 +484,15 @@ msgstr "manuell"
 
 msgid "automatic"
 msgstr "automatisch"
+
+msgid "closed"
+msgstr "geschlossen"
+
+msgid "black"
+msgstr "schwarz"
+
+msgid "last picture"
+msgstr "letztes Bild"
 
 #, c-format
 msgid "default %dx%d@%.2f%s"

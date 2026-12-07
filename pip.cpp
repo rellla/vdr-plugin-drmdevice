@@ -218,7 +218,7 @@ int cPipHandler::Start(int channelNum)
 	cDevice *device = channel ? m_pDevice->GetDevice(channel, 0, false) : nullptr;
 
 	if (channelNum && channel && device) {
-		Stop();
+		Stop(true);
 		device->SwitchChannel(channel, false);
 		cPipReceiver *receiver = new cPipReceiver(channel->Vpid(), m_pDevice);
 		device->AttachReceiver(receiver);
@@ -242,8 +242,11 @@ int cPipHandler::Start(int channelNum)
  *
  * We do not need to halt main stream decoder for this,
  * so only halt the PiP decoding and render thread here (in m_pDevice->ResetPipStream())
+ *
+ * @param channelSwitch    a new channel follows: the pip window shows black or
+ *                         the last picture until its first picture (setup PipChannelSwitchMode)
  */
-void cPipHandler::Stop(void)
+void cPipHandler::Stop(bool channelSwitch)
 {
 	m_active = false;
 
@@ -253,7 +256,7 @@ void cPipHandler::Stop(void)
 	LOGDEBUG("piphandler: %s: deleting receiver for channel %d", __FUNCTION__, m_pipChannelNum);
 
 	// both, PiP decoding and render thread are halted and resumed in ResetPipStream
-	m_pDevice->ResetPipStream();
+	m_pDevice->ResetPipStream(channelSwitch);
 
 	delete m_pPipReceiver;
 	m_pPipReceiver = nullptr;
@@ -294,7 +297,7 @@ void cPipHandler::HandleChannelChange(int direction)
 	const tChannelID firstId = m_pipChannelId;
 	tChannelID channelId = firstId;
 
-	Stop();
+	Stop(true);
 
 	while (true) {
 		int channelNum = 0;
@@ -339,7 +342,8 @@ void cPipHandler::HandleChannelChange(int direction)
 			break;
 	}
 
-	// no channel is shown, so don't show the (frozen) pip window anymore
+	// no channel is shown, so don't show the (black or frozen) pip window anymore
+	m_pDevice->ResetPipStream();
 	m_pDevice->SetRenderPipActive(false);
 }
 

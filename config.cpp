@@ -96,6 +96,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "PipAltScalePercent"))    { ConfigPipAltScalePercent = atoi(value);
 	} else if (!strcasecmp(name, "PipAltLeftPercent"))     { ConfigPipAltLeftPercent = atoi(value);
 	} else if (!strcasecmp(name, "PipAltTopPercent"))      { ConfigPipAltTopPercent = atoi(value);
+	} else if (!strcasecmp(name, "PipChannelSwitchMode"))  { ConfigPipChannelSwitchMode = std::clamp(atoi(value), static_cast<int>(PIP_SWITCH_CLOSE), static_cast<int>(PIP_SWITCH_LAST_FRAME));
 
 	// Logging
 	} else if (!strcasecmp(name, "LogLevel"))              { ConfigLogLevels = abs(atoi(value));

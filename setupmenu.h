@@ -91,6 +91,7 @@ protected:
 	int m_cPipAltScalePercent;
 	int m_cPipAltLeftPercent;
 	int m_cPipAltTopPercent;
+	int m_cPipChannelSwitchMode;
 
 	// Logging
 	int m_cLogDefault;
@@ -150,6 +151,7 @@ private:
 	const char *m_passthroughModes[3];                 ///< texts of the passthrough mode selection
 	const char *m_hdrModes[3];                         ///< texts of the HDR mode selection
 	const char *m_dropDamagedVideoModes[3];            ///< texts of the drop damaged video selection
+	const char *m_pipChannelSwitchModes[3];            ///< texts of the pip channel switch mode selection
 	std::vector<std::string> m_channelSwitchMode;      ///< texts of the channel switch mode selection
 	std::vector<const char *> m_channelSwitchModePtrs; ///< pointers to m_channelSwitchMode for cMenuEditStraItem
 	static constexpr int FFMPEG_LOG_LEVELS = 4;        ///< number of the FFmpeg log levels

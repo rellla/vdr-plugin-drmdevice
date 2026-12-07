@@ -85,7 +85,7 @@ private:
 	std::mutex m_mutex;                     ///< serializes the functions, which start or stop pip (main and SVDRP thread)
 
 	int Start(int);
-	void Stop(void);
+	void Stop(bool = false);
 	void HandleEnable(bool);
 	void HandleChannelChange(int);
 };

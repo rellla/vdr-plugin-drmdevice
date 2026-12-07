@@ -102,14 +102,73 @@ void cVideoRender::ClearDecoderToDisplayQueue(void)
 }
 
 /**
- * Clear (empty) the decoder to display queue
+ * Clear (empty) the pip decoder to display queue
+ *
+ * At a channel switch, the pip window is closed or keeps its size and position
+ * and shows black or the last frame (setup PipChannelSwitchMode), until the new
+ * channel shows its first frame. The last frame is destroyed after use then.
+ *
+ * Must be called with the render thread halted.
+ *
+ * @param channelSwitch    a new channel follows, otherwise the pip window is cleared
  */
-void cVideoRender::ClearPipDecoderToDisplayQueue(void)
+void cVideoRender::ClearPipDecoderToDisplayQueue(bool channelSwitch)
 {
 	m_pipDrmBufferQueue.Clear();
+
+	if (channelSwitch && m_pConfig->ConfigPipChannelSwitchMode == PIP_SWITCH_LAST_FRAME && m_pCurrentlyPipDisplayed && m_pCurrentlyPipDisplayed->frame) {
+		m_pipDrmBufferPool.DestroyAllExcept(m_pCurrentlyPipDisplayed);
+		m_pCurrentlyPipDisplayed->SetDestroyAfterUse(true);
+		m_pipLastFrameHeld = true;
+		return;
+	}
+
+	if (channelSwitch && m_pConfig->ConfigPipChannelSwitchMode == PIP_SWITCH_BLACK) {
+		ShowPipBlackFrame();
+	} else {
+		m_pipShowBlack = false;
+		m_pipLastFrameHeld = false;
+	}
+
 	m_pipDrmBufferPool.DestroyAllExcept(nullptr);
+	m_pCurrentlyPipDisplayed = nullptr;
+}
+
+/**
+ * Show black in the pip window instead of the current pip frame
+ *
+ * The black window gets the position and size of the last pip frame. The current
+ * pip frame isn't used anymore after the page flip, the caller destroys it.
+ */
+void cVideoRender::ShowPipBlackFrame(void)
+{
+	if (m_pCurrentlyPipDisplayed) {
+		m_pipBlackRect = m_pCurrentlyPipDisplayed->GetScreenRect();
+		m_pipShowBlack = m_pipBlackRect.Width() > 0 && m_pipBlackRect.Height() > 0;
+	}
 
 	m_pCurrentlyPipDisplayed = nullptr;
+	m_pipLastFrameHeld = false;
+
+	if (m_pipShowBlack)
+		PageFlip(nullptr, nullptr);
+}
+
+/**
+ * Release the held last pip frame of the previous channel, black is shown instead
+ *
+ * Called by the render thread (see RequestHeldFrameRelease()).
+ */
+void cVideoRender::ReleasePipHeldFrame(void)
+{
+	cDrmBuffer *held = m_pCurrentlyPipDisplayed;
+
+	ShowPipBlackFrame();
+
+	if (held) {
+		av_frame_free(&held->frame);
+		held->Destroy();
+	}
 }
 
 /**
@@ -443,6 +502,27 @@ int cVideoRender::SetPipBuffer(cDrmBuffer *buf)
 }
 
 /**
+ * Modesetting for the black pip window at a channel switch (see ShowPipBlackFrame())
+ *
+ * The pip window shows a part of the black buffer of the video plane in the size
+ * of the window, so nothing is scaled.
+ *
+ * @retval 1         no modesetting was done
+ * @retval 0         modesetting was done
+ */
+int cVideoRender::SetPipBlackBuffer(void)
+{
+	if (!m_pipShowBlack || !m_pipActive || m_videoIsScaled || !m_bufBlack.Id())
+		return 1;
+
+	m_pDrmDevice->PipPlane()->SetParams(m_pDrmDevice->CrtcId(), m_bufBlack.Id(),
+		m_pipBlackRect.X(), m_pipBlackRect.Y(), m_pipBlackRect.Width(), m_pipBlackRect.Height(),
+		0, 0, std::min<int>(m_pipBlackRect.Width(), m_bufBlack.Width()), std::min<int>(m_pipBlackRect.Height(), m_bufBlack.Height()));
+
+	return 0;
+}
+
+/**
  * Commit the frame to the hardware
  *
  * @param buf        video drm buffer
@@ -483,7 +563,7 @@ int cVideoRender::CommitBuffer(cDrmBuffer *buf, cDrmBuffer *pip)
 
 	// handle the pip plane
 	if (pipPlane->GetId()) {
-		if (!SetPipBuffer(pip) || !SetPipBuffer(m_pCurrentlyPipDisplayed))
+		if (!SetPipBuffer(pip) || !SetPipBuffer(m_pCurrentlyPipDisplayed) || !SetPipBlackBuffer())
 			pipPlane->SetPlane(modeReq);
 		else
 			pipPlane->ClearPlane(modeReq);
@@ -710,9 +790,15 @@ bool cVideoRender::DisplayFrame(void)
 	bool frameTick = m_flipCounter % m_framesPerFlipCycle == 0;
 
 	// the decoder thread can't open the new decoder, while the held frame keeps the previous one alive
-	if (m_heldFrameReleaseRequested.exchange(false) && m_lastFrameHeld) {
-		LOGDEBUG2(L_DRM, "videorender: %s: release the held last frame for the new decoder", __FUNCTION__);
-		DisplayBlackFrame();
+	if (m_heldFrameReleaseRequested.exchange(false)) {
+		if (m_lastFrameHeld) {
+			LOGDEBUG2(L_DRM, "videorender: %s: release the held last frame for the new decoder", __FUNCTION__);
+			DisplayBlackFrame();
+		}
+		if (m_pipLastFrameHeld) {
+			LOGDEBUG2(L_DRM, "videorender: %s: release the held last pip frame for the new decoder", __FUNCTION__);
+			ReleasePipHeldFrame();
+		}
 	}
 
 	// The events are triggered in ProcessEvents(), after the render mutex is unlocked.
@@ -856,6 +942,8 @@ bool cVideoRender::DisplayFrame(void)
 		if (m_pCurrentlyPipDisplayed && m_pCurrentlyPipDisplayed != pipBuffer)
 			m_pCurrentlyPipDisplayed->PresentationFinished();
 
+		m_pipLastFrameHeld = false;    // the held frame was destroyed after use
+		m_pipShowBlack = false;
 		m_pCurrentlyPipDisplayed = pipBuffer;
 	}
 
@@ -927,7 +1015,7 @@ void cVideoRender::ReleaseHeldFrame(void)
  * Request the render thread to release the held last frame of the previous stream
  *
  * Called by the decoder thread, if the new decoder can't be opened, while the held
- * frame keeps the previous one alive. The decoder thread doesn't wait for the
+ * frame (main or pip) keeps the previous one alive. The decoder thread doesn't wait for the
  * render thread here: the state machine halts both threads and may wait for the
  * decoder thread meanwhile. The decoder is opened again, when the frame is released
  * (see IsHeldFrameReleaseRequested()).
@@ -936,7 +1024,7 @@ void cVideoRender::ReleaseHeldFrame(void)
  */
 bool cVideoRender::RequestHeldFrameRelease(void)
 {
-	if (!m_lastFrameHeld)
+	if (!IsLastFrameHeld())
 		return false;
 
 	m_heldFrameReleaseRequested = true;
@@ -1645,6 +1733,7 @@ int cVideoRender::Init(void)
 void cVideoRender::DeleteBuffers(void)
 {
 	m_bufBlack.Destroy();
+	m_pipShowBlack = false;
 #ifdef USE_GLES
 	if (m_disableOglOsd) {
 		if (m_pBufOsd) {
