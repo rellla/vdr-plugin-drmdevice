@@ -419,6 +419,15 @@ The values are grouped like the sections of the setup menu.
 		0 - 100 = video top for alternative pip (%)
 		0 = top aligned, 100 = bottom aligned
 
+	drmdevice.PipChannelSwitchMode = 0
+		pip window at a channel switch, until the new channel shows its first
+		picture:
+		0 = closed
+		1 = black (the window keeps its size and position)
+		2 = the last picture of the previous channel
+		If the decoder of the new channel can't be opened, while the last
+		picture is held, it is released (black) and the decoder is opened again.
+
 ### Logging
 
 	drmdevice.LogLevel = 0

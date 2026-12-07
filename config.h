@@ -101,6 +101,17 @@ enum HdrMode {
 };
 
 /**
+ * Pip window at a channel switch
+ *
+ * @ingroup device
+ */
+enum PipChannelSwitchMode {
+	PIP_SWITCH_CLOSE,       ///< the window is closed until the first picture of the new channel
+	PIP_SWITCH_BLACK,       ///< the window shows black
+	PIP_SWITCH_LAST_FRAME,  ///< the window shows the last picture of the previous channel
+};
+
+/**
  * Modes to drop damaged video
  *
  * @ingroup device
@@ -177,6 +188,8 @@ public:
 	int ConfigPipAltScalePercent = 25;          ///< alternative scale factor of pip video
 	int ConfigPipAltLeftPercent = 0;            ///< 0 = aligned to left, 100 = aligned to right
 	int ConfigPipAltTopPercent = 0;             ///< 0 = aligned to top, 100 = aligned to bottom
+
+	int ConfigPipChannelSwitchMode = PIP_SWITCH_CLOSE; ///< pip window at a channel switch (enum PipChannelSwitchMode)
 
 	// Logging
 	bool ConfigLogState = true;                 ///< flag logging on/off

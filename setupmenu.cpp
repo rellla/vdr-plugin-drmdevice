@@ -260,6 +260,7 @@ void cDeviceSetupMenu::Create(int current)
 		Add(new cMenuEditIntItem(tr("Alternative video scaling factor (%)"), &m_cPipAltScalePercent, 10, 100));
 		Add(new cMenuEditIntItem(tr("Alternative video left (%)"), &m_cPipAltLeftPercent, 0, 100));
 		Add(new cMenuEditIntItem(tr("Alternative video top (%)"), &m_cPipAltTopPercent, 0, 100));
+		Add(new cMenuEditStraItem(tr("Window at a channel switch"), &m_cPipChannelSwitchMode, 3, m_pipChannelSwitchModes));
 	}
 
 	//
@@ -454,6 +455,9 @@ cDeviceSetupMenu::cDeviceSetupMenu(cOutputDevice *device)
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_OFF] = trVDR("no");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_ON] = trVDR("yes");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_AUTO] = tr("automatic");
+	m_pipChannelSwitchModes[PIP_SWITCH_CLOSE] = tr("closed");
+	m_pipChannelSwitchModes[PIP_SWITCH_BLACK] = tr("black");
+	m_pipChannelSwitchModes[PIP_SWITCH_LAST_FRAME] = tr("last picture");
 
 	LoadValues();
 	Create();
@@ -523,6 +527,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	m_cPipAltScalePercent = m_pConfig->ConfigPipAltScalePercent;
 	m_cPipAltLeftPercent = m_pConfig->ConfigPipAltLeftPercent;
 	m_cPipAltTopPercent = m_pConfig->ConfigPipAltTopPercent;
+	m_cPipChannelSwitchMode = m_pConfig->ConfigPipChannelSwitchMode;
 
 	//
 	// Logging
@@ -758,6 +763,7 @@ void cDeviceSetupMenu::Store(void)
 	pipChanged |= StoreChanged("PipAltTopPercent", m_pConfig->ConfigPipAltTopPercent, m_cPipAltTopPercent);
 	if (m_pDevice->UsePip() && pipChanged)
 		m_pDevice->PipSetSize();
+	StoreChanged("PipChannelSwitchMode", m_pConfig->ConfigPipChannelSwitchMode, m_cPipChannelSwitchMode);
 
 	//
 	// Logging

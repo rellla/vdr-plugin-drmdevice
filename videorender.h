@@ -247,8 +247,8 @@ public:
 	void HoldLastFrame(void);
 	void ReleaseHeldFrame(void);
 	bool RequestHeldFrameRelease(void);
-	bool IsLastFrameHeld(void) { return m_lastFrameHeld; }                                            ///< true, if the last frame of the previous stream is held
-	bool IsHeldFrameReleaseRequested(void) { return m_heldFrameReleaseRequested && m_lastFrameHeld; } ///< true, if the held frame is about to be released
+	bool IsLastFrameHeld(void) { return m_lastFrameHeld || m_pipLastFrameHeld; }                        ///< true, if the last frame of the previous stream (main or pip) is held
+	bool IsHeldFrameReleaseRequested(void) { return m_heldFrameReleaseRequested && IsLastFrameHeld(); } ///< true, if the held frame is about to be released
 	void ClearDecoderToDisplayQueue(void);
 	bool IsOutputBufferFull(void);
 	void SetDisplayOneFrameThenPause(bool pause) { m_displayOneFrameThenPause = pause; } ///< display one more frame, then pause
@@ -270,7 +270,7 @@ public:
 
 	// PIP
 	void SetPipActive(bool on) { m_pipActive = on; }    ///< enable/disable the pip window
-	void ClearPipDecoderToDisplayQueue(void);
+	void ClearPipDecoderToDisplayQueue(bool = false);
 	void SetPipSize(bool);
 
 	/** true, if frames are waiting for display or the current frame is repeated */
@@ -394,9 +394,16 @@ private:
 
 	std::atomic<bool> m_pipActive = false;     ///< true, if pip should be displayed
 
+	std::atomic<bool> m_pipLastFrameHeld = false; ///< the last pip frame of the previous channel stays in the pip window
+	bool m_pipShowBlack = false;                  ///< the pip window shows black until the first frame of the new channel
+	cRect m_pipBlackRect;                         ///< position of the black pip window (of the last pip frame)
+
 	void SetVideoClock(int64_t pts) { m_pts = pts; }    ///< set the pts of the currently displayed frame
 	bool PageFlip(cDrmBuffer *, cDrmBuffer *);
 	int SetVideoBuffer(cDrmBuffer *);
+	int SetPipBlackBuffer(void);
+	void ShowPipBlackFrame(void);
+	void ReleasePipHeldFrame(void);
 	int SetOsdBuffer(drmModeAtomicReqPtr);
 	int SetPipBuffer(cDrmBuffer *);
 	int CommitBuffer(cDrmBuffer *, cDrmBuffer *);

@@ -238,7 +238,7 @@ public:
 	int PlayPipVideo(const uchar *, int);
 	void SetDrmCanDisplayPip(bool canDisplay) { m_drmCanDisplayPip = canDisplay; }     ///< set, if the drm device has a plane for pip
 	bool UsePip(void) { return m_drmCanDisplayPip && !m_disablePip && !IsDetached(); } ///< true, if pip can be used
-	void ResetPipStream(void);
+	void ResetPipStream(bool = false);
 	void ToggleRenderPipPosition(void) { m_pipUseAlt = !m_pipUseAlt; }  ///< toggle the pip position (normal/alternative)
 	// wrapper functions
 	void SetDisablePip(void) { m_disablePip = true; }   ///< disable pip (workaround option)
@@ -360,7 +360,7 @@ private:
 	void RestartReplay(cControl *);
 	bool VideoStreamStarted(void);
 	void DeleteDecoderAndOutput(void);
-	void ResetPipStreamLocked(void);
+	void ResetPipStreamLocked(bool = false);
 	int64_t GetFirstAudioPtsMsToPlay();
 	int64_t GetAudibleAudioPtsMs(void);
 	int64_t GetFirstVideoPtsMsToPlay();
