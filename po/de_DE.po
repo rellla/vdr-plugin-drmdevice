@@ -598,3 +598,9 @@ msgstr "A/V-Versatz: %d ms, Audiopuffer: %d ms"
 #, c-format
 msgid "channel switch done in %ldms (%ldms)"
 msgstr "Kanal gewechselt in %ldms (%ldms)"
+
+msgid "Not enough memory for the hardware decoder, decoding in software"
+msgstr "Zu wenig Speicher für den Hardware-Decoder, dekodiere in Software"
+
+msgid "The video can't be decoded, playing audio only"
+msgstr "Das Video kann nicht dekodiert werden, spiele nur den Ton"

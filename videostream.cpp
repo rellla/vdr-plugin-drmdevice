@@ -25,6 +25,8 @@ extern "C" {
 #include <libavutil/timestamp.h>
 }
 
+#include <vdr/i18n.h>
+#include <vdr/skins.h>
 #include <vdr/thread.h>
 
 #include "config.h"
@@ -184,6 +186,9 @@ void cVideoStream::CloseDecoder(void)
 	m_codecId = AV_CODEC_ID_NONE;
 	m_pDecoder->Close();
 	m_pPar = nullptr;
+	m_outOfMemoryRestarts = 0;
+	m_forceSoftwareDecoder = false;
+	m_videoDisabled = false;
 	if (!m_isPipStream) {
 		m_streamInfo = {};
 		m_pConfig->SetVideoStreamInfo(m_streamInfo);
@@ -288,7 +293,13 @@ bool cVideoStream::OpenDecoder(void)
 		return false;
 
 	bool frameHeld = m_pRender->IsLastFrameHeld();
-	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, false, !frameHeld)) {
+	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, m_forceSoftwareDecoder, !frameHeld)) {
+		// the sw decoder is the fallback of a hw decoder without memory
+		if (m_forceSoftwareDecoder && !frameHeld) {
+			DisableVideo();
+			return false;
+		}
+
 		if (!frameHeld || !m_pRender->RequestHeldFrameRelease())
 			LOGFATAL("videostream %s: %s: Could not open the decoder!", m_identifier, __FUNCTION__);
 
@@ -501,10 +512,62 @@ int cVideoStream::ReceiveFrame(AVFrame **frame)
 }
 
 /**
+ * Handle a decoder, which has no memory (e.g. the CMA memory of a hw decoder is used up)
+ *
+ * A hw decoder is restarted first: it frees its memory and starts again with the
+ * next I-frame. If it still has no memory after MAX_OUT_OF_MEMORY_RESTARTS
+ * restarts without a frame, the sw decoder is used until the stream is closed.
+ * If the sw decoder fails, too, the video is dropped (see DisableVideo()).
+ */
+void cVideoStream::HandleOutOfMemory(void)
+{
+	if (m_pDecoder->IsHardwareDecoder() && ++m_outOfMemoryRestarts <= MAX_OUT_OF_MEMORY_RESTARTS) {
+		LOGWARNING("videostream %s: %s: the decoder has no memory, restart it (%d/%d)", m_identifier, __FUNCTION__,
+			m_outOfMemoryRestarts, MAX_OUT_OF_MEMORY_RESTARTS);
+		RestartDecoder();
+		return;
+	}
+
+	if (m_pDecoder->IsHardwareDecoder()) {
+		LOGWARNING("videostream %s: %s: the hardware decoder has no memory, use the software decoder", m_identifier, __FUNCTION__);
+		Skins.QueueMessage(mtWarning, tr("Not enough memory for the hardware decoder, decoding in software"));
+		m_forceSoftwareDecoder = true;
+		RestartDecoder();
+		return;
+	}
+
+	DisableVideo();
+}
+
+/**
+ * Drop the video, which can't be decoded, until the stream is closed
+ *
+ * The main stream continues with audio only (see cOutputDevice::VideoDisabledInPlayback()),
+ * so the playback doesn't wait for video, which never comes.
+ */
+void cVideoStream::DisableVideo(void)
+{
+	LOGERROR("videostream %s: %s: the video can't be decoded, drop it", m_identifier, __FUNCTION__);
+	if (!m_isPipStream)
+		Skins.QueueMessage(mtError, tr("The video can't be decoded, playing audio only"));
+
+	m_videoDisabled = true;
+	RestartDecoder();
+	ClearVdrCoreToDecoderQueue();
+}
+
+/**
  * Decodes a reassembled codec packet
  */
 void cVideoStream::DecodeInput(void)
 {
+	// the video can't be decoded, drop the packets, which were queued meanwhile
+	if (m_videoDisabled) {
+		if (!m_packets.IsEmpty())
+			ClearVdrCoreToDecoderQueue();
+		return;
+	}
+
 	// the decoder can't make progress, if the output is full
 	if (m_codecId == AV_CODEC_ID_NONE || m_pDrmBufferQueue->IsFull() || m_videoFilter.IsInputBufferFull()) {
 		m_watchdog.Progress(cTimeMs::Now());
@@ -528,9 +591,14 @@ void cVideoStream::DecodeInput(void)
 	// send packet to decoder
 	if (!m_packets.IsEmpty()) {
 		AVPacket *avpkt = m_packets.Peek();
-		if (SendPacket(avpkt) == AVERROR(EIO) && m_pDecoder->IsHardwareDecoder()) {
+		int ret = SendPacket(avpkt);
+		if (ret == AVERROR(EIO) && m_pDecoder->IsHardwareDecoder()) {
 			LOGWARNING("videostream %s: %s: the decoder failed, restart it", m_identifier, __FUNCTION__);
 			RestartDecoder();
+			return;
+		}
+		if (ret == AVERROR(ENOMEM)) {
+			HandleOutOfMemory();
 			return;
 		}
 	}
@@ -540,10 +608,14 @@ void cVideoStream::DecodeInput(void)
 	int ret = ReceiveFrame(&frame);
 	if (!ret) {
 		m_watchdog.Progress(cTimeMs::Now());
+		m_outOfMemoryRestarts = 0;
 		RenderFrame(frame);
 	} else if (ret == AVERROR(EIO) && m_pDecoder->IsHardwareDecoder()) {
 		LOGWARNING("videostream %s: %s: the decoder failed, restart it", m_identifier, __FUNCTION__);
 		RestartDecoder();
+		return;
+	} else if (ret == AVERROR(ENOMEM)) {
+		HandleOutOfMemory();
 		return;
 	}
 
@@ -566,8 +638,8 @@ void cVideoStream::DecodeInput(void)
 		if (m_pConfig->GetDecoderNeedsMaxPackets() < m_pDecoder->GetPacketsSent())
 			m_pConfig->SetDecoderNeedsMaxPackets(m_pDecoder->GetPacketsSent());
 
-		// fallback to software decoder if configured and hw decoder fails
-		if (m_decoderFallbackToSwNumPkts && m_pDecoder->GetPacketsSent() > m_decoderFallbackToSwNumPkts) {
+		// fallback to software decoder if configured and hw decoder fails (the rejected packets count, too)
+		if (m_decoderFallbackToSwNumPkts && m_pDecoder->GetPacketsSent() + m_pDecoder->GetPacketsRejected() > m_decoderFallbackToSwNumPkts) {
 			LOGWARNING("videostream %s: %s: Could not decode frame after %d packets sent, fallback to software decoder!", m_identifier, __FUNCTION__, m_decoderFallbackToSwNumPkts);
 			if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, m_decoderFallbackToSwNumPkts))
 				LOGFATAL("videostream %s: %s: Could not reopen the decoder (sw fallback)!", m_identifier, __FUNCTION__);

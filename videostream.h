@@ -87,6 +87,7 @@ public:
 	void ResetInputPts(void) { m_inputPts = AV_NOPTS_VALUE; }                      ///< forget the input pts
 	void GetVideoSize(int *, int *, double *);
 	int GetVideoPacketMax(void) { return VIDEO_PACKET_MAX; }  ///< get the size of the packet queue
+	bool IsVideoDisabled(void) { return m_videoDisabled; }    ///< true, if the video can't be decoded and is dropped (see DisableVideo())
 
 	// Filter
 	void CancelFilterThread(void);
@@ -121,6 +122,11 @@ private:
 	bool m_deinterlacerDeactivated;                 ///< set, if the deinterlacer should be disabled temporarily (trickspeed, stillpicture, pip)
 	bool m_useDeinterlacer = false;                 ///< set, if the deinterlacer is used
 	int m_decoderFallbackToSwNumPkts = 22;          ///< fallback to sw decoder if hw decoder fails after the given number of packets sent
+
+	static constexpr int MAX_OUT_OF_MEMORY_RESTARTS = 3; ///< restarts of a hw decoder without memory, before the sw decoder is used
+	int m_outOfMemoryRestarts = 0;                       ///< restarts of the hw decoder without memory since the last frame
+	bool m_forceSoftwareDecoder = false;                 ///< use the sw decoder until the stream is closed
+	std::atomic<bool> m_videoDisabled = false;           ///< the video can't be decoded and is dropped until the stream is closed
 
 	static constexpr int DECODER_STALL_TIMEOUT_MS = 2000;  ///< a hw decoder without a frame for this time is restarted
 	cDecoderWatchdog m_watchdog{DECODER_STALL_TIMEOUT_MS}; ///< detects a stalled hw decoder
@@ -167,6 +173,8 @@ private:
 	void UpdateStreamInfo(const AVFrame *);
 	void CheckForcingFrameDecode(void);
 	bool OpenDecoder(void);
+	void HandleOutOfMemory(void);
+	void DisableVideo(void);
 	bool ParseH264Packet(AVPacket *);
 	bool PacketDropNeeded(AVPacket *);
 	int64_t PtsToMs(int64_t pts) { return pts * av_q2d(m_timebase) * 1000; }  ///< convert a pts of the stream timebase to ms

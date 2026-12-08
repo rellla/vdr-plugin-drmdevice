@@ -809,6 +809,9 @@ bool cVideoRender::DisplayFrame(void)
 	} else if (m_pDevice->AudioArrivedInVideoOnlyPlayback()) {
 		LOGDEBUG("videorender: %s: audio arrived in a video only playback, resync", __FUNCTION__);
 		m_eventQueue.push_back(ResyncEvent{});
+	} else if (m_pDevice->VideoDisabledInPlayback()) {
+		LOGDEBUG("videorender: %s: the video can't be decoded, resync with audio only", __FUNCTION__);
+		m_eventQueue.push_back(ResyncEvent{});
 	} else if (m_pDevice->CheckPlaybackStartConditions())
 		m_eventQueue.push_back(BufferingThresholdReachedEvent{});
 

@@ -487,7 +487,12 @@ The values are grouped like the sections of the setup menu.
 
 	drmdevice.DecoderFallbackToSwNumPkts = 22
 		maximum number of packets (at least 22) sent to the hardware decoder
-		until the software fallback jumps in
+		until the software fallback jumps in (the rejected packets count, too)
+
+	A hardware decoder without memory (e.g. the CMA memory is used up by a UHD
+	video) is restarted up to 3 times, then the software decoder is used for
+	the stream (regardless of DecoderFallbackToSw). If it fails, too, the video
+	is dropped and the audio plays alone. The skin shows a message.
 
 	drmdevice.DecoderWatchdog = 1
 		0 = off

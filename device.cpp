@@ -805,6 +805,10 @@ int cOutputDevice::PlayVideo(const uchar *data, int size)
 	if (IsDetached())
 		return size;
 
+	// the video can't be decoded (see cVideoStream::DisableVideo())
+	if (m_pVideoStream->IsVideoDisabled())
+		return size;
+
 	m_receivedVideo = true;
 
 	return PlayVideoInternal(m_pVideoStream, &m_videoReassemblyBuffer, data, size, Transferring(), true);
@@ -1418,7 +1422,7 @@ void cOutputDevice::SetDisplayModePlayback(int playback)
  */
 bool cOutputDevice::VideoArrivedInAudioOnlyPlayback(void)
 {
-	return m_pStateMachine->GetState() == PLAY && m_playbackMode == AUDIO_ONLY && m_receivedVideo;
+	return m_pStateMachine->GetState() == PLAY && m_playbackMode == AUDIO_ONLY && m_receivedVideo && !m_pVideoStream->IsVideoDisabled();
 }
 
 /**
@@ -1435,6 +1439,19 @@ bool cOutputDevice::VideoArrivedInAudioOnlyPlayback(void)
 bool cOutputDevice::AudioArrivedInVideoOnlyPlayback(void)
 {
 	return m_pStateMachine->GetState() == PLAY && m_playbackMode == VIDEO_ONLY && m_receivedAudio;
+}
+
+/**
+ * Check, if the video can't be decoded anymore during a playback with video
+ *
+ * The video stream drops the video then (see cVideoStream::DisableVideo()), so a
+ * resync is needed to continue with audio only.
+ *
+ * @return true, if a resync is needed
+ */
+bool cOutputDevice::VideoDisabledInPlayback(void)
+{
+	return m_pStateMachine->GetState() == PLAY && m_playbackMode != AUDIO_ONLY && m_pVideoStream->IsVideoDisabled();
 }
 
 /**
@@ -1470,7 +1487,8 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 		return false;
 
 	bool audioHasInputPts = m_pAudio->HasInputPts();
-	bool videoHasInputPts = m_pVideoStream->HasInputPts();
+	// video, which can't be decoded, is dropped (see cVideoStream::DisableVideo())
+	bool videoHasInputPts = m_pVideoStream->HasInputPts() && !m_pVideoStream->IsVideoDisabled();
 	bool videoHasOutputPts = m_pRender->GetOutputPtsMs() != AV_NOPTS_VALUE;
 
 	// A player waits for empty buffers (e.g. the dvd plugin before a still picture or the mediaplayer
@@ -1482,7 +1500,7 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 
 	// Assume audio only or video only if no PES fragment from the other stream has been received, while the buffering threshold of the other stream is reached.
 	// Check for buffer fill level only if at least one PES packet was reassembled and pushed to the respective decoder.
-	bool audioOnly = audioHasInputPts && !videoHasInputPts && m_receivedAudio && !m_receivedVideo;
+	bool audioOnly = audioHasInputPts && !videoHasInputPts && m_receivedAudio && (!m_receivedVideo || m_pVideoStream->IsVideoDisabled());
 	bool videoOnly = !audioHasInputPts && videoHasInputPts && !m_receivedAudio && m_receivedVideo;
 
 	const int64_t bufferFillLevelThresholdMs = GetBufferFillLevelThresholdMs();
