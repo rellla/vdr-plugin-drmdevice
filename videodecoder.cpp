@@ -438,8 +438,11 @@ int cVideoDecoder::SendPacket(const AVPacket *avpkt)
 
 	ret = avcodec_send_packet(m_pVideoCtx, avpkt);
 	if (ret) {
-		if (ret != AVERROR(EAGAIN))
+		if (ret != AVERROR(EAGAIN)) {
 			LOGDEBUG2(L_CODEC, "videocodec: %s: %s: send_packet ret: %s", m_identifier, __FUNCTION__, av_err2str(ret));
+			if (ret != AVERROR_EOF)
+				m_cntRejected++;
+		}
 		return ret;
 	}
 

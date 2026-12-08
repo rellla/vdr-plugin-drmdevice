@@ -49,6 +49,7 @@ public:
 	bool IsHardwareDecoder(void) { return m_isHardwareDecoder; } ///< true, if a hardware decoder is used
 	const char *Name(void) { return m_pCodecString; }            ///< get the codec name
 	int GetPacketsSent(void) { return m_cntPacketsSent; }        ///< number of packets sent since the decoder was opened
+	int GetPacketsRejected(void) { return m_cntRejected; }       ///< number of packets rejected with an error since the decoder was opened
 	int GetFramesReceived(void) { return m_cntFramesReceived; }  ///< number of frames received since the decoder was opened
 
 private:
@@ -58,10 +59,11 @@ private:
 	std::mutex m_mutex;                     ///< mutex to lock codec context
 	int m_cntPacketsSent = 0;               ///< number of packets sent to decoder
 	int m_cntFramesReceived = 0;            ///< number of decoded frames received from decoder
+	int m_cntRejected = 0;                  ///< number of packets rejected by the decoder with an error
 	std::atomic<bool> m_isHardwareDecoder = false; ///< true, if this is a hardware decoder
 
 	int GetExtraData(const AVPacket *);
-	void ResetPacketCounter(void) { m_cntPacketsSent = m_cntFramesReceived = 0; }  ///< reset the packet and frame counters
+	void ResetPacketCounter(void) { m_cntPacketsSent = m_cntFramesReceived = m_cntRejected = 0; }  ///< reset the packet and frame counters
 };
 
 #endif

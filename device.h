@@ -261,6 +261,7 @@ public:
 	void TriggerDetachEvent(void);
 	bool VideoArrivedInAudioOnlyPlayback(void);
 	bool AudioArrivedInVideoOnlyPlayback(void);
+	bool VideoDisabledInPlayback(void);
 	bool TryResetPipStream(void);
 
 	void LeaveState(State);

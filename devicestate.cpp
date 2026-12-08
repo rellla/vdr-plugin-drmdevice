@@ -350,7 +350,7 @@ void cOutputDevice::SetTrickSpeed(double speed, bool active, bool forward)
 bool cOutputDevice::SchedulePlaybackStart(void)
 {
 	bool receivedAudio = m_pAudio->HasInputPts();
-	bool receivedVideo = m_pVideoStream->HasInputPts();
+	bool receivedVideo = m_pVideoStream->HasInputPts() && !m_pVideoStream->IsVideoDisabled();
 
 	if (receivedAudio && receivedVideo) {
 		m_playbackMode = AUDIO_AND_VIDEO;
