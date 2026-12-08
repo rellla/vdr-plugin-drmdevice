@@ -238,7 +238,11 @@ The values are grouped like the sections of the setup menu.
 		    its EDID, a video with a transfer function (PQ or HLG), which the TV
 		    doesn't report, is output as SDR
 
-	drmdevice.VideoDisplayMode = 0
+	drmdevice.VideoDisplayModeLive = 0
+	drmdevice.VideoDisplayModeReplay = 0
+	drmdevice.VideoDisplayModeMediaplayer = 0
+		display mode of the live view, a replay (also of other plugins) and the
+		mediaplayer of the plugin (the former drmdevice.VideoDisplayMode sets all)
 		0  = use the display mode, which was either set by command line or
 		     autodetected at plugin start
 		1  = display mode follows video resolution (width, height, refresh rate)

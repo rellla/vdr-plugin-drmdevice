@@ -465,6 +465,7 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 {
 	m_pSource = (char *) malloc(1 + strlen(url));
 	strcpy(m_pSource, url);
+	m_pDevice->SetMediaplayerActive(true);    // selects the display mode, when the player is attached
 
 	m_isPlaylist = IsM3UPlaylist(m_pSource);
 	if (m_isPlaylist) {
@@ -482,6 +483,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	m_stopFile = true;
 	Cancel(3);
 	Detach();
+	m_pDevice->SetMediaplayerActive(false);
 	CloseFile();
 	free(m_pSource);
 

@@ -190,7 +190,12 @@ void cDeviceSetupMenu::Create(int current)
 	//
 	if (m_section == SECTION_VIDEO) {
 		Add(new cMenuEditStraItem(tr("Enable HDR"), &m_cVideoEnableHDR, 3, m_hdrModes));
-		Add(new cMenuEditStraItem(tr("Display mode"), &m_cVideoDisplayMode, m_displayModePtrs.size(), m_displayModePtrs.data()));
+		Add(new cMenuEditStraItem(tr("Display mode live TV"), &m_cVideoDisplayMode[DISPLAY_MODE_LIVE],
+			m_displayModePtrs[DISPLAY_MODE_LIVE].size(), m_displayModePtrs[DISPLAY_MODE_LIVE].data()));
+		Add(new cMenuEditStraItem(tr("Display mode replay"), &m_cVideoDisplayMode[DISPLAY_MODE_REPLAY],
+			m_displayModePtrs[DISPLAY_MODE_REPLAY].size(), m_displayModePtrs[DISPLAY_MODE_REPLAY].data()));
+		Add(new cMenuEditStraItem(tr("Display mode mediaplayer"), &m_cVideoDisplayMode[DISPLAY_MODE_MEDIAPLAYER],
+			m_displayModePtrs[DISPLAY_MODE_MEDIAPLAYER].size(), m_displayModePtrs[DISPLAY_MODE_MEDIAPLAYER].data()));
 		Add(new cMenuEditStraItem(tr("Enable fast channel switch"), &m_cVideoChannelSwitchMode, m_channelSwitchModePtrs.size(), m_channelSwitchModePtrs.data()));
 		Add(new cMenuEditBoolItem(tr("Keep the last picture at a channel switch"), &m_cVideoKeepLastFrame));
 		for (int i = 0; i < cDeviceConfig::ZOOM_LEVELS; i++)
@@ -480,7 +485,8 @@ void cDeviceSetupMenu::LoadValues(void)
 	// Video
 	//
 	m_cVideoEnableHDR          = m_pConfig->ConfigVideoEnableHDR;
-	m_cVideoDisplayMode        = m_pConfig->ConfigVideoDisplayMode;
+	for (int i = 0; i < DISPLAY_MODE_PLAYBACKS; i++)
+		m_cVideoDisplayMode[i] = m_pConfig->ConfigVideoDisplayMode[i];
 	m_cVideoChannelSwitchMode  = m_pConfig->ConfigVideoChannelSwitchMode;
 	m_cVideoKeepLastFrame      = m_pConfig->ConfigVideoKeepLastFrame;
 	for (int i = 0; i < cDeviceConfig::ZOOM_LEVELS; i++)
@@ -569,55 +575,56 @@ void cDeviceSetupMenu::LoadValues(void)
 }
 
 /**
- * Build the texts of the display modes
+ * Build the texts of the display modes of each playback
  *
  * The order is the one of the setup values: default, match video, match video
- * (interlaced) and the modes of the display. The automatic modes show the
- * current mode.
+ * (interlaced) and the modes of the display. The automatic modes of the current
+ * playback show the current mode.
  */
 void cDeviceSetupMenu::BuildDisplayModeList(void)
 {
-	m_displayMode.clear();
+	for (int playback = 0; playback < DISPLAY_MODE_PLAYBACKS; playback++) {
+		std::vector<std::string> &displayMode = m_displayMode[playback];
+		int mode = playback == m_pConfig->DisplayModePlayback ? m_pConfig->ConfigVideoDisplayMode[playback] : -1;
 
-	// CONFIG_DISPLAY_MODE_DEFAULT = 0
-	m_displayMode.push_back(*cString::sprintf(tr("default %dx%d@%.2f%s"),
-		m_pConfig->AutoDetectedDrmMode.width,
-		m_pConfig->AutoDetectedDrmMode.height,
-		m_pConfig->AutoDetectedDrmMode.refreshRateHz,
-		m_pConfig->AutoDetectedDrmMode.interlaced ? "i" : ""));
+		displayMode.clear();
 
-	// CONFIG_DISPLAY_MODE_FOLLOW_VIDEO = 1
-	if (m_pConfig->ConfigVideoDisplayMode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO)
-		m_displayMode.push_back(*cString::sprintf(tr("match video %dx%d@%.2f%s"),
-			m_pConfig->CurrentDrmMode.width,
-			m_pConfig->CurrentDrmMode.height,
-			m_pConfig->CurrentDrmMode.refreshRateHz,
-			m_pConfig->CurrentDrmMode.interlaced ? "i" : ""));
-	else
-		m_displayMode.push_back(tr("match video"));
+		// CONFIG_DISPLAY_MODE_DEFAULT = 0
+		displayMode.push_back(*cString::sprintf(tr("default %dx%d@%.2f%s"),
+			m_pConfig->AutoDetectedDrmMode.width,
+			m_pConfig->AutoDetectedDrmMode.height,
+			m_pConfig->AutoDetectedDrmMode.refreshRateHz,
+			m_pConfig->AutoDetectedDrmMode.interlaced ? "i" : ""));
 
-	// CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED = 2
-	if (m_pConfig->ConfigVideoDisplayMode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED)
-		m_displayMode.push_back(*cString::sprintf(tr("match video (interlaced) %dx%d@%.2f%s"),
-			m_pConfig->CurrentDrmMode.width,
-			m_pConfig->CurrentDrmMode.height,
-			m_pConfig->CurrentDrmMode.refreshRateHz,
-			m_pConfig->CurrentDrmMode.interlaced ? "i" : ""));
-	else
-		m_displayMode.push_back(tr("match video (interlaced)"));
+		// CONFIG_DISPLAY_MODE_FOLLOW_VIDEO = 1
+		if (mode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO)
+			displayMode.push_back(*cString::sprintf(tr("match video %dx%d@%.2f%s"),
+				m_pConfig->CurrentDrmMode.width,
+				m_pConfig->CurrentDrmMode.height,
+				m_pConfig->CurrentDrmMode.refreshRateHz,
+				m_pConfig->CurrentDrmMode.interlaced ? "i" : ""));
+		else
+			displayMode.push_back(tr("match video"));
 
-	// CONFIG_DISPLAY_MODE_MANUAL = 3
-	for (size_t i = CONFIG_DISPLAY_MODE_MANUAL; i < m_pConfig->CollectedDrmModes.size() + CONFIG_DISPLAY_MODE_MANUAL; i++) {
-		m_displayMode.push_back(*cString::sprintf("%dx%d@%.2f%s",
-			m_pConfig->CollectedDrmModes[i - CONFIG_DISPLAY_MODE_MANUAL].width,
-			m_pConfig->CollectedDrmModes[i - CONFIG_DISPLAY_MODE_MANUAL].height,
-			m_pConfig->CollectedDrmModes[i - CONFIG_DISPLAY_MODE_MANUAL].refreshRateHz,
-			m_pConfig->CollectedDrmModes[i - CONFIG_DISPLAY_MODE_MANUAL].interlaced ? "i" : ""));
+		// CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED = 2
+		if (mode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED)
+			displayMode.push_back(*cString::sprintf(tr("match video (interlaced) %dx%d@%.2f%s"),
+				m_pConfig->CurrentDrmMode.width,
+				m_pConfig->CurrentDrmMode.height,
+				m_pConfig->CurrentDrmMode.refreshRateHz,
+				m_pConfig->CurrentDrmMode.interlaced ? "i" : ""));
+		else
+			displayMode.push_back(tr("match video (interlaced)"));
+
+		// CONFIG_DISPLAY_MODE_MANUAL = 3
+		for (const sDrmMode &drmMode : m_pConfig->CollectedDrmModes)
+			displayMode.push_back(*cString::sprintf("%dx%d@%.2f%s",
+				drmMode.width, drmMode.height, drmMode.refreshRateHz, drmMode.interlaced ? "i" : ""));
+
+		m_displayModePtrs[playback].clear();
+		for (auto &text : displayMode)
+			m_displayModePtrs[playback].push_back(text.c_str());
 	}
-
-	m_displayModePtrs.clear();
-	for (auto &s : m_displayMode)
-		m_displayModePtrs.push_back(s.c_str());
 }
 
 /** Build the texts of the modes of the fast channel switch */
@@ -688,12 +695,29 @@ void cDeviceSetupMenu::Store(void)
 	// Video
 	//
 	bool hdrChanged = StoreChanged("VideoEnableHDR", m_pConfig->ConfigVideoEnableHDR, m_cVideoEnableHDR);
-	bool displayModeChanged = m_pConfig->ConfigVideoDisplayMode != m_cVideoDisplayMode;
-	if (displayModeChanged) {
-		m_pConfig->ConfigVideoDisplayMode = m_cVideoDisplayMode;
-		// only save default and auto adjusted modes
-		if (m_pConfig->ConfigVideoDisplayMode < CONFIG_DISPLAY_MODE_MANUAL)
-			SetupStore("VideoDisplayMode", m_cVideoDisplayMode);
+	static const char *displayModeNames[DISPLAY_MODE_PLAYBACKS] = { "VideoDisplayModeLive", "VideoDisplayModeReplay", "VideoDisplayModeMediaplayer" };
+	bool displayModeChanged = false;
+	bool displayModeStored = false;
+	bool displayModeManual = false;
+	for (int i = 0; i < DISPLAY_MODE_PLAYBACKS; i++) {
+		// a manual mode isn't stored
+		displayModeManual |= m_cVideoDisplayMode[i] >= CONFIG_DISPLAY_MODE_MANUAL;
+		if (m_pConfig->ConfigVideoDisplayMode[i] == m_cVideoDisplayMode[i])
+			continue;
+
+		m_pConfig->ConfigVideoDisplayMode[i] = m_cVideoDisplayMode[i];
+		displayModeStored |= m_cVideoDisplayMode[i] < CONFIG_DISPLAY_MODE_MANUAL;
+		// only the mode of the current playback is changed now
+		displayModeChanged |= i == m_pConfig->DisplayModePlayback;
+	}
+	// The former VideoDisplayMode sets all playbacks, so all of them are stored, before it is removed.
+	if (displayModeStored) {
+		for (int i = 0; i < DISPLAY_MODE_PLAYBACKS; i++) {
+			if (m_cVideoDisplayMode[i] < CONFIG_DISPLAY_MODE_MANUAL)
+				SetupStore(displayModeNames[i], m_cVideoDisplayMode[i]);
+		}
+		if (!displayModeManual)
+			SetupStore("VideoDisplayMode");
 	}
 	if (StoreChanged("VideoChannelSwitchMode", m_pConfig->ConfigVideoChannelSwitchMode, m_cVideoChannelSwitchMode))
 		m_pDevice->SetChannelSwitchMode(static_cast<ChannelSwitchMode>(m_pConfig->ConfigVideoChannelSwitchMode));
@@ -854,5 +878,5 @@ void cDeviceSetupMenu::Store(void)
 		audio->SetEqualizer(m_pConfig->ConfigAudioEq, m_pConfig->ConfigAudioEqBand);
 
 	if (displayModeChanged)
-		m_pDevice->SetDisplayMode(m_pConfig->ConfigVideoDisplayMode);
+		m_pDevice->SetDisplayMode(m_pConfig->GetDisplayMode());
 }
