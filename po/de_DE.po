@@ -213,8 +213,14 @@ msgstr "Wiedergabegeschwindigkeit (%)"
 msgid "Enable HDR"
 msgstr "Aktiviere HDR"
 
-msgid "Display mode"
-msgstr "Anzeigemodus"
+msgid "Display mode live TV"
+msgstr "Anzeigemodus Live-TV"
+
+msgid "Display mode replay"
+msgstr "Anzeigemodus Wiedergabe"
+
+msgid "Display mode mediaplayer"
+msgstr "Anzeigemodus Mediaplayer"
 
 msgid "Enable fast channel switch"
 msgstr "Aktiviere schnelles Umschalten"

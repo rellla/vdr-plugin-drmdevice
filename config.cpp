@@ -25,6 +25,18 @@
 #include "logger.h"
 
 /**
+ * Limit a display mode of the setup.conf to the stored ones (a manual mode isn't stored)
+ *
+ * @param value     value as string
+ *
+ * @return          display mode (enum ConfigDisplayModes)
+ */
+static int DisplayModeValue(const char *value)
+{
+	return std::clamp(atoi(value), static_cast<int>(CONFIG_DISPLAY_MODE_DEFAULT), static_cast<int>(CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED));
+}
+
+/**
  * Parse setup parameters
  *
  * @param name      paramter name (case sensetive)
@@ -42,7 +54,10 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 
 	// Video
 	} else if (!strcasecmp(name, "VideoEnableHDR"))        { ConfigVideoEnableHDR = std::clamp(atoi(value), static_cast<int>(HDR_OFF), static_cast<int>(HDR_AUTO));
-	} else if (!strcasecmp(name, "VideoDisplayMode"))      { ConfigVideoDisplayMode = std::min(atoi(value), static_cast<int>(CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED));
+	} else if (!strcasecmp(name, "VideoDisplayMode"))      { for (int &mode : ConfigVideoDisplayMode) mode = DisplayModeValue(value);  // former setting of all playbacks
+	} else if (!strcasecmp(name, "VideoDisplayModeLive"))  { ConfigVideoDisplayMode[DISPLAY_MODE_LIVE] = DisplayModeValue(value);
+	} else if (!strcasecmp(name, "VideoDisplayModeReplay")){ ConfigVideoDisplayMode[DISPLAY_MODE_REPLAY] = DisplayModeValue(value);
+	} else if (!strcasecmp(name, "VideoDisplayModeMediaplayer")) { ConfigVideoDisplayMode[DISPLAY_MODE_MEDIAPLAYER] = DisplayModeValue(value);
 	} else if (!strcasecmp(name, "VideoChannelSwitchMode")){ ConfigVideoChannelSwitchMode = atoi(value);
 	} else if (!strcasecmp(name, "VideoKeepLastFrame"))    { ConfigVideoKeepLastFrame = atoi(value) ? 1 : 0;
 	} else if (!strncasecmp(name, "ZoomLevel", 9) && name[9] >= '1' && name[9] < '1' + ZOOM_LEVELS && !name[10]) {

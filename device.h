@@ -166,6 +166,7 @@ public:
 	cAmbientService *Ambient(void) { return m_pAmbient; }  ///< get the ambient image service
 	void SetChannelSwitchMode(ChannelSwitchMode mode) { m_channelSwitchMode = mode; }  ///< set the channel switch mode
 	void SetDisplayMode(int);
+	void SetDisplayModePlayback(int);
 	/** true, if audio starts before a/v sync in transfer mode */
 	bool FastChannelSwitchAudioInTransferMode(void) { return m_channelSwitchMode == CHANNEL_SWITCH_FAST_AUDIO && Transferring(); }
 	/** true, if a fast channel switch mode is used in transfer mode */
@@ -220,6 +221,7 @@ public:
 	bool SetAudioCodec(enum AVCodecID, AVCodecParameters *, AVRational);
 	void SetVideoCodec(enum AVCodecID, AVCodecParameters *, AVRational);
 	void SetMediaStreams(bool, bool);
+	void SetMediaplayerActive(bool active) { m_mediaplayerActive = active; }  ///< the mediaplayer of the plugin plays (selects its display mode)
 	int PlayAudioPkts(AVPacket *);
 	int PlayVideoPkts(AVPacket *);
 	void StillPicturePkt(AVPacket *);
@@ -311,6 +313,7 @@ private:
 	std::atomic<ChannelSwitchMode> m_channelSwitchMode = CHANNEL_SWITCH_AVSYNC;
 	bool m_logPlaybackStart = true;                 ///< log the duration until the playback started
 	bool m_liveTv = false;                          ///< the playback is the live view (transfer mode), its last picture stays at a channel switch
+	std::atomic<bool> m_mediaplayerActive = false;  ///< the mediaplayer of the plugin plays (see SetMediaplayerActive())
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)

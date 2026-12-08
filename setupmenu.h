@@ -54,7 +54,7 @@ protected:
 
 	// Video
 	int m_cVideoEnableHDR;
-	int m_cVideoDisplayMode;
+	int m_cVideoDisplayMode[DISPLAY_MODE_PLAYBACKS];
 	int m_cVideoChannelSwitchMode;
 	int m_cVideoKeepLastFrame;
 	int m_cZoomLevel[cDeviceConfig::ZOOM_LEVELS];
@@ -146,8 +146,9 @@ private:
 	cOutputDevice *m_pDevice;                          ///< pointer to the device
 	cDeviceConfig *m_pConfig;                          ///< pointer to the config
 
-	std::vector<std::string> m_displayMode;            ///< texts of the display mode selection
-	std::vector<const char *> m_displayModePtrs;       ///< pointers to m_displayMode for cMenuEditStraItem
+	std::vector<std::string> m_displayMode[DISPLAY_MODE_PLAYBACKS];      ///< texts of the display mode selection of each playback
+	std::vector<const char *> m_displayModePtrs[DISPLAY_MODE_PLAYBACKS]; ///< pointers to m_displayMode for cMenuEditStraItem
+
 	const char *m_passthroughModes[3];                 ///< texts of the passthrough mode selection
 	const char *m_hdrModes[3];                         ///< texts of the HDR mode selection
 	const char *m_dropDamagedVideoModes[3];            ///< texts of the drop damaged video selection

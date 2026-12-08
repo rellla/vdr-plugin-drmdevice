@@ -513,6 +513,8 @@ bool cOutputDevice::SetPlayMode(ePlayMode play_mode)
 	case pmVideoOnly:
 		m_logPlaybackStart = true;
 		m_liveTv = Transferring();
+		if (!IsDetached())
+			SetDisplayModePlayback(m_liveTv ? DISPLAY_MODE_LIVE : m_mediaplayerActive ? DISPLAY_MODE_MEDIAPLAYER : DISPLAY_MODE_REPLAY);
 		LOGDEBUG2(L_AV_SYNC, "TRACE: +%5dms SetPlayMode()", (int)durationSinceChannelSwitchMs);
 		TriggerEvent(PlayEvent{});
 		break;
@@ -1380,6 +1382,31 @@ void cOutputDevice::SetDisplayMode(int idx)
 			mode->width, mode->height, mode->refreshRateHz, mode->interlaced ? "i" : "");
 		m_pEventHandler->AddEvent(DisplayChangeEvent{*mode});
 	}
+}
+
+/**
+ * Select the display mode of the playback, which starts
+ *
+ * A mode, which follows the video, is set with the first frame of the new stream
+ * (see cVideoStream), the other ones are set at once.
+ *
+ * @param playback    the playback (enum DisplayModePlayback)
+ */
+void cOutputDevice::SetDisplayModePlayback(int playback)
+{
+	int oldMode = m_pConfig->GetDisplayMode();
+
+	m_pConfig->DisplayModePlayback = playback;
+	int mode = m_pConfig->GetDisplayMode();
+	if (mode == oldMode)
+		return;
+
+	LOGDEBUG("device: %s: playback %d uses display mode %d", __FUNCTION__, playback, mode);
+
+	// the next video stream sets the mode, which follows the video
+	m_pConfig->CurrentVideoDrmMode = {};
+	if (mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO && mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED)
+		SetDisplayMode(mode);
 }
 
 /**

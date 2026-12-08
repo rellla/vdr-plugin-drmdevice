@@ -79,6 +79,18 @@ enum ConfigDisplayModes {
 };
 
 /**
+ * Playbacks with an own display mode
+ *
+ * @ingroup drm
+ */
+enum DisplayModePlayback {
+	DISPLAY_MODE_LIVE,         ///< live view (transfer mode)
+	DISPLAY_MODE_REPLAY,       ///< replay of a recording or another player
+	DISPLAY_MODE_MEDIAPLAYER,  ///< mediaplayer of the plugin
+	DISPLAY_MODE_PLAYBACKS,    ///< number of the playbacks
+};
+
+/**
  * Channel switch modes
  *
  * @ingroup device
@@ -149,7 +161,7 @@ public:
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
-	int ConfigVideoDisplayMode = CONFIG_DISPLAY_MODE_DEFAULT; ///< display mode (enum ConfigDisplayModes)
+	int ConfigVideoDisplayMode[DISPLAY_MODE_PLAYBACKS] = {};  ///< display mode of each playback (enum ConfigDisplayModes, index enum DisplayModePlayback)
 	int ConfigVideoChannelSwitchMode = CHANNEL_SWITCH_AVSYNC; ///< channel switch mode (enum ChannelSwitchMode)
 	int ConfigVideoKeepLastFrame = 0;                         ///< the last picture stays on the screen at a channel switch (0: black)
 	/** zoom-in factor of the zoom levels in 1/10 % (0 = level disabled): +34.4% fills 2.39:1, +12.5% fills 2.00:1, +33.3% fills 16:9 letterboxed in 4:3 on 16:9 */
@@ -240,6 +252,8 @@ public:
 	sDrmMode CurrentVideoDrmMode;                       ///< currently used video drm mode
 	sDrmMode RequestedDrmMode;                          ///< is set to the requested mode which should be changed to
 
+	std::atomic<int> DisplayModePlayback = DISPLAY_MODE_LIVE; ///< current playback, which selects the display mode (enum DisplayModePlayback)
+
 	cDeviceConfig(void) = default;
 	bool SetupParse(const char *, const char *);
 	void PrintLogLevel(int);
@@ -247,6 +261,7 @@ public:
 	void SetDecoderNeedsMaxPackets(int);
 	int GetDecoderNeedsMaxPackets(void);
 	bool CompareCurrentMode(sDrmMode *);
+	int GetDisplayMode(void) { return ConfigVideoDisplayMode[DisplayModePlayback]; } ///< display mode of the current playback (enum ConfigDisplayModes)
 	void SetVideoStreamInfo(const sVideoStreamInfo &);
 	sVideoStreamInfo GetVideoStreamInfo(void);
 	void SetAudioStreamInfo(const sAudioStreamInfo &);
