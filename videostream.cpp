@@ -244,8 +244,11 @@ void cVideoStream::FlushDecoder(void)
 	m_lastFramePts = AV_NOPTS_VALUE;
 
 	if ((m_hardwareQuirks & QUIRK_CODEC_FLUSH_WORKAROUND) && m_pDecoder->IsHardwareDecoder()) {
-		if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, 0))
-			LOGFATAL("videostream %s: %s: Could not reopen the decoder (flush)!", m_identifier, __FUNCTION__);
+		// e.g. the memory of the hw decoder is used up: the decoder thread opens it again
+		if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, 0)) {
+			LOGWARNING("videostream %s: %s: Could not reopen the decoder (flush), restart it", m_identifier, __FUNCTION__);
+			RestartDecoder();
+		}
 	} else {
 		m_pDecoder->FlushBuffers();
 	}
@@ -294,14 +297,11 @@ bool cVideoStream::OpenDecoder(void)
 
 	bool frameHeld = m_pRender->IsLastFrameHeld();
 	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, m_forceSoftwareDecoder, !frameHeld)) {
-		// the sw decoder is the fallback of a hw decoder without memory
-		if (m_forceSoftwareDecoder && !frameHeld) {
+		// neither the hw nor the sw decoder can be opened
+		if (!frameHeld || !m_pRender->RequestHeldFrameRelease()) {
 			DisableVideo();
 			return false;
 		}
-
-		if (!frameHeld || !m_pRender->RequestHeldFrameRelease())
-			LOGFATAL("videostream %s: %s: Could not open the decoder!", m_identifier, __FUNCTION__);
 
 		LOGINFO("videostream %s: %s: the decoder failed to open, release the last frame of the previous stream and try again", m_identifier, __FUNCTION__);
 		return false;
@@ -642,7 +642,7 @@ void cVideoStream::DecodeInput(void)
 		if (m_decoderFallbackToSwNumPkts && m_pDecoder->GetPacketsSent() + m_pDecoder->GetPacketsRejected() > m_decoderFallbackToSwNumPkts) {
 			LOGWARNING("videostream %s: %s: Could not decode frame after %d packets sent, fallback to software decoder!", m_identifier, __FUNCTION__, m_decoderFallbackToSwNumPkts);
 			if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, m_decoderFallbackToSwNumPkts))
-				LOGFATAL("videostream %s: %s: Could not reopen the decoder (sw fallback)!", m_identifier, __FUNCTION__);
+				DisableVideo();
 		}
 	}
 }

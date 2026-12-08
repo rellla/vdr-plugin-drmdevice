@@ -213,7 +213,12 @@ int cVideoDecoder::Open(enum AVCodecID codecId, AVCodecParameters * par,
 			avcodec_free_context(&m_pVideoCtx);
 			LOGERROR("videocodec: %s: %s: Error creating HW context %s", m_identifier, __FUNCTION__,
 				type_name ? type_name : "unknown");
-			return -1;
+			if (!softwareFallback)
+				return -1;
+
+			// unlock here, otherwise we run into a deadlock
+			lock.unlock();
+			return Open(codecId, par, timebase, true);
 		}
 		m_pVideoCtx->hw_device_ctx = hwDeviceCtx;
 		m_pVideoCtx->pix_fmt = AV_PIX_FMT_DRM_PRIME;

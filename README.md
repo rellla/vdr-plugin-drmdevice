@@ -493,6 +493,7 @@ The values are grouped like the sections of the setup menu.
 	video) is restarted up to 3 times, then the software decoder is used for
 	the stream (regardless of DecoderFallbackToSw). If it fails, too, the video
 	is dropped and the audio plays alone. The skin shows a message.
+	A video, which no decoder can open, is dropped as well (VDR isn't exited).
 
 	drmdevice.DecoderWatchdog = 1
 		0 = off
