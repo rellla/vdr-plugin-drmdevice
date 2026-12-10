@@ -375,3 +375,19 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
 - The passthrough completes the burst, which was cut by a flush (e.g. a
   channel switch), with zeros, so the next bursts keep their period.
 - The Red key of the statistics resets the counters of the TS packets.
+
+2026-12-10: Version 2.5.2
+
+- The pip window at a channel switch can show black or the last picture of
+  the previous channel instead of being closed (setup PipChannelSwitchMode,
+  default closed).
+- The live view, a replay and the mediaplayer have their own display mode
+  (setup VideoDisplayModeLive, VideoDisplayModeReplay and
+  VideoDisplayModeMediaplayer, the former VideoDisplayMode sets all).
+- A hardware decoder without memory (e.g. the CMA memory is used up by a UHD
+  video) is restarted, then the software decoder is used. If it fails, too,
+  the playback continues with audio only. The playback doesn't stall anymore.
+- VDR isn't exited anymore, if the decoder can't be opened or reopened: the
+  video is dropped instead and the audio plays alone.
+- Fixed a slower start of the video at a channel switch with the held last
+  picture: its pts set the video clock of the new channel.
