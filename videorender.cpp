@@ -1666,6 +1666,17 @@ void cVideoRender::ReInitDisplayMode(void)
 	m_pDrmDevice->SetCrtcModeId(modeReq, modeID);
 	m_pDrmDevice->SetConnectorCrtcId(modeReq);
 
+	// The video and pip planes keep their position in the previous mode, a smaller mode may not contain
+	// them anymore (e.g. a scaled video or the pip window at the right): the commit would fail. Show black
+	// on the whole screen and hide the pip window, the next page flip positions them in the new mode.
+	cDrmPlane *videoPlane = m_pDrmDevice->VideoPlane();
+	videoPlane->SetParams(m_pDrmDevice->CrtcId(), m_bufBlack.Id(),
+		0, 0, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight(),
+		0, 0, m_bufBlack.Width(), m_bufBlack.Height());
+	videoPlane->SetPlane(modeReq);
+	if (m_pDrmDevice->HasPipPlane())
+		m_pDrmDevice->PipPlane()->ClearPlane(modeReq);
+
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
 		m_pDrmDevice->DestroyModeBlob(modeID);
