@@ -755,7 +755,9 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 	} else if (audioBehindVideoByMs > AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS &&
 	           !skipSync && !m_pAudio->IsPaused()) {
 		LogDroppedDuped(audioPtsMs, videoPtsMs, audioBehindVideoByMs);
-		m_framePresentationCounter++; // display the current video frame one period longer
+		// display the current video frame one frame period longer (in an interlaced display mode, a frame
+		// takes 2 page flips: one more page flip would only wait for the next top field, as without the dup)
+		m_framePresentationCounter += m_framesPerFlipCycle;
 	// Drop frame - max every second frame. Otherwise, the buffer gets drained immediately, if multiple frames in a row are dropped.
 	} else if (audioBehindVideoByMs < -AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS &&
 	           !m_lastFrameWasDropped && !skipSync && !m_pAudio->IsPaused()) {
