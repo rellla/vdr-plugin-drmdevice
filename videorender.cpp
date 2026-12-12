@@ -368,12 +368,12 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 
 	cDrmPlane *videoPlane = m_pDrmDevice->VideoPlane();
 
-	// get video size and position
+	// get video size and position: the rect was given for the screen size at that time, the display mode may have changed since
 	if (m_videoIsScaled) {
-		dispWidth = m_videoRect.Width();
-		dispHeight = m_videoRect.Height();
-		dispX = m_videoRect.X();
-		dispY = m_videoRect.Y();
+		dispX = m_videoRect.X() * dispWidth / m_videoRectScreen.Width();
+		dispY = m_videoRect.Y() * dispHeight / m_videoRectScreen.Height();
+		dispWidth = m_videoRect.Width() * dispWidth / m_videoRectScreen.Width();
+		dispHeight = m_videoRect.Height() * dispHeight / m_videoRectScreen.Height();
 	}
 
 	// fit frame into display
@@ -1867,6 +1867,7 @@ void cVideoRender::Exit(void)
 void cVideoRender::SetVideoOutputPosition(const cRect &rect)
 {
 	m_videoRect.Set(rect.Point(), rect.Size());
+	m_videoRectScreen.Set(m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight());
 
 	if (m_videoRect.IsEmpty())
 		m_videoIsScaled = false;

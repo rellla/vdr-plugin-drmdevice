@@ -344,6 +344,7 @@ private:
 	std::mutex m_grabMutex;             ///< mutex around grabbing
 
 	cRect m_videoRect;                  ///< rect of the currently displayed video
+	cSize m_videoRectScreen;            ///< screen size, for which the rect of the video was given
 	bool m_videoIsScaled = false;       ///< true, if the currently displayed video is scaled
 	int m_pipScalePercent;              ///< scale factor for pip
 	int m_pipLeftPercent;               ///< left margin for pip
