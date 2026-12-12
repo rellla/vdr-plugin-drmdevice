@@ -1707,6 +1707,10 @@ void cVideoRender::ReInitDisplayMode(void)
 	m_pDrmDevice->ModeAtomicFree(modeReq);
 	m_pDrmDevice->DestroyModeBlob(modeID);
 	SetVblankReference();
+
+	// set the osd plane in the new size
+	if (m_pBufOsd)
+		m_pBufOsd->MarkDirty();
 }
 
 /**
