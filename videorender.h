@@ -374,10 +374,13 @@ private:
 	std::atomic<cBufferStrategy *> m_pipBufferReuseStrategy = nullptr;     ///< strategy to select drm buffers
 	std::atomic<cDecodingStrategy *> m_decodingStrategy = nullptr;         ///< strategy for decoding setup
 	std::atomic<cDecodingStrategy *> m_pipDecodingStrategy = nullptr;      ///< strategy for decoding setup
+	static constexpr uint64_t VBLANK_REFERENCE_UNKNOWN = UINT64_MAX;       ///< the vblank counter can't be read
 	int m_framesPerFlipCycle = 1;                                          ///< number of pageflips over which a single video frame should be presented
 	                                                                       ///< 1 in progressive display mode
 	                                                                       ///< 2 in interlaced display mode, to skip the sync and present an (interleaved) frame 2 times
 	int m_flipCounter = 0;                                                 ///< page flip counter
+	std::atomic<uint64_t> m_vblankReference = VBLANK_REFERENCE_UNKNOWN;    ///< vblank counter after the modesetting (parity of the top field)
+	bool m_bottomFieldFirst = false;                                       ///< the last frame started with the bottom field (for the log)
 
 	cHdrMetadata m_pHdrMetadata;                             ///< hdr metadata object
 	bool m_hasDoneHdrModeset = false;                        ///< true, if we ever created an hdr blob and did a modesetting
@@ -415,6 +418,8 @@ private:
 	int64_t PtsToMs(int64_t);
 	void PushFrame(AVFrame *, bool, std::atomic<cBufferStrategy*> &, std::atomic<cDecodingStrategy*> &, cQueue<cDrmBuffer> *, cDrmBufferPool *, bool);
 	int GetFramePresentationCount(int64_t);
+	bool IsFrameTick(AVFrame *);
+	void SetVblankReference(void);
 	void SetHdrBlob(struct hdr_output_metadata);
 	void SetColorSpace(drmColorRange);
 	void RestoreColorSpace(void);

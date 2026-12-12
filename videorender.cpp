@@ -787,8 +787,6 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
  */
 bool cVideoRender::DisplayFrame(void)
 {
-	bool frameTick = m_flipCounter % m_framesPerFlipCycle == 0;
-
 	// the decoder thread can't open the new decoder, while the held frame keeps the previous one alive
 	if (m_heldFrameReleaseRequested.exchange(false)) {
 		if (m_lastFrameHeld) {
@@ -830,8 +828,11 @@ bool cVideoRender::DisplayFrame(void)
 		m_eventQueue.push_back(BufferUnderrunEvent{VIDEO});
 
 	cDrmBuffer *drmBuffer = nullptr;
-	if ((!m_videoPlaybackPaused || m_schedulePlaybackStartAtPtsMs != AV_NOPTS_VALUE) && m_framePresentationCounter == 0 && frameTick)
+	if ((!m_videoPlaybackPaused || m_schedulePlaybackStartAtPtsMs != AV_NOPTS_VALUE) && m_framePresentationCounter == 0) {
 		drmBuffer = m_drmBufferQueue.Peek();
+		if (drmBuffer && !IsFrameTick(drmBuffer->frame))
+			drmBuffer = nullptr;
+	}
 
 	cDrmBuffer *pipBuffer = m_pipDrmBufferQueue.Pop();
 
@@ -1387,6 +1388,58 @@ void cVideoRender::Reset(void)
 }
 
 /**
+ * Check, if a new frame can be presented with the next page flip
+ *
+ * In an interlaced display mode, a frame is presented with two page flips, one per field.
+ * A new frame must start with its first field, otherwise the fields are shown in the wrong
+ * order and the picture jitters (a progressive or deinterlaced frame starts with the top
+ * field, so the sink doesn't combine the fields of two frames). The page flips can't be
+ * counted for that: a missed vblank (e.g. while the OSD is drawn) would swap the fields.
+ * So the field is taken from the vblank counter of the kernel, relative to the vblank
+ * after the modesetting. The page flips are only counted, if it can't be read.
+ *
+ * @param frame     the next frame
+ * @return true, if the next page flip may present the frame
+ */
+bool cVideoRender::IsFrameTick(AVFrame *frame)
+{
+	if (m_framesPerFlipCycle == 1)
+		return true;
+
+	uint64_t sequence;
+	uint64_t reference = m_vblankReference;
+	if (reference == VBLANK_REFERENCE_UNKNOWN || m_pDrmDevice->GetVblankSequence(&sequence))
+		return m_flipCounter % m_framesPerFlipCycle == 0;
+
+	bool bottomFieldFirst = isBottomFieldFirstFrame(frame);
+	if (bottomFieldFirst != m_bottomFieldFirst) {
+		m_bottomFieldFirst = bottomFieldFirst;
+		LOGDEBUG2(L_DRM, "videorender: %s: the stream starts a frame with the %s field", __FUNCTION__, bottomFieldFirst ? "bottom" : "top");
+	}
+
+	// The next page flip is done with the next vblank. The first vblank after the modesetting
+	// starts the top field (vc4), a bottom field first frame starts one field later.
+	return (sequence + 1 - reference + bottomFieldFirst + m_pConfig->ConfigSwapFieldOrder) % 2 == 0;
+}
+
+/**
+ * Remember the vblank counter after a modesetting
+ *
+ * The parity of the vblank counter relative to this reference shows the field.
+ */
+void cVideoRender::SetVblankReference(void)
+{
+	uint64_t sequence;
+	if (m_pDrmDevice->GetVblankSequence(&sequence)) {
+		LOGDEBUG2(L_DRM, "videorender: %s: can't read the vblank counter (%d): %m", __FUNCTION__, errno);
+		sequence = VBLANK_REFERENCE_UNKNOWN;
+	} else
+		LOGDEBUG2(L_DRM, "videorender: %s: vblank counter %" PRIu64 " after the modesetting", __FUNCTION__, sequence);
+
+	m_vblankReference = sequence;
+}
+
+/**
  * Set the trickspeed parameters
  *
  * @param speed         trick speed value from VDR (0 = normal)
@@ -1621,6 +1674,7 @@ void cVideoRender::ReInitDisplayMode(void)
 
 	m_pDrmDevice->ModeAtomicFree(modeReq);
 	m_pDrmDevice->DestroyModeBlob(modeID);
+	SetVblankReference();
 }
 
 /**
@@ -1717,6 +1771,7 @@ int cVideoRender::Init(void)
 
 	m_pDrmDevice->DestroyModeBlob(modeID);
 	m_pDrmDevice->ModeAtomicFree(modeReq);
+	SetVblankReference();
 
 	m_osdShown = false;
 
