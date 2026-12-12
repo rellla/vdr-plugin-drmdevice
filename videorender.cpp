@@ -1689,6 +1689,15 @@ void cVideoRender::ReInitDisplayMode(void)
 	m_pDrmDevice->SetCrtcModeId(modeReq, modeID);
 	m_pDrmDevice->SetConnectorCrtcId(modeReq);
 
+	// the old plane positions may be outside of the new mode, the next page flip sets them again
+	cDrmPlane *videoPlane = m_pDrmDevice->VideoPlane();
+	videoPlane->SetParams(m_pDrmDevice->CrtcId(), m_bufBlack.Id(),
+		0, 0, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight(),
+		0, 0, m_bufBlack.Width(), m_bufBlack.Height());
+	videoPlane->SetPlane(modeReq);
+	if (m_pDrmDevice->HasPipPlane())
+		m_pDrmDevice->PipPlane()->ClearPlane(modeReq);
+
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
 		m_pDrmDevice->DestroyModeBlob(modeID);
