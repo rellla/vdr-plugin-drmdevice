@@ -1493,6 +1493,19 @@ int cDrmDevice::HandleEvent(void)
 }
 
 /**
+ * Get the counter and the time of the last vblank of the crtc
+ *
+ * @param[out] sequence    the number of the last vblank
+ * @param[out] ns          the time of the last vblank
+ * @retval    0 if successful
+ * @retval   -1 on error
+ */
+int cDrmDevice::GetVblank(uint64_t *sequence, uint64_t *ns)
+{
+	return drmCrtcGetSequence(m_fdDrm, m_crtcId, sequence, ns) ? -1 : 0;
+}
+
+/**
  * Init the event context
  */
 void cDrmDevice::InitEvent(void)

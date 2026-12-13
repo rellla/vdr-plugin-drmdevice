@@ -473,6 +473,16 @@ The values are grouped like the sections of the setup menu.
 		0 = deinterlacer active if available
 		1 = deinterlacer is disabled
 
+	drmdevice.SwapFieldOrder = 0
+		In an interlaced display mode, a frame must start with its first field,
+		otherwise the picture jitters. The fields are counted from the
+		modesetting and the field order is taken from the stream
+		(a progressive or deinterlaced frame starts with the top field). The
+		first field after the modesetting depends on the driver.
+		0 = the field order is detected (default)
+		1 = the detected field order is swapped (if the picture jitters
+		    permanently in an interlaced display mode)
+
 	drmdevice.DropDamagedVideo = 2
 		drop damaged video (lost TS packets) up to the next key frame,
 		if a hardware decoder is used (some hang on incomplete frames)

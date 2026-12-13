@@ -378,6 +378,12 @@ private:
 	                                                                       ///< 1 in progressive display mode
 	                                                                       ///< 2 in interlaced display mode, to skip the sync and present an (interleaved) frame 2 times
 	int m_flipCounter = 0;                                                 ///< page flip counter
+	uint64_t m_vblankSequence = 0;                                         ///< vblank counter at the last update of m_fieldCounter
+	uint64_t m_vblankNs = 0;                                               ///< time of this vblank (0: unknown, the page flips are counted)
+	uint64_t m_fieldCounter = 0;                                           ///< fields since the modesetting (even: top field)
+	bool m_vblankStepLogged = false;                                       ///< a different step of the vblank counter was logged
+	int m_bottomFieldFirst = -1;                                           ///< the last frame started with the bottom field (for the log, -1: unknown)
+	bool m_pageFlipped = false;                                            ///< the last DisplayFrame() did a page flip
 
 	cHdrMetadata m_pHdrMetadata;                             ///< hdr metadata object
 	bool m_hasDoneHdrModeset = false;                        ///< true, if we ever created an hdr blob and did a modesetting
@@ -415,6 +421,9 @@ private:
 	int64_t PtsToMs(int64_t);
 	void PushFrame(AVFrame *, bool, std::atomic<cBufferStrategy*> &, std::atomic<cDecodingStrategy*> &, cQueue<cDrmBuffer> *, cDrmBufferPool *, bool);
 	int GetFramePresentationCount(int64_t);
+	bool IsFrameTick(AVFrame *);
+	void SetVblankReference(void);
+	void UpdateFieldCounter(void);
 	void SetHdrBlob(struct hdr_output_metadata);
 	void SetColorSpace(drmColorRange);
 	void RestoreColorSpace(void);

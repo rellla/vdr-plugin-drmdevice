@@ -106,6 +106,20 @@ static inline bool isInterlacedFrame(AVFrame *frame)
 #endif
 }
 
+/**
+ * Check, if this is an interlaced frame, which starts with the bottom field
+ *
+ * @param frame    AVFrame
+ */
+static inline bool isBottomFieldFirstFrame(AVFrame *frame)
+{
+#if LIBAVUTIL_VERSION_INT < AV_VERSION_INT(58,7,100)
+	return frame->interlaced_frame && !frame->top_field_first;
+#else
+	return (frame->flags & AV_FRAME_FLAG_INTERLACED) && !(frame->flags & AV_FRAME_FLAG_TOP_FIELD_FIRST);
+#endif
+}
+
 #ifdef av_err2str
 #undef av_err2str
 /**
