@@ -133,6 +133,7 @@ public:
 	void RestoreCrtc(void);
 	int HandleEvent(void);
 	void InitEvent(void);
+	int GetVblank(uint64_t *, uint64_t *);
 
 	bool CanHandleHdr(void) { return m_hdrMetadata != 0; }  ///< true, if the connector supports HDR output metadata
 	int SinkHdrEotfs(void) const { return m_sinkHdrEotfs; } ///< EOTFs, which the sink reports in its EDID (::EdidEotf)

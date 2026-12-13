@@ -211,6 +211,7 @@ public:
 	// Expert Settings
 	int ConfigAdditionalBufferLengthMs = 0;     ///< config size ms of a/v buffer
 	bool ConfigDisableDeint = false;            ///< disable deinterlacer
+	int ConfigSwapFieldOrder = 0;               ///< swap the detected field order in an interlaced display mode
 	int ConfigDropDamagedVideo = DROP_DAMAGED_VIDEO_AUTO; ///< drop damaged video (lost TS packets) up to the next key frame (enum DropDamagedVideoMode)
 	bool ConfigDecoderFallbackToSw = false;     ///< fallback to software decoder if the hardware decoder fails
 	int ConfigDecoderFallbackToSwNumPkts = 22;  ///< maximum number of packets sent before fallback to sw decoder

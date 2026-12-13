@@ -116,6 +116,7 @@ protected:
 	// Expert settings
 	int m_cAdditionalBufferLengthMs;
 	int m_cDisableDeint;
+	int m_cSwapFieldOrder;
 	int m_cDropDamagedVideo;
 	int m_cDecoderFallbackToSw;
 	int m_cDecoderFallbackToSwNumPkts;

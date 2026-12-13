@@ -17,6 +17,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cinttypes>
+#include <cmath>
 #include <cstdint>
 #include <mutex>
 #include <vector>
@@ -290,6 +291,7 @@ void cVideoRender::SetColorSpace(drmColorRange colorRange)
 	}
 
 	m_pDrmDevice->ModeAtomicFree(modeReq);
+	SetVblankReference();
 
 	m_hasDoneHdrModeset = true;
 }
@@ -317,6 +319,7 @@ void cVideoRender::RestoreColorSpace(void)
 	}
 
 	m_pDrmDevice->ModeAtomicFree(modeReq);
+	SetVblankReference();
 
 	m_hasDoneHdrModeset = false;
 	m_colorRangeStored = false;
@@ -787,7 +790,8 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
  */
 bool cVideoRender::DisplayFrame(void)
 {
-	bool frameTick = m_flipCounter % m_framesPerFlipCycle == 0;
+	if (m_framesPerFlipCycle > 1)
+		UpdateFieldCounter();
 
 	// the decoder thread can't open the new decoder, while the held frame keeps the previous one alive
 	if (m_heldFrameReleaseRequested.exchange(false)) {
@@ -830,8 +834,11 @@ bool cVideoRender::DisplayFrame(void)
 		m_eventQueue.push_back(BufferUnderrunEvent{VIDEO});
 
 	cDrmBuffer *drmBuffer = nullptr;
-	if ((!m_videoPlaybackPaused || m_schedulePlaybackStartAtPtsMs != AV_NOPTS_VALUE) && m_framePresentationCounter == 0 && frameTick)
+	if ((!m_videoPlaybackPaused || m_schedulePlaybackStartAtPtsMs != AV_NOPTS_VALUE) && m_framePresentationCounter == 0) {
 		drmBuffer = m_drmBufferQueue.Peek();
+		if (drmBuffer && !IsFrameTick(drmBuffer->frame))
+			drmBuffer = nullptr;
+	}
 
 	cDrmBuffer *pipBuffer = m_pipDrmBufferQueue.Pop();
 
@@ -960,6 +967,7 @@ bool cVideoRender::DisplayFrame(void)
 	if (m_pAmbient)
 		m_pAmbient->Offer(m_pCurrentlyDisplayed, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight());
 
+	m_pageFlipped = pageFlipDone;
 	return pageFlipDone;
 }
 
@@ -1387,6 +1395,74 @@ void cVideoRender::Reset(void)
 }
 
 /**
+ * Check, if a new frame can be presented with the next page flip
+ *
+ * In an interlaced display mode, a frame must start with its first field. The fields are
+ * counted since the modesetting, because a missed vblank would swap the fields with
+ * counted page flips.
+ *
+ * @param frame     the next frame
+ * @return true, if the next page flip may present the frame
+ */
+bool cVideoRender::IsFrameTick(AVFrame *frame)
+{
+	// without page flips, a driver may not count the vblanks: the next frames follow the counter
+	if (m_framesPerFlipCycle == 1 || !m_pageFlipped)
+		return true;
+
+	if (!m_vblankNs)
+		return m_flipCounter % m_framesPerFlipCycle == 0;
+
+	bool bottomFieldFirst = isBottomFieldFirstFrame(frame);
+	if (bottomFieldFirst != m_bottomFieldFirst) {
+		m_bottomFieldFirst = bottomFieldFirst;
+		LOGDEBUG2(L_DRM, "videorender: %s: the stream starts a frame with the %s field", __FUNCTION__, bottomFieldFirst ? "bottom" : "top");
+	}
+
+	// the next page flip is done with the next vblank
+	return (m_fieldCounter + 1 + bottomFieldFirst + m_pConfig->ConfigSwapFieldOrder) % 2 == 0;
+}
+
+/**
+ * Remember the vblank after a modesetting, the fields are counted from there
+ */
+void cVideoRender::SetVblankReference(void)
+{
+	if (m_pDrmDevice->GetVblank(&m_vblankSequence, &m_vblankNs)) {
+		LOGDEBUG2(L_DRM, "videorender: %s: can't read the vblank counter (%d): %m", __FUNCTION__, errno);
+		m_vblankNs = 0;
+	} else
+		LOGDEBUG2(L_DRM, "videorender: %s: vblank counter %" PRIu64 " after the modesetting", __FUNCTION__, m_vblankSequence);
+
+	m_fieldCounter = 0;
+	m_vblankStepLogged = false;
+	m_bottomFieldFirst = -1;
+}
+
+/**
+ * Count the fields since the last call
+ *
+ * The fields are counted by the time of the vblanks: the vblank counter of some
+ * drivers doesn't count one per field in an interlaced display mode.
+ */
+void cVideoRender::UpdateFieldCounter(void)
+{
+	uint64_t sequence, ns;
+	if (!m_vblankNs || m_pDrmDevice->GetVblank(&sequence, &ns))
+		return;
+
+	int64_t fields = std::llround((int64_t)(ns - m_vblankNs) * m_refreshRateHz * m_framesPerFlipCycle / 1e9);
+	if (fields > 0 && sequence - m_vblankSequence != (uint64_t)fields && !m_vblankStepLogged) {
+		m_vblankStepLogged = true;
+		LOGDEBUG2(L_DRM, "videorender: %s: the vblank counter counted %" PRIu64 " for %" PRId64 " fields", __FUNCTION__, sequence - m_vblankSequence, fields);
+	}
+
+	m_fieldCounter += fields;
+	m_vblankSequence = sequence;
+	m_vblankNs = ns;
+}
+
+/**
  * Set the trickspeed parameters
  *
  * @param speed         trick speed value from VDR (0 = normal)
@@ -1621,6 +1697,7 @@ void cVideoRender::ReInitDisplayMode(void)
 
 	m_pDrmDevice->ModeAtomicFree(modeReq);
 	m_pDrmDevice->DestroyModeBlob(modeID);
+	SetVblankReference();
 }
 
 /**
@@ -1717,6 +1794,7 @@ int cVideoRender::Init(void)
 
 	m_pDrmDevice->DestroyModeBlob(modeID);
 	m_pDrmDevice->ModeAtomicFree(modeReq);
+	SetVblankReference();
 
 	m_osdShown = false;
 

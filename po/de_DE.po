@@ -451,6 +451,9 @@ msgstr "Video Einstellungen"
 msgid "Disable deinterlacer"
 msgstr "Deaktiviere Deinterlacer"
 
+msgid "Swap the field order (interlaced)"
+msgstr "Halbbildreihenfolge tauschen (interlaced)"
+
 msgid "Drop damaged video until key frame"
 msgstr "Beschädigtes Video bis Keyframe verwerfen"
 
