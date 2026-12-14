@@ -607,6 +607,27 @@ int cVideoRender::CommitBuffer(cDrmBuffer *buf, cDrmBuffer *pip)
 }
 
 /**
+ * Get the a/v sync threshold for the display mode
+ *
+ * A dropped or duplicated frame moves the video by a refresh period (a frame in an
+ * interlaced display mode). The threshold must be larger than half of it, otherwise the
+ * next frame is corrected in the other direction.
+ *
+ * @param thresholdMs      the threshold for short refresh periods
+ * @param refreshRateHz    refresh rate of the display mode
+ */
+static int AvSyncThresholdMs(int thresholdMs, double refreshRateHz)
+{
+	constexpr int jitterMs = 10; // a/v offset noise, so a corrected frame stays below the threshold
+
+	if (refreshRateHz <= 0)
+		return thresholdMs;
+
+	int halfRefreshPeriodMs = 1000 / refreshRateHz / 2;
+	return std::max(thresholdMs, halfRefreshPeriodMs + jitterMs);
+}
+
+/**
  * Log A/V sync debug message
  *
  * @param audioPtsMs               audio pts
@@ -617,10 +638,10 @@ void cVideoRender::LogDroppedDuped(int64_t audioPtsMs, int64_t videoPtsMs, int a
 {
 	bool logDropDup = true;
 
-	if (audioBehindVideoByMs > AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS) {
+	if (audioBehindVideoByMs > AvSyncThresholdMs(AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS, m_refreshRateHz)) {
 		m_framesDuped++;
 		m_pDevice->ReportFrameCorrection(0, 1);
-	} else if (audioBehindVideoByMs < -AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS) {
+	} else if (audioBehindVideoByMs < -AvSyncThresholdMs(AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS, m_refreshRateHz)) {
 		m_framesDropped++;
 		m_pDevice->ReportFrameCorrection(1, 0);
 	} else
@@ -755,13 +776,13 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 		m_pAudio->SetPaused(false);
 		m_resumeAudioScheduled = false;
 	// Duplicate frame
-	} else if (audioBehindVideoByMs > AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS &&
+	} else if (audioBehindVideoByMs > AvSyncThresholdMs(AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_MS, m_refreshRateHz) &&
 	           !skipSync && !m_pAudio->IsPaused()) {
 		LogDroppedDuped(audioPtsMs, videoPtsMs, audioBehindVideoByMs);
 		// display the current video frame one frame longer
 		m_framePresentationCounter += m_framesPerFlipCycle;
 	// Drop frame - max every second frame. Otherwise, the buffer gets drained immediately, if multiple frames in a row are dropped.
-	} else if (audioBehindVideoByMs < -AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS &&
+	} else if (audioBehindVideoByMs < -AvSyncThresholdMs(AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS, m_refreshRateHz) &&
 	           !m_lastFrameWasDropped && !skipSync && !m_pAudio->IsPaused()) {
 		LogDroppedDuped(audioPtsMs, videoPtsMs, audioBehindVideoByMs);
 		m_framePresentationCounter--; // skip this pageflip
