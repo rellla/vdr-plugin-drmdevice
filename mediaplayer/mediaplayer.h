@@ -26,6 +26,7 @@ extern "C" {
 
 #include <vdr/player.h>
 #include <vdr/plugin.h>
+#include <vdr/recording.h>
 #include <vdr/tools.h>
 
 #include "../infomessage.h"
@@ -125,6 +126,8 @@ public:
 	bool HasPrevEntry(void);
 	void StartOrPrevEntry(void);
 	void NextEntryOrEnd(void);
+	int64_t ChapterPositionMs(void);
+	void GotoChapter(int64_t);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
 	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
 	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
@@ -139,6 +142,7 @@ public:
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
 	int GetFile(std::string &, std::string &);
+	std::vector<int64_t> GetChapters(void);
 
 protected:
 	virtual void Activate(bool On);
@@ -212,6 +216,7 @@ private:
 	int m_fileNumber = 0;                               ///< number of the played files (incremented with every new file)
 	std::string m_fileTitle;                            ///< title of the current file
 	std::string m_filePath;                             ///< path of the current file
+	std::vector<int64_t> m_chapters;                    ///< start positions of the chapters of the current file in ms
 
 	// current file (protected by the thread lock)
 	AVFormatContext *m_pFormat = nullptr;               ///< format context of the current file
@@ -249,6 +254,7 @@ private:
 	cTimeMs m_stuckTimer;                               ///< time since the position doesn't change at the begin/end of the file
 	int64_t m_stuckPositionMs = -1;                     ///< position at the begin/end of the file, which is checked for being stuck
 	std::atomic<int64_t> m_positionMs = 0;              ///< last known playback position in ms
+	std::atomic<int64_t> m_chapterJumpMs = -1;          ///< start of the chapter of the last jump in ms (-1, if none)
 	std::atomic<int64_t> m_staleStc = AV_NOPTS_VALUE;   ///< stc after an Empty(), which doesn't belong to the new position
 };
 
@@ -308,6 +314,7 @@ private:
 	int m_fileNumber = 0;                               ///< number of the file, which is shown
 	std::string m_title;                                ///< title of the current file
 	std::string m_path;                                 ///< path of the current file
+	cMarks m_marks;                                     ///< the chapters of the current file (shown as marks)
 };
 
 #endif
