@@ -17,7 +17,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "logger.h"
+#include "../logger.h"
 #include "playlist.h"
 
 /**

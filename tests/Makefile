@@ -64,7 +64,7 @@ OBJS = $(addprefix $(OBJDIR)/, $(TEST_SOURCES:.cpp=.o) $(SOURCES_UNDER_TEST:.cpp
 DEPS = $(OBJS:.o=.d)
 TEST_EXEC = $(OBJDIR)/test_runner
 
-vpath %.cpp . ..
+vpath %.cpp . .. ../mediaplayer
 
 # Main target
 .PHONY: all
