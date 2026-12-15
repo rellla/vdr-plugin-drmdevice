@@ -174,6 +174,8 @@ void cOutputDevice::EnterState(State state)
 
 			FlushAudio();
 
+			// a fast channel switch, which was stopped before its first frame, didn't pause the video
+			m_pRender->SetPlaybackPaused(true);
 			m_pVideoStream->CancelFilterThread();
 			// At a channel switch of the live view, the last picture stays on the screen, until
 			// the new channel shows its first one. The transfer has already ended here, so
