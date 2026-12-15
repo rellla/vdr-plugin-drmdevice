@@ -872,7 +872,9 @@ shows the next picture after a time (see drmdevice.SlideshowSeconds). The pictur
 playlist start as slideshow.
 
 A music file shows its cover as still picture: the cover embedded in the file, otherwise
-the cover.jpg or folder.jpg in its folder.
+the cover.jpg or folder.jpg in its folder. The replay display shows the artist and the
+title of its tags instead of the file name, the info of the file shows its title, artist
+and album.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an

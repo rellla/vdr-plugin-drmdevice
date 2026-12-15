@@ -332,6 +332,31 @@ static bool HasExtension(const char *name, const char *const (&extensions)[N])
 }
 
 /**
+ * Get a tag of a media file (e.g. the title of a music file)
+ *
+ * The tag is searched in the file and in its first audio stream (e.g. ogg).
+ *
+ * @param format      format context of the file
+ * @param key         name of the tag (e.g. "title", "artist", "album")
+ * @return            the value (nullptr, if there is none)
+ *
+ * @ingroup mediaplayer
+ */
+const char *MediaTag(const AVFormatContext *format, const char *key)
+{
+	const AVDictionaryEntry *tag = av_dict_get(format->metadata, key, nullptr, 0);
+
+	for (unsigned int i = 0; !tag && i < format->nb_streams; i++) {
+		if (format->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
+			tag = av_dict_get(format->streams[i]->metadata, key, nullptr, 0);
+			break;
+		}
+	}
+
+	return tag && *tag->value ? tag->value : nullptr;
+}
+
+/**
  * Check, if a file is a picture (by its extension)
  *
  * A picture is shown until the replay is stopped or the next file is selected.
@@ -1031,6 +1056,12 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	m_filePath = path;
 	cPlaylistEntry *entry = m_pCurrentEntry;
 	m_fileTitle = entry ? entry->OsdItemString() : path.substr(path.find_last_of('/') + 1);
+
+	// a music file shows its artist and title
+	const char *title = MediaTag(format, "title");
+	const char *artist = MediaTag(format, "artist");
+	if (videoIdx < 0 && title)
+		m_fileTitle = artist ? std::string(artist) + " - " + title : title;
 
 	return true;
 }

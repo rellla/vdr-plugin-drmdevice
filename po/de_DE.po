@@ -563,6 +563,15 @@ msgstr "Playliste kann nicht geschrieben werden!"
 msgid "Added to the playlist %s"
 msgstr "Zur Playliste %s hinzugefügt"
 
+msgid "Title"
+msgstr "Titel"
+
+msgid "Artist"
+msgstr "Interpret"
+
+msgid "Album"
+msgstr "Album"
+
 msgid "Duration"
 msgstr "Dauer"
 

@@ -179,6 +179,13 @@ static std::string StreamInfo(const std::string &path)
 
 	std::string info;
 	if (avformat_find_stream_info(format, nullptr) >= 0) {
+		static const char *tags[][2] = {{"title", trNOOP("Title")}, {"artist", trNOOP("Artist")}, {"album", trNOOP("Album")}};
+		for (const auto &tag : tags) {
+			const char *value = MediaTag(format, tag[0]);
+			if (value)
+				info += *cString::sprintf("%s: %s\n", tr(tag[1]), value);
+		}
+
 		if (format->duration > 0)
 			info += *cString::sprintf("%s: %s\n", tr("Duration"), *Duration(format->duration / (AV_TIME_BASE / 1000)));
 

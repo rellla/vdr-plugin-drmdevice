@@ -41,6 +41,7 @@ class cOutputDevice;
 bool IsRecordingPart(const char *);
 bool IsMediaFile(const char *);
 bool IsPictureFile(const char *);
+const char *MediaTag(const AVFormatContext *, const char *);
 std::string RecordingUrl(const std::string &);
 
 /**
