@@ -257,6 +257,10 @@ The values are grouped like the sections of the setup menu.
 		     for interlaced input (except for 576i) if available, e.g. a
 		     1920x1080i stream with 25 frames per second chooses 1920x1080i@25
 		     (interlaced modes halve the refresh rate in the description).
+		3  = display mode follows only interlaced video like 2, otherwise (a
+		     progressive video, or no interlaced mode is available) the display
+		     mode of 0 is used, e.g. 1920x1080i@25 for 1080i and the default
+		     3840x2160@50 for 720p, 1080p and 2160p
 		The setup menu also offers the modes of the display for a manual selection,
 		which isn't stored.
 

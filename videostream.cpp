@@ -874,7 +874,9 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 			av_q2d(m_pDecoder->GetContext()->framerate) < 30.1) || isInterlacedFrame(frame); // account for rounding errors when comparing double
 
 		// don't use the deinterlacer, if display mode should follow video including interlacing
-		bool followInterlacedDisplayMode = m_interlaced && m_pConfig->GetDisplayMode() == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED;
+		int displayMode = m_pConfig->GetDisplayMode();
+		bool followInterlacedDisplayMode = m_interlaced && (displayMode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED ||
+		                                                    displayMode == CONFIG_DISPLAY_MODE_INTERLACED_ONLY);
 
 		// test, if display can handle the requested mode
 		// if the interlaced stream should be deinterlaced, the new mode will have doubled framerate and is progressive
