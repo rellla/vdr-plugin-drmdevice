@@ -100,6 +100,15 @@ msgstr "Springen: "
 msgid "Zoom"
 msgstr "Zoom"
 
+msgid "Mediaplayer"
+msgstr "Mediaplayer"
+
+msgid "DRMDevice"
+msgstr ""
+
+msgid "Functions"
+msgstr "Funktionen"
+
 msgid " Files"
 msgstr " Dateien"
 
@@ -173,9 +182,6 @@ msgstr "Kanal nicht verfügbar!"
 msgid "A DRM/KMS based output device"
 msgstr "Ausgabegerät mit DRM/KMS Unterstützung"
 
-msgid "DRMDevice"
-msgstr ""
-
 msgid "General"
 msgstr "Allgemeines"
 
@@ -204,8 +210,8 @@ msgstr "OSD: Benutze software rendering"
 msgid "Show test picture"
 msgstr "Testbild anzeigen"
 
-msgid "Hide main menu entry"
-msgstr "Verstecke Hauptmenüeintrag"
+msgid "Main menu entry"
+msgstr "Hauptmenüeintrag"
 
 msgid "Replay speed (%)"
 msgstr "Wiedergabegeschwindigkeit (%)"
@@ -493,6 +499,18 @@ msgstr "manuell"
 
 msgid "automatic"
 msgstr "automatisch"
+
+msgid "mediaplayer and functions"
+msgstr "Mediaplayer und Funktionen"
+
+msgid "mediaplayer"
+msgstr "Mediaplayer"
+
+msgid "functions"
+msgstr "Funktionen"
+
+msgid "hidden"
+msgstr "ausgeblendet"
 
 msgid "closed"
 msgstr "geschlossen"

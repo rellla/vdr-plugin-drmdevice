@@ -256,7 +256,14 @@ const char *cPluginDrmDevice::MainMenuEntry(void)
 {
 	//LOGDEBUG("plugin: %s:", __FUNCTION__);
 
-	return m_pConfig->ConfigHideMainMenuEntry ? NULL : tr(MAINMENUENTRY);
+	switch (m_pConfig->ConfigMainMenuEntry) {
+		case MAIN_MENU_HIDDEN:
+			return NULL;
+		case MAIN_MENU_MEDIAPLAYER:
+			return tr("Mediaplayer");
+		default:
+			return tr(MAINMENUENTRY);
+	}
 }
 
 /**

@@ -194,7 +194,7 @@ cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
  * Create the file menu with the given file selected
  *
  * A playlist of the plugin's config directory selects it in the menu of the
- * playlists. Falls back to the main menu, if the file isn't a local file
+ * playlists. Falls back to the mediaplayer menu, if the file isn't a local file
  * (e.g. an url).
  *
  * @param source     file or playlist
@@ -202,8 +202,9 @@ cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
 void cDeviceMenu::MediaMenu(const std::string &source)
 {
 	size_t slash = source.find_last_of('/');
+	SetTitle(tr("Mediaplayer"));
 	if (source.empty() || source[0] != '/' || slash == std::string::npos) {
-		MainMenu();
+		MediaplayerMenu();
 		return;
 	}
 
@@ -223,24 +224,95 @@ void cDeviceMenu::MediaMenu(const std::string &source)
 }
 
 /**
- * Create main menu
+ * Create the menu, which the main menu entry opens (see MainMenuEntry)
  *
  * @param current    index of the selected item (-1: keep the selection)
  */
 void cDeviceMenu::MainMenu(int current)
 {
-	m_shownMenu = ShownMenu::Main;
+	switch (m_pDevice->Config()->ConfigMainMenuEntry) {
+		case MAIN_MENU_MEDIAPLAYER:
+			MediaplayerMenu(current);
+			break;
+		case MAIN_MENU_FUNCTIONS:
+			FunctionsMenu(current);
+			break;
+		default:
+			SelectMenu(current);
+			break;
+	}
+}
+
+/**
+ * Check, if the mediaplayer and the functions menu are selected by a menu
+ *
+ * @return true, if Back returns from them to the selection
+ */
+bool cDeviceMenu::HasSelectMenu(void)
+{
+	int entry = m_pDevice->Config()->ConfigMainMenuEntry;
+
+	return entry != MAIN_MENU_MEDIAPLAYER && entry != MAIN_MENU_FUNCTIONS;
+}
+
+/**
+ * Create the selection of the mediaplayer or the functions menu
+ *
+ * @param current    index of the selected item (-1: keep the selection)
+ */
+void cDeviceMenu::SelectMenu(int current)
+{
+	m_shownMenu = ShownMenu::Select;
 
 	if (current < 0)
-		current = Current();           // get current menu item index
-	Clear();                           // clear the menu
+		current = Current();
+	Clear();
+	SetTitle(tr("DRMDevice"));
+	SetHelp(nullptr);
 
-	// mediaplayer
-	Add(SeparatorName("Mediaplayer"));
+	Add(m_pMediaplayerItem = new cOsdItem(hk(tr("Mediaplayer"))));    // MEDIAPLAYER_ITEM
+	Add(m_pFunctionsItem = new cOsdItem(hk(tr("Functions"))));         // FUNCTIONS_ITEM
+
+	SetCurrent(Get(current));
+	Display();
+}
+
+/**
+ * Create the mediaplayer menu
+ *
+ * @param current    index of the selected item (-1: keep the selection)
+ */
+void cDeviceMenu::MediaplayerMenu(int current)
+{
+	m_shownMenu = ShownMenu::Mediaplayer;
+
+	if (current < 0)
+		current = Current();
+	Clear();
+	SetTitle(tr("Mediaplayer"));
+	SetHelp(nullptr);
+
 	Add(new cOsdItem(hk(tr(" Files")), osUser8));      // FILES_ITEM
 	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));  // PLAYLISTS_ITEM
 
-	Add(SeparatorSpace());
+	SetCurrent(Get(current));
+	Display();
+}
+
+/**
+ * Create the functions menu
+ *
+ * @param current    index of the selected item (-1: keep the selection)
+ */
+void cDeviceMenu::FunctionsMenu(int current)
+{
+	m_shownMenu = ShownMenu::Functions;
+
+	if (current < 0)
+		current = Current();       // get current menu item index
+	Clear();                           // clear the menu
+	SetTitle(tr("DRMDevice"));
+	SetHelp(nullptr);
 
 	// zoom
 	Add(SeparatorName("Zoom"));
@@ -512,8 +584,9 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 	if (key == kNone)
 		UpdatePlayListMenu();
 
-	// the color keys have other functions in the mediaplayer menus
-	if (m_shownMenu == ShownMenu::Main || m_hotkeyState != HotkeyState::Initial) {
+	// the color keys have other functions in the file and playlist menus
+	bool hotkeys = m_shownMenu == ShownMenu::Select || m_shownMenu == ShownMenu::Mediaplayer || m_shownMenu == ShownMenu::Functions;
+	if (hotkeys || m_hotkeyState != HotkeyState::Initial) {
 		int code = cDeviceHotkeys::Code(m_hotkeyState, key, m_pDevice);
 		if (code == cDeviceHotkeys::HOTKEY_PREFIX)
 			return osContinue;
@@ -527,36 +600,53 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 
 	item = (cOsdItem *) Get(Current());
 
+	// selection of the mediaplayer or the functions
+	if (key == kOk && m_shownMenu == ShownMenu::Select && item) {
+		if (item == m_pMediaplayerItem)
+			MediaplayerMenu(0);
+		else if (item == m_pFunctionsItem)
+			FunctionsMenu(0);
+		return osContinue;
+	}
+	if (key == kBack && HasSelectMenu() && m_shownMenu == ShownMenu::Mediaplayer) {
+		SelectMenu(MEDIAPLAYER_ITEM);
+		return osContinue;
+	}
+	if (key == kBack && HasSelectMenu() && m_shownMenu == ShownMenu::Functions) {
+		SelectMenu(FUNCTIONS_ITEM);
+		return osContinue;
+	}
+
 	// zoom
-	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pZoomItem) {
+	if (key == kOk && m_shownMenu == ShownMenu::Functions && item && item == m_pZoomItem) {
 		HandleHotKey(ZOOMNEXT);
 		return osEnd;
 	}
-	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pZoomMenuItem)
+	if (key == kOk && m_shownMenu == ShownMenu::Functions && item && item == m_pZoomMenuItem)
 		return AddSubMenu(new cZoomMenu(m_pDevice));
 
 	// audio
-	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pPassthroughItem) {
+	if (key == kOk && m_shownMenu == ShownMenu::Functions && item && item == m_pPassthroughItem) {
 		HandleHotKey(PASSTHROUGHTOGGLE);
 		return osEnd;
 	}
 
 	// statistics
-	if (key == kOk && m_shownMenu == ShownMenu::Main && item && item == m_pStatisticsItem) {
+	if (key == kOk && m_shownMenu == ShownMenu::Functions && item && item == m_pStatisticsItem) {
 		HandleHotKey(STATISTICSTOGGLE);
 		return osEnd;
 	}
 
-	// Back returns to the parent folder and to the main menu (like VDR's recordings menu)
+	// Back returns to the parent folder and to the mediaplayer menu (like VDR's recordings menu)
 	if (key == kBack && m_shownMenu == ShownMenu::Files) {
 		if (m_path.size() > strlen(cVideoDirectory::Name()))
 			ParentFolder();
 		else
-			MainMenu(FILES_ITEM);
+			MediaplayerMenu(FILES_ITEM);
 		return osContinue;
 	}
 	if (key == kBack && m_shownMenu == ShownMenu::Playlists) {
-		MainMenu(PLAYLISTS_ITEM);
+		MediaplayerMenu(PLAYLISTS_ITEM);
 		return osContinue;
 	}
 
@@ -691,7 +781,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
  * Update the playlist menu, if the mediaplayer plays another title
  *
  * The player thread must not access the menu, so the menu checks for a new title
- * itself. If the player ended, the main menu is shown.
+ * itself. If the player ended, the mediaplayer menu is shown.
  */
 void cDeviceMenu::UpdatePlayListMenu(void)
 {
@@ -700,7 +790,7 @@ void cDeviceMenu::UpdatePlayListMenu(void)
 
 	cDrmDeviceControl *control = cDrmDeviceControl::Control();
 	if (!control || !control->Player()->GetFirstPlaylistEntry()) {
-		MainMenu();
+		MediaplayerMenu();
 		return;
 	}
 
@@ -717,6 +807,7 @@ void cDeviceMenu::PlayListMenu(void)
 	m_pShownEntry = cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry();
 	m_shownMenu = ShownMenu::Playlist;
 	Clear();
+	SetTitle(tr("Mediaplayer"));
 	while (entry) {
 		std::string p_string = entry->OsdItemString();
 		Add(new cOsdItem(p_string.c_str()), entry == m_pShownEntry);

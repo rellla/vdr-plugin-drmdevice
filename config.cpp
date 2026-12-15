@@ -49,7 +49,8 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	//LOGDEBUG("config: %s: '%s' = '%s'", __FUNCTION__, name, value);
 
 	// General
-	if        (!strcasecmp(name, "HideMainMenuEntry"))     { ConfigHideMainMenuEntry = atoi(value);
+	if        (!strcasecmp(name, "HideMainMenuEntry"))     { ConfigMainMenuEntry = atoi(value) ? MAIN_MENU_HIDDEN : MAIN_MENU_BOTH;  // former setting
+	} else if (!strcasecmp(name, "MainMenuEntry"))         { ConfigMainMenuEntry = std::clamp(atoi(value), static_cast<int>(MAIN_MENU_BOTH), static_cast<int>(MAIN_MENU_HIDDEN));
 	} else if (!strcasecmp(name, "ReplaySpeed"))           { ConfigReplaySpeed = std::clamp(atoi(value), REPLAY_SPEED_MIN, REPLAY_SPEED_MAX);
 
 	// Video
