@@ -166,6 +166,8 @@ private:
 	void ReadPlaylist(const char *);
 	void ReadPictureFolder(const char *);
 	void SetEntries(const std::vector<std::string> &);
+	cPlaylistEntry *PlaylistEntry(int);
+	int PlaylistIndex(cPlaylistEntry *);
 	void SetOrder(void);
 	cPlaylistEntry *OrderEntry(int);
 	cPlaylistEntry *NextOrderEntry(void);
@@ -188,6 +190,7 @@ private:
 	std::atomic<cPlaylistEntry *> m_pCurrentEntry = nullptr; ///< currently played playlist entry (read by the menu)
 
 	char *m_pSource;                                    ///< played file or playlist
+	bool m_resumePlaylist = false;                      ///< true, if the entry of a stopped playlist is stored
 	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture of a folder
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
