@@ -890,8 +890,8 @@ The file menu has these keys:
 	               playlist with it
 	Green:         Play the file from the start
 	Yellow:        Delete the file or folder
-	Blue:          Info: size, date, duration, streams, the position, where the replay
-	               continues, and the info of a recording
+	Blue:          Info: size, date, duration, chapters, streams, the position, where the
+	               replay continues, and the info of a recording
 	Back:          Show the parent folder, in the video directory the mediaplayer menu
 
 Yellow deletes the file or the folder with all its files under the cursor after a
@@ -944,11 +944,14 @@ are used. In replay mode, you can control playback with the following keys:
 	Stop:          Stop replay and end player
 	Blue:          Next zoom level (see drmdevice.ZoomLevel1-5)
 	Back:          Stop replay and open the file or playlist menu
-	Prev:          Start of the file, at the start the previous file of the playlist
-	Next:          Next file of the playlist, without one shortly before the end of
-	               the file
+	Prev:          Start of the chapter or file, at the start the previous chapter or
+	               the previous file of the playlist
+	Next:          Next chapter, without one the next file of the playlist, without
+	               one shortly before the end of the file
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
+
+The chapters of a file (e.g. mkv or mp4) are shown as marks in the replay display.
 
 A file with several audio tracks starts with the track of the preferred audio language
 (and the Dolby track with "Use Dolby Digital") of VDR's setup, otherwise with the default

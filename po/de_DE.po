@@ -575,6 +575,9 @@ msgstr "Album"
 msgid "Duration"
 msgstr "Dauer"
 
+msgid "Chapters"
+msgstr "Kapitel"
+
 msgid "channels"
 msgstr "Kanäle"
 

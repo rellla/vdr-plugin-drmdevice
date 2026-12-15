@@ -492,6 +492,15 @@ static constexpr int STAY_SECONDS_OFF_END = 10;
 static constexpr int64_t PREV_RESTART_MS = 3000;
 
 /**
+ * Time in ms before a chapter, which still belongs to it after a jump to the chapter
+ *
+ * The replay starts at the I-frame before the chapter.
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t CHAPTER_JUMP_TOLERANCE_MS = 10000;
+
+/**
  * Create a new player for a file or playlist
  *
  * @param url             file or playlist to be played
@@ -881,27 +890,73 @@ void cDrmDevicePlayer::PrevEntry(void)
 }
 
 /**
- * Go to the start of the file, at the start to the previous entry of the playlist (like a CD player)
+ * Get the position for the chapter keys
+ *
+ * After a jump to a chapter, the replay starts at the I-frame before it, which
+ * counts as the start of the chapter.
+ *
+ * @return            position in ms (0, if the file isn't seekable)
+ */
+int64_t cDrmDevicePlayer::ChapterPositionMs(void)
+{
+	if (!m_seekable)
+		return 0;
+
+	LOCK_THREAD;
+	int64_t positionMs = GetPositionMs();
+	if (positionMs < m_chapterJumpMs && positionMs > m_chapterJumpMs - CHAPTER_JUMP_TOLERANCE_MS)
+		return m_chapterJumpMs;
+
+	return positionMs;
+}
+
+/**
+ * Jump to a chapter
+ *
+ * @param startMs     start of the chapter in ms
+ */
+void cDrmDevicePlayer::GotoChapter(int64_t startMs)
+{
+	Goto(startMs / 1000);
+	m_chapterJumpMs = startMs;
+}
+
+/**
+ * Go to the start of the chapter or file, at the start to the previous chapter or entry of the playlist (like a CD player)
  */
 void cDrmDevicePlayer::StartOrPrevEntry(void)
 {
-	bool atStart;
-	{
-		LOCK_THREAD;
-		atStart = !m_seekable || GetPositionMs() < PREV_RESTART_MS;
-	}
+	std::vector<int64_t> chapters = GetChapters();
+	int64_t positionMs = ChapterPositionMs();
 
-	if (m_pCurrentEntry && atStart)
+	// the start of the current chapter (or of the file before the first chapter)
+	auto next = std::upper_bound(chapters.begin(), chapters.end(), positionMs);
+	int64_t startMs = next != chapters.begin() ? *(next - 1) : 0;
+
+	if (positionMs - startMs >= PREV_RESTART_MS)
+		GotoChapter(startMs);
+	else if (next - chapters.begin() >= 2)
+		GotoChapter(*(next - 2));
+	else if (m_pCurrentEntry)
 		PrevEntry();
 	else
 		Goto(0);
 }
 
 /**
- * Continue with the next entry of the playlist, without one go shortly before the end of the file
+ * Continue with the next chapter or entry of the playlist, without one go shortly before the end of the file
  */
 void cDrmDevicePlayer::NextEntryOrEnd(void)
 {
+	std::vector<int64_t> chapters = GetChapters();
+	if (m_seekable) {
+		auto next = std::upper_bound(chapters.begin(), chapters.end(), ChapterPositionMs());
+		if (next != chapters.end()) {
+			GotoChapter(*next);
+			return;
+		}
+	}
+
 	if (HasNextEntry() || !m_seekable || m_durationMs <= 0)
 		NextEntry();
 	else
@@ -939,6 +994,18 @@ void cDrmDevicePlayer::RotatePicture(bool clockwise)
 	m_rotation = (m_rotation + (clockwise ? 90 : 270)) % 360;
 	m_replayFile = true;
 	m_stopFile = true;
+}
+
+/**
+ * Get the chapters of the current file
+ *
+ * @return            the start positions of the chapters in ms
+ */
+std::vector<int64_t> cDrmDevicePlayer::GetChapters(void)
+{
+	std::lock_guard<std::mutex> lock(m_fileMutex);
+
+	return m_chapters;
 }
 
 /**
@@ -1073,8 +1140,17 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	UpdateStreamDiscards();
 
+	std::vector<int64_t> chapters;
+	for (unsigned int i = 0; i < format->nb_chapters; i++) {
+		const AVChapter *chapter = format->chapters[i];
+		chapters.push_back(std::max<int64_t>(av_rescale_q(chapter->start, chapter->time_base, {1, 1000}) - m_startTime / 1000, 0));
+	}
+	std::sort(chapters.begin(), chapters.end());
+	m_chapterJumpMs = -1;
+
 	std::lock_guard<std::mutex> lock(m_fileMutex);
 	std::string path = url;
+	m_chapters = chapters;
 	m_fileNumber++;
 	m_filePath = path;
 	cPlaylistEntry *entry = m_pCurrentEntry;
@@ -1844,6 +1920,7 @@ void cDrmDevicePlayer::Empty(void)
 
 	m_seekMs = GetPositionMs();
 	m_stillPending = false;
+	m_chapterJumpMs = -1;
 	m_subtitles.Clear();
 
 	if (m_pPacket)
@@ -2195,6 +2272,14 @@ void cDrmDeviceControl::CheckNewFile(void)
 	m_fileNumber = fileNumber;
 	m_title = title;
 	m_path = path;
+
+	// the chapters are shown as marks
+	while (m_marks.First())
+		m_marks.Del(m_marks.First());
+	for (int64_t startMs : m_pPlayer->GetChapters()) {
+		if (startMs > 0)
+			m_marks.Add(int(startMs * m_pPlayer->FramesPerSecond() / 1000));
+	}
 	cStatus::MsgReplaying(this, m_title.c_str(), m_path.c_str(), true);
 
 	if (m_visible && !m_modeOnly)
@@ -2312,6 +2397,7 @@ bool cDrmDeviceControl::ShowProgress(bool initial)
 
 	if (initial) {
 		m_pDisplayReplay->SetTitle(m_title.c_str());
+		m_pDisplayReplay->SetMarks(&m_marks);
 		m_lastCurrent = m_lastTotal = -1;
 	}
 
