@@ -33,7 +33,7 @@
  */
 static int DisplayModeValue(const char *value)
 {
-	return std::clamp(atoi(value), static_cast<int>(CONFIG_DISPLAY_MODE_DEFAULT), static_cast<int>(CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED));
+	return std::clamp(atoi(value), static_cast<int>(CONFIG_DISPLAY_MODE_DEFAULT), static_cast<int>(CONFIG_DISPLAY_MODE_INTERLACED_ONLY));
 }
 
 /**

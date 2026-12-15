@@ -580,7 +580,7 @@ void cDeviceSetupMenu::LoadValues(void)
  * Build the texts of the display modes of each playback
  *
  * The order is the one of the setup values: default, match video, match video
- * (interlaced) and the modes of the display. The automatic modes of the current
+ * (interlaced), match only interlaced video and the modes of the display. The automatic modes of the current
  * playback show the current mode.
  */
 void cDeviceSetupMenu::BuildDisplayModeList(void)
@@ -618,7 +618,17 @@ void cDeviceSetupMenu::BuildDisplayModeList(void)
 		else
 			displayMode.push_back(tr("match video (interlaced)"));
 
-		// CONFIG_DISPLAY_MODE_MANUAL = 3
+		// CONFIG_DISPLAY_MODE_INTERLACED_ONLY = 3
+		if (mode == CONFIG_DISPLAY_MODE_INTERLACED_ONLY)
+			displayMode.push_back(*cString::sprintf(tr("match only interlaced video %dx%d@%.2f%s"),
+				m_pConfig->CurrentDrmMode.width,
+				m_pConfig->CurrentDrmMode.height,
+				m_pConfig->CurrentDrmMode.refreshRateHz,
+				m_pConfig->CurrentDrmMode.interlaced ? "i" : ""));
+		else
+			displayMode.push_back(tr("match only interlaced video"));
+
+		// CONFIG_DISPLAY_MODE_MANUAL = 4
 		for (const sDrmMode &drmMode : m_pConfig->CollectedDrmModes)
 			displayMode.push_back(*cString::sprintf("%dx%d@%.2f%s",
 				drmMode.width, drmMode.height, drmMode.refreshRateHz, drmMode.interlaced ? "i" : ""));

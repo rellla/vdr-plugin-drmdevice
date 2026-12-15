@@ -1363,9 +1363,11 @@ void cOutputDevice::SetDisplayMode(int idx)
 	sDrmMode *mode = &m_pConfig->AutoDetectedDrmMode;
 
 	if (idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO ||
-	    idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED) {
+	    idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED ||
+	    idx == CONFIG_DISPLAY_MODE_INTERLACED_ONLY) {
 		mode = &m_pConfig->CurrentVideoDrmMode;
-		if (!mode->width || !m_pRender->CanHandleMode(mode))
+		// the interlaced only mode follows an interlaced video, which is output interlaced
+		if (!mode->width || !m_pRender->CanHandleMode(mode) || (idx == CONFIG_DISPLAY_MODE_INTERLACED_ONLY && !mode->interlaced))
 			mode = &m_pConfig->AutoDetectedDrmMode;
 	} else if (idx >= CONFIG_DISPLAY_MODE_MANUAL) {
 		size_t modeIdx = idx - CONFIG_DISPLAY_MODE_MANUAL;
@@ -1382,7 +1384,8 @@ void cOutputDevice::SetDisplayMode(int idx)
 			 idx == CONFIG_DISPLAY_MODE_DEFAULT ? "default" :
 			(idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO ? "follow video" :
 			(idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED ? "follow video interlaced" :
-			 "fixed")),
+			(idx == CONFIG_DISPLAY_MODE_INTERLACED_ONLY ? "follow interlaced video" :
+			 "fixed"))),
 			mode->width, mode->height, mode->refreshRateHz, mode->interlaced ? "i" : "");
 		m_pEventHandler->AddEvent(DisplayChangeEvent{*mode});
 	}
@@ -1409,7 +1412,8 @@ void cOutputDevice::SetDisplayModePlayback(int playback)
 
 	// the next video stream sets the mode, which follows the video
 	m_pConfig->CurrentVideoDrmMode = {};
-	if (mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO && mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED)
+	if (mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO && mode != CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED &&
+	    mode != CONFIG_DISPLAY_MODE_INTERLACED_ONLY)
 		SetDisplayMode(mode);
 }
 
