@@ -108,6 +108,8 @@ public:
 	void SetEntry(int);
 	void NextEntry(void);
 	void PrevEntry(void);
+	void StartOrPrevEntry(void);
+	void NextEntryOrEnd(void);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
 	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
 	void ToggleRandomPlay(void) { m_random = !m_random; }                     ///< toggle random play of the playlist
