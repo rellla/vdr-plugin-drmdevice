@@ -68,6 +68,17 @@ private:
 };
 
 /**
+ * Repeat mode of the playlist
+ *
+ * @ingroup mediaplayer
+ */
+enum class RepeatMode {
+	Off,           ///< the playlist ends after the last entry
+	Playlist,      ///< the playlist starts again after the last entry
+	File,          ///< the current entry is played again
+};
+
+/**
  * Media Player
  *
  * Player for the mediaplayer mode: reads a file or all files of a m3u
@@ -119,6 +130,8 @@ public:
 	void PrevPicture(void);
 	void NextPicture(void);
 	void ToggleRandomPlay(void);
+	void NextRepeatMode(void);
+	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
@@ -140,7 +153,7 @@ private:
 	static constexpr int MAX_VIDEO_SLOWMOTION = 63;     ///< max. trick speed value sent to the device
 	static const int SPEEDS[];                          ///< trick speeds (like cDvbPlayer)
 
-	void PlayFile(const char *);
+	bool PlayFile(const char *);
 	bool OpenFile(const char *);
 	int AddTracks(AVFormatContext *);
 	void UpdateStreamDiscards(void);
@@ -155,6 +168,7 @@ private:
 	void SetEntries(const std::vector<std::string> &);
 	void SetOrder(void);
 	cPlaylistEntry *OrderEntry(int);
+	cPlaylistEntry *NextOrderEntry(void);
 	void SetCurrentEntry(cPlaylistEntry *);
 
 	void TrickSpeed(int);
@@ -184,6 +198,7 @@ private:
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
+	std::atomic<RepeatMode> m_repeat = RepeatMode::Off; ///< repeat mode of the playlist
 	std::mutex m_orderMutex;                            ///< mutex to protect the play order
 	std::vector<cPlaylistEntry *> m_order;              ///< entries of the playlist in the play order
 	int m_orderPos = 0;                                 ///< position of the current entry in the play order
