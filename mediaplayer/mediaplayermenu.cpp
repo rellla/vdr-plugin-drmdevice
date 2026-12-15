@@ -2,7 +2,7 @@
 
 /**
  * @file mediaplayermenu.cpp
- * Mediaplayer Menus of the Plugin Main Menu
+ * Mediaplayer Menu
  *
  * @copyright 2020 zille.  All Rights Reserved.
  * @copyright 2025 - 2026 by Andreas Baierl. All Rights Reserved.
@@ -33,7 +33,47 @@
 #include "../menu.h"
 #include "mediamenu.h"
 #include "mediaplayer.h"
+#include "mediaplayermenu.h"
 #include "playlist.h"
+
+bool cMediaplayerMenu::s_openMediaMenu = false;          ///< open the file menu of the stopped mediaplayer
+std::string cMediaplayerMenu::s_mediaSource;             ///< file or playlist of the stopped mediaplayer
+
+/**
+ * Create the mediaplayer menu
+ *
+ * Shows the playlist of the running mediaplayer, the file of the stopped
+ * mediaplayer or the menu with the files and the playlists.
+ *
+ * @param device    the device
+ * @param atOnce    false: always show the menu with the files and the playlists
+ */
+cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
+	: cOsdMenu(tr("Mediaplayer")),
+	  m_pDevice(device)
+{
+	if (!atOnce) {
+		MainMenu();
+	} else if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry()) {
+		LOGDEBUG2(L_MEDIA, "mediaplayer: %s: pointer to cDrmDeviceControl exist.", __FUNCTION__);
+		PlayListMenu();		// Test if PL!!!
+	} else if (s_openMediaMenu) {
+		s_openMediaMenu = false;
+		MediaMenu(s_mediaSource);
+	} else {
+		MainMenu();
+	}
+}
+
+/**
+ * Check, if the mediaplayer menu opens at once (instead of the hotkeys)
+ *
+ * @return true, if a playlist runs or the file of the stopped mediaplayer is shown
+ */
+bool cMediaplayerMenu::OpensAtOnce(void)
+{
+	return s_openMediaMenu || (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry());
+}
 
 /**
  * Open the plugin menu with the file of the stopped mediaplayer
@@ -44,7 +84,7 @@
  *
  * @param source     played file or playlist
  */
-void cDeviceMenu::OpenMediaMenu(const char *source)
+void cMediaplayerMenu::OpenMediaMenu(const char *source)
 {
 	s_mediaSource = source ? source : "";
 	s_openMediaMenu = true;
@@ -55,17 +95,16 @@ void cDeviceMenu::OpenMediaMenu(const char *source)
  * Create the file menu with the given file selected
  *
  * A playlist of the plugin's config directory selects it in the menu of the
- * playlists. Falls back to the mediaplayer menu, if the file isn't a local file
+ * playlists. Falls back to the menu with the files and the playlists, if the file isn't a local file
  * (e.g. an url).
  *
  * @param source     file or playlist
  */
-void cDeviceMenu::MediaMenu(const std::string &source)
+void cMediaplayerMenu::MediaMenu(const std::string &source)
 {
 	size_t slash = source.find_last_of('/');
-	SetTitle(tr("Mediaplayer"));
 	if (source.empty() || source[0] != '/' || slash == std::string::npos) {
-		MediaplayerMenu();
+		MainMenu();
 		return;
 	}
 
@@ -85,18 +124,17 @@ void cDeviceMenu::MediaMenu(const std::string &source)
 }
 
 /**
- * Create the mediaplayer menu
+ * Create the menu with the files and the playlists
  *
  * @param current    index of the selected item (-1: keep the selection)
  */
-void cDeviceMenu::MediaplayerMenu(int current)
+void cMediaplayerMenu::MainMenu(int current)
 {
-	m_shownMenu = ShownMenu::Mediaplayer;
+	m_shownMenu = ShownMediaMenu::Main;
 
 	if (current < 0)
 		current = Current();
 	Clear();
-	SetTitle(tr("Mediaplayer"));
 	SetHelp(nullptr);
 
 	Add(new cOsdItem(hk(tr(" Files")), osUser8));      // FILES_ITEM
@@ -110,16 +148,16 @@ void cDeviceMenu::MediaplayerMenu(int current)
  * Update the playlist menu, if the mediaplayer plays another title
  *
  * The player thread must not access the menu, so the menu checks for a new title
- * itself. If the player ended, the mediaplayer menu is shown.
+ * itself. If the player ended, the menu with the files and the playlists is shown.
  */
-void cDeviceMenu::UpdatePlayListMenu(void)
+void cMediaplayerMenu::UpdatePlayListMenu(void)
 {
-	if (m_shownMenu != ShownMenu::Playlist)
+	if (m_shownMenu != ShownMediaMenu::Playlist)
 		return;
 
 	cDrmDeviceControl *control = cDrmDeviceControl::Control();
 	if (!control || !control->Player()->GetFirstPlaylistEntry()) {
-		MediaplayerMenu();
+		MainMenu();
 		return;
 	}
 
@@ -130,13 +168,12 @@ void cDeviceMenu::UpdatePlayListMenu(void)
 /**
  * Create mediaplayer playlist menu
  */
-void cDeviceMenu::PlayListMenu(void)
+void cMediaplayerMenu::PlayListMenu(void)
 {
 	cPlaylistEntry *entry = cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry();
 	m_pShownEntry = cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry();
-	m_shownMenu = ShownMenu::Playlist;
+	m_shownMenu = ShownMediaMenu::Playlist;
 	Clear();
-	SetTitle(tr("Mediaplayer"));
 	while (entry) {
 		std::string p_string = entry->OsdItemString();
 		Add(new cOsdItem(p_string.c_str()), entry == m_pShownEntry);
@@ -156,9 +193,9 @@ void cDeviceMenu::PlayListMenu(void)
  *
  * @param current    index of the selected playlist
  */
-void cDeviceMenu::SelectPlaylistMenu(int current)
+void cMediaplayerMenu::SelectPlaylistMenu(int current)
 {
-	m_shownMenu = ShownMenu::Playlists;
+	m_shownMenu = ShownMediaMenu::Playlists;
 	Clear();
 	for (const std::string &name : cPlaylist::List(m_path))
 		Add(new cOsdItem(name.c_str()));
@@ -180,7 +217,7 @@ void cDeviceMenu::SelectPlaylistMenu(int current)
  *
  * @return           the state of the menu
  */
-eOSState cDeviceMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState state)
+eOSState cMediaplayerMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState state)
 {
 	if (state != osUnknown || !item)
 		return state;
@@ -211,7 +248,7 @@ eOSState cDeviceMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState state)
 /**
  * Show the parent folder in the file menu with the current folder selected
  */
-void cDeviceMenu::ParentFolder(void)
+void cMediaplayerMenu::ParentFolder(void)
 {
 	size_t slash = m_path.find_last_of('/');
 	if (slash == std::string::npos)
@@ -227,7 +264,7 @@ void cDeviceMenu::ParentFolder(void)
  *
  * @param searchPath     the shown folder
  */
-void cDeviceMenu::FindFileMenu(const std::string &searchPath)
+void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 {
 	struct dirent **dirList;
 	int n, i;
@@ -238,7 +275,7 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath)
 	else
 		sp = searchPath.c_str();
 
-	m_shownMenu = ShownMenu::Files;
+	m_shownMenu = ShownMediaMenu::Files;
 	Clear();
 	if (searchPath.size())
 		Add(new cOsdItem("[..]"));
@@ -282,7 +319,7 @@ void cDeviceMenu::FindFileMenu(const std::string &searchPath)
  * @param name        file name
  * @param fromStart   true: play the file from the start, false: continue at the stored position
  */
-void cDeviceMenu::PlayMedia(const char *name, bool fromStart)
+void cMediaplayerMenu::PlayMedia(const char *name, bool fromStart)
 {
 	std::string aim = m_path + "/" + name;
 	if (!cDrmDeviceControl::Control()) {
@@ -421,7 +458,7 @@ static std::string RealPath(const std::string &path)
  *
  * @param name       name of the file or folder in the shown folder
  */
-void cDeviceMenu::DeleteItem(const char *name)
+void cMediaplayerMenu::DeleteItem(const char *name)
 {
 	if (!strcmp(name, "[..]"))
 		return;
@@ -470,4 +507,156 @@ void cDeviceMenu::DeleteItem(const char *name)
 		next = static_cast<cOsdItem *>(Get(current - 1));
 	m_lastItem = next ? next->Text() : "";
 	FindFileMenu(m_path);
+}
+
+/**
+ * Handle key event
+ *
+ * @param key       key event
+ *
+ * @return          the state of the menu
+ */
+eOSState cMediaplayerMenu::ProcessKey(eKeys key)
+{
+	eOSState state;
+	cOsdItem *item;
+
+	// the sub menus (commands, info, playlists)
+	if (HasSubMenu()) {
+		state = cOsdMenu::ProcessKey(key);
+		if (state == osMediaMenuDone) {
+			CloseSubMenu();
+			return osContinue;
+		}
+		return state;
+	}
+
+	if (key == kNone)
+		UpdatePlayListMenu();
+
+	// the color keys have other functions in the file and playlist menus
+	if (m_shownMenu == ShownMediaMenu::Main || m_hotkeyState != HotkeyState::Initial) {
+		int code = cDeviceHotkeys::Code(m_hotkeyState, key, m_pDevice);
+		if (code == cDeviceHotkeys::HOTKEY_PREFIX)
+			return osContinue;
+		if (code == cDeviceHotkeys::HOTKEY_IGNORED)
+			return osEnd;
+		if (code != cDeviceHotkeys::HOTKEY_NONE) {
+			cString message = cDeviceHotkeys::Execute(m_pDevice, code);
+			if (!isempty(*message))
+				Skins.QueueMessage(mtInfo, message);
+			return osEnd;
+		}
+	}
+
+	item = (cOsdItem *) Get(Current());
+
+	// Back returns to the parent folder and to the menu with the files and the playlists (like VDR's recordings menu)
+	if (key == kBack && m_shownMenu == ShownMediaMenu::Files) {
+		if (m_path.size() > strlen(cVideoDirectory::Name()))
+			ParentFolder();
+		else
+			MainMenu(FILES_ITEM);
+		return osContinue;
+	}
+	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlists) {
+		MainMenu(PLAYLISTS_ITEM);
+		return osContinue;
+	}
+
+	state = cOsdMenu::ProcessKey(key);
+
+	switch (state) {
+		case osUser8:                   // files
+			m_path = cVideoDirectory::Name();
+			FindFileMenu(m_path);
+			return osContinue;
+		case osUser9:                   // playlists
+			m_path = cPlugin::ConfigDirectory(PLUGIN_NAME_I18N);
+			SelectPlaylistMenu();
+			return osContinue;
+		default:
+			break;
+	}
+
+	if (m_shownMenu == ShownMediaMenu::Playlists)
+		return PlaylistsKey(key, item, state);
+
+	switch (key) {
+		case kOk:
+			if (!item)                      // empty menu
+				break;
+			if (strcasestr(item->Text(), "[..]")) {
+				ParentFolder();
+				break;
+			}
+			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
+				cDrmDeviceControl::Control()->Player()->SetEntry(Current());
+//				PlayListMenu();
+				break;
+			}
+			if (IsMediaFile(item->Text())) {
+				PlayMedia(item->Text());
+				return osEnd;
+			} else {
+				std::string newPath = m_path + "/" + item->Text();
+				struct stat sb;
+				if (stat(newPath.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
+					m_path = newPath;
+					FindFileMenu(newPath);
+				}
+			}
+			break;
+		case kRed:
+			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
+				cDrmDeviceControl::Control()->Player()->ToggleRandomPlay();
+				PlayListMenu();
+				break;
+			}
+			if (m_shownMenu == ShownMediaMenu::Files && item && strcmp(item->Text(), "[..]"))
+				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text()));
+			break;
+		case kGreen:
+			if (m_shownMenu == ShownMediaMenu::Files) {
+				if (item && IsMediaFile(item->Text())) {
+					PlayMedia(item->Text(), true);
+					return osEnd;
+				}
+				break;
+			}
+			if (cDrmDeviceControl::Control())
+				cDrmDeviceControl::Control()->Player()->SkipSeconds(-60);
+			break;
+		case kYellow:
+			if (m_shownMenu == ShownMediaMenu::Files) {
+				if (item)
+					DeleteItem(item->Text());
+				return osContinue;
+			}
+			if (cDrmDeviceControl::Control())
+				cDrmDeviceControl::Control()->Player()->SkipSeconds(60);
+			break;
+		case kBlue:
+			if (m_shownMenu == ShownMediaMenu::Files) {
+				if (item && strcmp(item->Text(), "[..]"))
+					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + item->Text()).c_str()));
+				return osContinue;
+			}
+			state = osStopReplay;
+			break;
+		case kPlay:
+			if (item && IsMediaFile(item->Text())) {
+				PlayMedia(item->Text());
+				return osEnd;
+			}
+			break;
+		case kNext:
+			if (cDrmDeviceControl::Control())
+				cDrmDeviceControl::Control()->Player()->NextEntry();
+			break;
+		default:
+			break;
+	}
+
+	return state;
 }
