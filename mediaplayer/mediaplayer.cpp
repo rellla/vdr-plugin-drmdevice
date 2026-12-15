@@ -467,6 +467,13 @@ static constexpr int STAY_SECONDS_OFF_END = 10;
 static constexpr int64_t PREV_RESTART_MS = 3000;
 
 /**
+ * Number of pictures, whose rotation is stored
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr size_t MAX_ROTATIONS = 1000;
+
+/**
  * Create a new player for a file or playlist
  *
  * @param url             file or playlist to be played
@@ -478,7 +485,8 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 	  cThread("drmdev player"),
 	  m_pDevice(device),
 	  m_fromStart(fromStart),
-	  m_resumeFile(ResumeFile())
+	  m_resumeFile(ResumeFile()),
+	  m_rotationFile(RotationFile())
 {
 	m_pSource = (char *) malloc(1 + strlen(url));
 	strcpy(m_pSource, url);
@@ -508,6 +516,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	Cancel(3);
 	Detach();
 	m_pDevice->SetMediaplayerActive(false);
+	m_pDevice->SetPictureRotation(0);
 	CloseFile();
 	free(m_pSource);
 
@@ -556,6 +565,11 @@ void cDrmDevicePlayer::Action(void)
 			if (!Running())
 				break;    // the stopped entry is stored below
 
+			// the rotated picture is shown again (unless another entry was selected)
+			if (m_replayFile.exchange(false) && !m_noModify)
+				continue;
+
+			m_rotation = 0;
 			if (!m_noModify)
 				SetCurrentEntry(m_repeat == RepeatMode::File ? m_pCurrentEntry.load() : NextOrderEntry());
 			m_noModify = false;
@@ -569,8 +583,10 @@ void cDrmDevicePlayer::Action(void)
 			else
 				resume.Delete(m_pSource);
 		}
-	} else
-		PlayFile(m_pSource);
+	} else {
+		while (PlayFile(m_pSource) && m_replayFile.exchange(false) && Running())
+			;
+	}
 
 	if (Running() && cDrmDeviceControl::Control())
 		cDrmDeviceControl::Control()->Close();
@@ -891,6 +907,28 @@ void cDrmDevicePlayer::NextPicture(void)
 {
 	if (HasNextEntry())
 		NextEntry();
+}
+
+/**
+ * Rotate the shown picture by 90 degrees
+ *
+ * The rotation of a local picture is stored, so it is shown rotated next time.
+ *
+ * @param clockwise   true: clockwise, false: counterclockwise
+ */
+void cDrmDevicePlayer::RotatePicture(bool clockwise)
+{
+	if (!m_picture)
+		return;
+
+	m_rotation = (m_rotation + (clockwise ? 90 : 270)) % 360;
+
+	std::string title, path;
+	GetFile(title, path);
+	if (!path.empty() && path[0] == '/')
+		cMediaResume(m_rotationFile, MAX_ROTATIONS).Store(path, m_rotation);
+	m_replayFile = true;
+	m_stopFile = true;
 }
 
 /**
@@ -1323,6 +1361,9 @@ void cDrmDevicePlayer::CloseFile(void)
 bool cDrmDevicePlayer::PlayFile(const char *url)
 {
 	m_stopFile = false;
+	if (IsPictureFile(url) && url[0] == '/')
+		m_rotation = std::max<int64_t>(cMediaResume(m_rotationFile, MAX_ROTATIONS).Get(url), 0);
+	m_pDevice->SetPictureRotation(IsPictureFile(url) ? m_rotation.load() : 0);
 
 	if (!OpenFile(url))
 		return false;
@@ -2387,8 +2428,13 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 				if (!(key & k_Release))
 					m_pPlayer->NextPicture();
 				return osContinue;
+			case kGreen:
+			case kYellow:
+				if (key == kGreen || key == kYellow)
+					m_pPlayer->RotatePicture(key == kYellow);
+				return osContinue;
 			case kFastRew: case kFastFwd:
-			case kRed: case kGreen: case kYellow:
+			case kRed:
 				return osContinue;
 			default:
 				break;

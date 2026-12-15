@@ -106,6 +106,8 @@ public:
 
 	/** get the file with the resume positions (only in the main thread, see cPlugin::CacheDirectory()) */
 	static std::string ResumeFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/resume"; }
+	/** get the file with the rotations of the pictures (only in the main thread) */
+	static std::string RotationFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/rotation"; }
 
 	// cPlayer
 	virtual double FramesPerSecond(void) { return m_fps; }                    ///< get the frame rate of the current file
@@ -128,6 +130,7 @@ public:
 	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
 	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
 	void PrevPicture(void);
+	void RotatePicture(bool);
 	void NextPicture(void);
 	void ToggleRandomPlay(void);
 	void NextRepeatMode(void);
@@ -196,6 +199,7 @@ private:
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
 	std::string m_resumeFile;                           ///< file with the resume positions (got in the main thread)
+	std::string m_rotationFile;                         ///< file with the rotations of the pictures (got in the main thread)
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
@@ -237,6 +241,8 @@ private:
 	bool m_stillPending = false;                        ///< true, if a still picture shall be shown at m_seekMs
 	std::atomic<bool> m_picture = false;                ///< true, if the current file is a picture (shown as still picture)
 	std::atomic<bool> m_slideshow = false;              ///< true, if the pictures of the playlist change after a time
+	std::atomic<int> m_rotation = 0;                    ///< clockwise rotation of the picture in degrees
+	std::atomic<bool> m_replayFile = false;             ///< true, if the current file is played again (e.g. a rotated picture)
 	int64_t m_trickMs = 0;                              ///< position of the last frame sent in trick mode
 	bool m_eof = false;                                 ///< true, if the end of the file was read
 	bool m_bof = false;                                 ///< true, if the begin of the file was reached in backward trick mode
