@@ -43,6 +43,25 @@ extern "C" {
 /** marker of a packet (AVPacket::opaque), the decoder is restarted before it */
 static char s_restartDecoder;
 
+/**
+ * Get the display mode for a video
+ *
+ * An anamorphic HD video (e.g. 1280x1080) is shown in 16:9, the display has no
+ * mode with its width.
+ *
+ * @param ctx              decoder context
+ * @param refreshRateHz    refresh rate of the mode
+ * @param interlaced       true for an interlaced mode
+ * @return                 the display mode
+ */
+static sDrmMode VideoDisplayMode(const AVCodecContext *ctx, double refreshRateHz, bool interlaced)
+{
+	if (AnamorphicHdSar(ctx->width, ctx->height).num)
+		return { ctx->height * 16 / 9, ctx->height, refreshRateHz, interlaced };
+
+	return { ctx->coded_width, ctx->coded_height, refreshRateHz, interlaced };
+}
+
 /*****************************************************************************
  * cVideoStream class
  ****************************************************************************/
@@ -860,10 +879,9 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 
 		// test, if display can handle the requested mode
 		// if the interlaced stream should be deinterlaced, the new mode will have doubled framerate and is progressive
-		sDrmMode mode = { m_pDecoder->GetContext()->coded_width,
-		                  m_pDecoder->GetContext()->coded_height,
-		                  !followInterlacedDisplayMode ? m_framerate * 2 : m_framerate,
-		                  !followInterlacedDisplayMode ? false : m_interlaced };
+		sDrmMode mode = VideoDisplayMode(m_pDecoder->GetContext(),
+		                                 !followInterlacedDisplayMode ? m_framerate * 2 : m_framerate,
+		                                 !followInterlacedDisplayMode ? false : m_interlaced);
 
 		m_useDeinterlacer =
 			m_interlaced &&
@@ -890,16 +908,14 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 	bool interlacedMode = m_useDeinterlacer ? false : m_interlaced;
 
 	// reset the display mode if needed (the display mode follows the main stream only)
+	sDrmMode videoMode = VideoDisplayMode(m_pDecoder->GetContext(), refreshRateHzMode, interlacedMode);
 	if (!m_isPipStream && m_framerate &&
-	   (m_pConfig->CurrentVideoDrmMode.width         != m_pDecoder->GetContext()->coded_width ||
-	    m_pConfig->CurrentVideoDrmMode.height        != m_pDecoder->GetContext()->coded_height ||
-	    m_pConfig->CurrentVideoDrmMode.refreshRateHz != refreshRateHzMode ||
-	    m_pConfig->CurrentVideoDrmMode.interlaced    != interlacedMode)) {
+	   (m_pConfig->CurrentVideoDrmMode.width         != videoMode.width ||
+	    m_pConfig->CurrentVideoDrmMode.height        != videoMode.height ||
+	    m_pConfig->CurrentVideoDrmMode.refreshRateHz != videoMode.refreshRateHz ||
+	    m_pConfig->CurrentVideoDrmMode.interlaced    != videoMode.interlaced)) {
 
-		m_pConfig->CurrentVideoDrmMode = { m_pDecoder->GetContext()->coded_width,
-		                                   m_pDecoder->GetContext()->coded_height,
-		                                   refreshRateHzMode,
-		                                   interlacedMode };
+		m_pConfig->CurrentVideoDrmMode = videoMode;
 
 		m_pRender->SetDisplayMode(m_pConfig->GetDisplayMode());
 	}
