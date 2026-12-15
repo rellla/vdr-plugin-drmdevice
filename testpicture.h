@@ -23,7 +23,7 @@
  * The test picture is a single H.264 I-frame (DEVELOPER/testpicture_data.h).
  * It is sent in PES packets to the device like a still picture of a recording.
  *
- * @ingroup mediaplayer
+ * @ingroup misc
  */
 class cTestPicturePlayer : public cPlayer {
 public:
@@ -40,7 +40,7 @@ private:
 /**
  * Control, which shows the test picture until Back, OK or Stop is pressed
  *
- * @ingroup mediaplayer
+ * @ingroup misc
  */
 class cTestPictureControl : public cControl {
 public:

@@ -30,7 +30,7 @@
 #include "ambient.h"
 #include "config.h"
 #include "device.h"
-#include "mediaplayer.h"
+#include "mediaplayer/mediaplayer.h"
 #include "menu.h"
 #include "plugindrmdevice.h"
 #include "setupmenu.h"

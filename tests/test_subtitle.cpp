@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "../subtitle.h"
+#include "../mediaplayer/subtitle.h"
 
 using Lines = std::vector<std::string>;
 
