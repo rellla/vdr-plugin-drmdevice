@@ -15,8 +15,13 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavfilter/buffersink.h>
 #include <libavfilter/buffersrc.h>
+#include <libavutil/display.h>
 #include <libavutil/opt.h>
 }
+
+#include <cmath>
+#include <cstdlib>
+#include <string>
 
 #include <vdr/remux.h>
 #include <vdr/thread.h>
@@ -62,6 +67,33 @@ void cVideoFilter::SetFilterOutputPixFormat(AVPixelFormat pixFmt)
 }
 
 /**
+ * Get the filters, which turn a picture upright (the EXIF orientation of a photo)
+ *
+ * @param frame        the decoded picture
+ * @return             the filters, each followed by a comma (empty, if the picture is upright)
+ *
+ * @ingroup filter
+ */
+static std::string OrientationFilters(const AVFrame *frame)
+{
+	// EXIF orientation 1 - 8
+	static const char *filters[] = {"", "", "hflip,", "hflip,vflip,", "vflip,", "transpose=cclock_flip,",
+	                                "transpose=clock,", "transpose=clock_flip,", "transpose=cclock,"};
+
+	const AVDictionaryEntry *tag = av_dict_get(frame->metadata, "Orientation", nullptr, 0);
+	int orientation = tag ? atoi(tag->value) : 1;
+
+	// without the EXIF tag, the display matrix only rotates
+	const AVFrameSideData *matrix = av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX);
+	if (!tag && matrix) {
+		int clockwise = (360 - static_cast<int>(lround(av_display_rotation_get(reinterpret_cast<const int32_t *>(matrix->data))))) % 360;
+		orientation = clockwise == 90 ? 6 : clockwise == 180 ? 3 : clockwise == 270 ? 8 : 1;
+	}
+
+	return orientation >= 1 && orientation <= 8 ? filters[orientation] : "";
+}
+
+/**
  * Init and start the video filter thread
  *
  * @param videoCtx               codec context
@@ -73,6 +105,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	int ret;
 	char args[512];
 	const char *filterDescr = NULL;
+	std::string pictureFilters;
 
 	// a still running filter thread uses the old filter graph
 	Stop();
@@ -105,7 +138,9 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	           videoCtx->codec_id == AV_CODEC_ID_TIFF || videoCtx->codec_id == AV_CODEC_ID_WEBP) {
 		// a picture of the mediaplayer (e.g. a photo) may be much larger than the screen,
 		// but its NV12 buffer has to fit into the memory and the display plane
-		filterDescr = "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+		pictureFilters = OrientationFilters(frame) +
+		                 "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+		filterDescr = pictureFilters.c_str();
 	} else {
 		filterDescr = "scale";
 	}

@@ -865,11 +865,11 @@ recordings, 00001.ts of the TS recordings). A part of a recording is played with
 following parts, so the whole rest of the recording can be played and positioned.
 
 A picture is shown until the replay is stopped or the next file of the playlist is
-selected (Next key). A large picture is reduced to 3840x2160. A picture of the file menu
-is shown with the other pictures of its folder (in alphabetical order): Left/Right show
-the previous/next picture. Play/Up starts and Pause/Down stops the slideshow, which
-shows the next picture after a time (see drmdevice.SlideshowSeconds). The pictures of a
-playlist start as slideshow.
+selected (Next key). A photo is turned upright (EXIF orientation), a large picture is
+reduced to 3840x2160. A picture of the file menu is shown with the other pictures of its
+folder (in alphabetical order): Left/Right show the previous/next picture. Play/Up starts
+and Pause/Down stops the slideshow, which shows the next picture after a time (see
+drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow.
 
 A music file shows its cover as still picture: the cover embedded in the file, otherwise
 the cover.jpg or folder.jpg in its folder. The replay display shows the artist and the
