@@ -46,7 +46,9 @@ typedef enum {
  * @ingroup menu
  */
 enum class ShownMenu {
-	Main,          ///< main menu (accepts the hotkeys)
+	Select,        ///< selection of the mediaplayer or the functions (accepts the hotkeys)
+	Mediaplayer,   ///< mediaplayer menu (accepts the hotkeys)
+	Functions,     ///< functions of the plugin (accepts the hotkeys)
 	Playlist,      ///< playlist of the running mediaplayer
 	Playlists,     ///< selection of a playlist
 	Files          ///< file menu
@@ -104,8 +106,9 @@ private:
 /**
  * Plugin Main Menu
  *
- * Main menu with the pip, zoom, audio, detach and mediaplayer functions, and the
- * mediaplayer's file and playlist menus.
+ * Main menu, which selects the mediaplayer or the functions (see MainMenuEntry),
+ * the functions menu with the zoom, audio, statistics, detach and pip functions,
+ * and the mediaplayer's file and playlist menus.
  *
  * @ingroup menu
  */
@@ -132,14 +135,23 @@ private:
 	cOsdItem *m_pZoomMenuItem = nullptr;                ///< main menu item, which opens the selection of the zoom level
 	cOsdItem *m_pPassthroughItem = nullptr;             ///< main menu item, which toggles the passthrough
 	cOsdItem *m_pStatisticsItem = nullptr;              ///< main menu item, which toggles the statistics overlay
+	cOsdItem *m_pMediaplayerItem = nullptr;             ///< item, which selects the mediaplayer menu
+	cOsdItem *m_pFunctionsItem = nullptr;               ///< item, which selects the functions menu
+	static constexpr int MEDIAPLAYER_ITEM = 0;          ///< index of the item "Mediaplayer" in the selection
+	static constexpr int FUNCTIONS_ITEM = 1;            ///< index of the item "Functions" in the selection
+
+	void MainMenu(int = -1);
+	void SelectMenu(int = -1);
+	void FunctionsMenu(int = -1);
+	bool HasSelectMenu(void);
 
 	// mediaplayer
-	static constexpr int FILES_ITEM = 1;                ///< index of the item "Files" in the main menu
-	static constexpr int PLAYLISTS_ITEM = 2;            ///< index of the item "Playlists" in the main menu
+	static constexpr int FILES_ITEM = 0;                ///< index of the item "Files" in the mediaplayer menu
+	static constexpr int PLAYLISTS_ITEM = 1;            ///< index of the item "Playlists" in the mediaplayer menu
 
 	void PlayListMenu(void);
 	void UpdatePlayListMenu(void);
-	void MainMenu(int = -1);
+	void MediaplayerMenu(int = -1);
 	void MediaMenu(const std::string &);
 	void SelectPlaylistMenu(int = 0);
 	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
@@ -149,7 +161,7 @@ private:
 	void DeleteItem(const char *);
 	std::string m_path;                                 ///< current directory of the file menu
 	std::string m_lastItem;                             ///< last selected item (to select it again)
-	ShownMenu m_shownMenu = ShownMenu::Main;            ///< the shown menu
+	ShownMenu m_shownMenu = ShownMenu::Select;          ///< the shown menu
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMainMenu;                         ///< true, if the next menu shall be the main menu (not the hotkeys)
 	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
