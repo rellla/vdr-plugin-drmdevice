@@ -44,6 +44,7 @@ extern "C" {
 #include "../menu.h"
 #include "../misc.h"
 #include "mediaplayer.h"
+#include "mediaplayermenu.h"
 #include "mediaresume.h"
 #include "playlist.h"
 
@@ -2175,7 +2176,7 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 					break;
 				case kBack:
 					Hide();
-					cDeviceMenu::OpenMediaMenu(m_pPlayer->GetSource());
+					cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
 					return osEnd;
 				default:
 					return osUnknown;

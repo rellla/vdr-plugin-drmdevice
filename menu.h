@@ -13,15 +13,12 @@
 #ifndef __DRMDEVICE_MENU_H
 #define __DRMDEVICE_MENU_H
 
-#include <string>
-
 #include <vdr/osdbase.h>
 #include <vdr/tools.h>
 
 #include "infomessage.h"
 
 class cOutputDevice;
-class cPlaylistEntry;
 
 /**
  * Plugin Menus
@@ -47,12 +44,8 @@ typedef enum {
  * @ingroup menu
  */
 enum class ShownMenu {
-	Select,        ///< selection of the mediaplayer or the functions (accepts the hotkeys)
-	Mediaplayer,   ///< mediaplayer menu (accepts the hotkeys)
-	Functions,     ///< functions of the plugin (accepts the hotkeys)
-	Playlist,      ///< playlist of the running mediaplayer
-	Playlists,     ///< selection of a playlist
-	Files          ///< file menu
+	Select,        ///< selection of the mediaplayer or the functions
+	Functions      ///< functions of the plugin
 };
 
 /**
@@ -107,9 +100,9 @@ private:
 /**
  * Plugin Main Menu
  *
- * Main menu, which selects the mediaplayer or the functions (see MainMenuEntry),
- * the functions menu with the zoom, audio, statistics, detach and pip functions,
- * and the mediaplayer's file and playlist menus.
+ * Main menu, which selects the mediaplayer menu (cMediaplayerMenu) or the functions
+ * (see MainMenuEntry), and the functions menu with the zoom, audio, statistics,
+ * detach and pip functions.
  *
  * @ingroup menu
  */
@@ -122,9 +115,6 @@ public:
 
 	static cOsdObject *MainMenuAction(cOutputDevice *);
 	static void OpenMainMenu(void);
-
-	// mediaplayer
-	static void OpenMediaMenu(const char *);
 	virtual eOSState ProcessKey(eKeys);
 
 private:
@@ -144,29 +134,9 @@ private:
 	void MainMenu(int = -1);
 	void SelectMenu(int = -1);
 	void FunctionsMenu(int = -1);
-	bool HasSelectMenu(void);
-
-	// mediaplayer
-	static constexpr int FILES_ITEM = 0;                ///< index of the item "Files" in the mediaplayer menu
-	static constexpr int PLAYLISTS_ITEM = 1;            ///< index of the item "Playlists" in the mediaplayer menu
-
-	void PlayListMenu(void);
-	void UpdatePlayListMenu(void);
-	void MediaplayerMenu(int = -1);
-	void MediaMenu(const std::string &);
-	void SelectPlaylistMenu(int = 0);
-	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
-	void FindFileMenu(const std::string &);
-	void ParentFolder(void);
-	void PlayMedia(const char *, bool = false);
-	void DeleteItem(const char *);
-	std::string m_path;                                 ///< current directory of the file menu
-	std::string m_lastItem;                             ///< last selected item (to select it again)
+	static bool HasSelectMenu(cOutputDevice *);
 	ShownMenu m_shownMenu = ShownMenu::Select;          ///< the shown menu
-	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMainMenu;                         ///< true, if the next menu shall be the main menu (not the hotkeys)
-	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
-	static std::string s_mediaSource;                   ///< file or playlist of the stopped mediaplayer
 };
 
 #endif
