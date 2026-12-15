@@ -46,8 +46,9 @@ static char s_restartDecoder;
 /**
  * Get the display mode for a video
  *
- * An anamorphic HD video (e.g. 1280x1080) is shown in 16:9, the display has no
- * mode with its width.
+ * The mode has the visible size of the video, not the coded size (e.g. 1088 lines
+ * of a 1080 H.264 video). An anamorphic HD video (e.g. 1280x1080) is shown in
+ * 16:9, the display has no mode with its width.
  *
  * @param ctx              decoder context
  * @param refreshRateHz    refresh rate of the mode
@@ -59,7 +60,7 @@ static sDrmMode VideoDisplayMode(const AVCodecContext *ctx, double refreshRateHz
 	if (AnamorphicHdSar(ctx->width, ctx->height).num)
 		return { ctx->height * 16 / 9, ctx->height, refreshRateHz, interlaced };
 
-	return { ctx->coded_width, ctx->coded_height, refreshRateHz, interlaced };
+	return { ctx->width, ctx->height, refreshRateHz, interlaced };
 }
 
 /*****************************************************************************
