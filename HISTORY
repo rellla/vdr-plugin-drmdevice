@@ -391,3 +391,21 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
   video is dropped instead and the audio plays alone.
 - Fixed a slower start of the video at a channel switch with the held last
   picture: its pts set the video clock of the new channel.
+
+2026-12-15: Version 2.5.3
+
+- An interlaced display mode keeps the field order: a frame starts with its
+  first field. The fields were in a random order before, which changed with
+  a missed vblank (e.g. while the OSD is drawn), and the picture jittered.
+  The fields are counted by the time of the vblanks, a stream with the
+  bottom field first starts one field later. The expert setting
+  SwapFieldOrder swaps the order, if a driver starts with the other field.
+- VDR isn't exited anymore at a display mode change with a scaled video
+  (e.g. the video window of a menu outside of a smaller mode).
+- The scaled video window keeps its position at a display mode change.
+- The OSD gets the size of the new display mode at a display mode change.
+- A duplicated frame in an interlaced display mode is presented a whole
+  frame longer. The dup had no effect before, the video stayed ahead.
+- The a/v sync window is wider for long refresh periods (30ms in an
+  interlaced or 25Hz display mode), so a dropped frame isn't followed by a
+  duplicated one again and again.
