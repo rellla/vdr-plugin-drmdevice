@@ -853,6 +853,9 @@ bool cVideoRender::DisplayFrame(void)
 	if (m_framesPerFlipCycle > 1)
 		UpdateFieldCounter();
 
+	if (m_blackFrameRequested.exchange(false))
+		DisplayBlackFrame();
+
 	// the decoder thread can't open the new decoder, while the held frame keeps the previous one alive
 	if (m_heldFrameReleaseRequested.exchange(false)) {
 		if (m_lastFrameHeld) {

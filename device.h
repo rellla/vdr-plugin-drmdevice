@@ -222,6 +222,7 @@ public:
 	void SetVideoCodec(enum AVCodecID, AVCodecParameters *, AVRational);
 	void SetMediaStreams(bool, bool);
 	void SetPictureRotation(int);
+	void ShowBlackVideo(void);
 	void SetMediaplayerActive(bool active) { m_mediaplayerActive = active; }  ///< the mediaplayer of the plugin plays (selects its display mode)
 	int PlayAudioPkts(AVPacket *);
 	int PlayVideoPkts(AVPacket *);
