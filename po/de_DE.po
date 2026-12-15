@@ -581,6 +581,9 @@ msgstr "Wiedergabe von VDR wird fortgesetzt bei"
 msgid "Entries"
 msgstr "Einträge"
 
+msgid "Replay continues with entry"
+msgstr "Wiedergabe wird fortgesetzt bei Eintrag"
+
 msgid "Replay continues at"
 msgstr "Wiedergabe wird fortgesetzt bei"
 

@@ -221,15 +221,15 @@ void cMediaplayerMenu::SelectPlaylistMenu(int current)
 		Add(new cOsdItem(name.c_str()));
 
 	SetCurrent(Get(std::min(current, Count() - 1)));
-	SetHelp(trVDR("Button$Edit"), trVDR("Button$Play"), trVDR("Button$Delete"), trVDR("Button$Info"));
+	SetHelp(trVDR("Button$Edit"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
 	Display();
 }
 
 /**
  * Handle a key of the menu of the playlists
  *
- * Ok and Green play the playlist, Red shows its entries to edit it, Yellow
- * deletes it and Blue shows its info.
+ * Ok continues the playlist, Green plays it from the start, Red shows its
+ * entries to edit it, Yellow deletes it and Blue shows its info.
  *
  * @param key        the key
  * @param item       the selected item (nullptr, if there are no playlists)
@@ -247,7 +247,7 @@ eOSState cMediaplayerMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState stat
 	switch (key) {
 		case kOk:
 		case kGreen:
-			PlayMedia(item->Text());
+			PlayMedia(item->Text(), key == kGreen);
 			return osEnd;
 		case kRed:
 			return AddSubMenu(new cPlaylistEditMenu(path, m_pDevice));

@@ -489,6 +489,9 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 		ReadPlaylist(m_pSource);
 		m_pCurrentEntry = m_pFirstEntry;
 		m_slideshow = true;
+		m_resumePlaylist = m_pSource[0] == '/';
+		if (m_resumePlaylist && !fromStart)
+			m_pCurrentEntry = PlaylistEntry(cMediaResume(m_resumeFile).Get(m_pSource) - 1);
 	} else if (IsPictureFile(m_pSource) && m_pSource[0] == '/')
 		ReadPictureFolder(m_pSource);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
 	else
@@ -550,10 +553,21 @@ void cDrmDevicePlayer::Action(void)
 		int failed = 0;    // files in a row, which couldn't be played (a repeated playlist would never end)
 		while (m_pCurrentEntry && Running() && failed < m_entries) {
 			failed = PlayFile(m_pCurrentEntry.load()->GetPath().c_str()) ? 0 : failed + 1;
+			if (!Running())
+				break;    // the stopped entry is stored below
 
 			if (!m_noModify)
 				SetCurrentEntry(m_repeat == RepeatMode::File ? m_pCurrentEntry.load() : NextOrderEntry());
 			m_noModify = false;
+		}
+
+		// a stopped playlist continues with its entry next time
+		if (m_resumePlaylist) {
+			cMediaResume resume(m_resumeFile);
+			if (m_pCurrentEntry)
+				resume.Store(m_pSource, PlaylistIndex(m_pCurrentEntry) + 1);
+			else
+				resume.Delete(m_pSource);
 		}
 	} else
 		PlayFile(m_pSource);
@@ -628,6 +642,38 @@ void cDrmDevicePlayer::SetEntries(const std::vector<std::string> &paths)
 		lastEntry = entry;
 		m_entries++;
 	}
+}
+
+/**
+ * Get an entry of the playlist
+ *
+ * @param index       index of the entry in the playlist
+ * @return            the entry, the first one for an invalid index
+ */
+cPlaylistEntry *cDrmDevicePlayer::PlaylistEntry(int index)
+{
+	cPlaylistEntry *entry = m_pFirstEntry;
+
+	for (int i = 0; i < index && entry && entry->GetNextEntry(); i++)
+		entry = entry->GetNextEntry();
+
+	return entry;
+}
+
+/**
+ * Get the index of an entry in the playlist
+ *
+ * @param entry       the entry
+ * @return            the index
+ */
+int cDrmDevicePlayer::PlaylistIndex(cPlaylistEntry *entry)
+{
+	int index = 0;
+
+	for (cPlaylistEntry *e = m_pFirstEntry; e && e != entry; e = e->GetNextEntry())
+		index++;
+
+	return index;
 }
 
 /**
@@ -740,14 +786,7 @@ void cDrmDevicePlayer::SetCurrentEntry(cPlaylistEntry *entry)
  */
 void cDrmDevicePlayer::SetEntry(int index)
 {
-	cPlaylistEntry *entry;
-	entry = m_pFirstEntry;
-
-	for (int i = 0; i < index && entry; i++) {
-		entry = entry->GetNextEntry();
-	}
-
-	SetCurrentEntry(entry);
+	SetCurrentEntry(PlaylistEntry(index));
 	m_noModify = true;
 	m_stopFile = true;
 }
