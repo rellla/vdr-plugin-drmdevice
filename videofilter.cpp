@@ -67,6 +67,27 @@ void cVideoFilter::SetFilterOutputPixFormat(AVPixelFormat pixFmt)
 }
 
 /**
+ * Filters, which turn a picture upright, for the EXIF orientations 1 - 8 (each followed by a comma)
+ *
+ * @ingroup filter
+ */
+static const char *const ORIENTATION_FILTERS[] = {"", "", "hflip,", "hflip,vflip,", "vflip,", "transpose=cclock_flip,",
+                                                  "transpose=clock,", "transpose=clock_flip,", "transpose=cclock,"};
+
+/**
+ * Get the filters, which rotate a picture clockwise
+ *
+ * @param degrees      0, 90, 180 or 270
+ * @return             the filters, each followed by a comma (empty, if the picture isn't rotated)
+ *
+ * @ingroup filter
+ */
+static std::string RotationFilters(int degrees)
+{
+	return ORIENTATION_FILTERS[degrees == 90 ? 6 : degrees == 180 ? 3 : degrees == 270 ? 8 : 1];
+}
+
+/**
  * Get the filters, which turn a picture upright (the EXIF orientation of a photo)
  *
  * @param frame        the decoded picture
@@ -76,21 +97,15 @@ void cVideoFilter::SetFilterOutputPixFormat(AVPixelFormat pixFmt)
  */
 static std::string OrientationFilters(const AVFrame *frame)
 {
-	// EXIF orientation 1 - 8
-	static const char *filters[] = {"", "", "hflip,", "hflip,vflip,", "vflip,", "transpose=cclock_flip,",
-	                                "transpose=clock,", "transpose=clock_flip,", "transpose=cclock,"};
-
 	const AVDictionaryEntry *tag = av_dict_get(frame->metadata, "Orientation", nullptr, 0);
 	int orientation = tag ? atoi(tag->value) : 1;
 
 	// without the EXIF tag, the display matrix only rotates
 	const AVFrameSideData *matrix = av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX);
-	if (!tag && matrix) {
-		int clockwise = (360 - static_cast<int>(lround(av_display_rotation_get(reinterpret_cast<const int32_t *>(matrix->data))))) % 360;
-		orientation = clockwise == 90 ? 6 : clockwise == 180 ? 3 : clockwise == 270 ? 8 : 1;
-	}
+	if (!tag && matrix)
+		return RotationFilters((360 - static_cast<int>(lround(av_display_rotation_get(reinterpret_cast<const int32_t *>(matrix->data))))) % 360);
 
-	return orientation >= 1 && orientation <= 8 ? filters[orientation] : "";
+	return orientation >= 1 && orientation <= 8 ? ORIENTATION_FILTERS[orientation] : "";
 }
 
 /**
@@ -143,7 +158,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	           videoCtx->codec_id == AV_CODEC_ID_TIFF || videoCtx->codec_id == AV_CODEC_ID_WEBP) {
 		// a picture of the mediaplayer (e.g. a photo) may be much larger than the screen,
 		// but its NV12 buffer has to fit into the memory and the display plane
-		pictureFilters = OrientationFilters(frame) +
+		pictureFilters = OrientationFilters(frame) + RotationFilters(m_pictureRotation) +
 		                 "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2";
 		filterDescr = pictureFilters.c_str();
 	} else {

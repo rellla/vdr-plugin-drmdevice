@@ -887,7 +887,9 @@ selected (Next key). A photo is turned upright (EXIF orientation), a large pictu
 reduced to 3840x2160. A picture of the file menu is shown with the other pictures of its
 folder (in alphabetical order): Left/Right show the previous/next picture. Play/Up starts
 and Pause/Down stops the slideshow, which shows the next picture after a time (see
-drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow.
+drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow. Green/Yellow
+rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of the last 1000
+local pictures are stored in the file "rotation" in the plugin's cache directory.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an
