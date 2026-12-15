@@ -871,6 +871,9 @@ the previous/next picture. Play/Up starts and Pause/Down stops the slideshow, wh
 shows the next picture after a time (see drmdevice.SlideshowSeconds). The pictures of a
 playlist start as slideshow.
 
+A music file shows its cover as still picture: the cover embedded in the file, otherwise
+the cover.jpg or folder.jpg in its folder.
+
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an
 m3u8 url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead.

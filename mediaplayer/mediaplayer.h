@@ -157,6 +157,8 @@ private:
 	bool Feed(void);
 	bool FeedPacket(AVPacket *);
 	void ShowStillPicture(void);
+	void OpenCover(AVFormatContext *, int, const char *);
+	void ShowCover(void);
 	bool Seek(int64_t, bool);
 	AVPacket *ReadPacket(void);
 	AVPacket *ReadTrickFrame(bool);
@@ -186,6 +188,8 @@ private:
 	// current file (protected by the thread lock)
 	AVFormatContext *m_pFormat = nullptr;               ///< format context of the current file
 	AVPacket *m_pPacket = nullptr;                      ///< packet, which wasn't accepted by the device yet
+	AVFormatContext *m_pCoverFormat = nullptr;          ///< format context of the cover picture in the folder
+	AVPacket *m_pCover = nullptr;                       ///< cover of the current music file (nullptr, if none)
 	int m_audioIdx = -1;                                ///< index of the audio stream (-1, if none)
 	int m_videoIdx = -1;                                ///< index of the video stream (-1, if none)
 	static constexpr int NO_TRACK_REQUEST = -2;         ///< no track change was requested
