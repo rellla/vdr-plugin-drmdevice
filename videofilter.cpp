@@ -117,10 +117,14 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	// if we have a 576i stream without a valid sample_aspect_ratio (0/1) force it to be 64/45
 	// wich "stretches" a 576i stream to 1920/1080 size
 	// this was observed with h264 coded 576i vodafone DVB-C channels and some mpeg2 576i material
-	AVRational sar = videoCtx->sample_aspect_ratio;
-	if (videoCtx->sample_aspect_ratio.num == 0 && videoCtx->height == 576) {
+	AVRational sar = videoCtx->sample_aspect_ratio.num ? videoCtx->sample_aspect_ratio : frame->sample_aspect_ratio;
+	if (sar.num == 0 && videoCtx->height == 576) {
 		sar = (AVRational){64, 45};
 		LOGDEBUG2(L_CODEC, "video filter: %s: Observed 576i material with a sar 0/1, stretch it with sar %d/%d", __FUNCTION__, sar.num, sar.den);
+	}
+	if (sar.num == 0 && AnamorphicHdSar(videoCtx->width, videoCtx->height).num) {
+		sar = AnamorphicHdSar(videoCtx->width, videoCtx->height);
+		LOGDEBUG2(L_CODEC, "video filter: %s: anamorphic HD with a sar 0/1, stretch it with sar %d/%d", __FUNCTION__, sar.num, sar.den);
 	}
 
 	if (frame->format == AV_PIX_FMT_DRM_PRIME) {

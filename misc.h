@@ -14,12 +14,14 @@
 #define __DRMDEVICE_MISC_H
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
 
 extern "C" {
 #include <libavutil/frame.h>
+#include <libavutil/rational.h>
 }
 
 // the channel layout API (AVChannelLayout) is used everywhere
@@ -203,6 +205,26 @@ static inline uint8_t UnmultiplyAlpha(uint8_t color, uint8_t alpha)
 static inline uint8_t BlendColor(uint8_t back, uint8_t front, uint8_t alpha)
 {
 	return (front * alpha + back * (0xFF - alpha)) / 0xFF;
+}
+
+/**
+ * Get the sample aspect ratio of an anamorphic HD broadcast without one
+ *
+ * A broadcast with a reduced HD width (e.g. 1280x1080) is 16:9.
+ *
+ * @param width     width of the video
+ * @param height    height of the video
+ * @return          the sample aspect ratio for 16:9 (0/1, if the size isn't an anamorphic HD size)
+ */
+static inline AVRational AnamorphicHdSar(int width, int height)
+{
+	if ((height == 1080 && (width == 1440 || width == 1280 || width == 960)) || (height == 720 && width == 960)) {
+		AVRational sar;
+		av_reduce(&sar.num, &sar.den, 16 * height, 9 * width, INT_MAX);
+		return sar;
+	}
+
+	return {0, 1};
 }
 
 /** Input PTS is in PTSTICKS */

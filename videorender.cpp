@@ -202,7 +202,8 @@ static sRect ComputeFittedRect(AVFrame *frame, uint64_t dispX, uint64_t dispY, u
 
 	double frameWidth = frame->width > 0 ? frame->width : 1.0;
 	double frameHeight = frame->height > 0 ? frame->height : 1.0;
-	double frameSar = av_q2d(frame->sample_aspect_ratio) ? av_q2d(frame->sample_aspect_ratio) : 1.0;
+	AVRational sar = frame->sample_aspect_ratio.num ? frame->sample_aspect_ratio : AnamorphicHdSar(frame->width, frame->height);
+	double frameSar = av_q2d(sar) ? av_q2d(sar) : 1.0;
 	double dispAspect = static_cast<double>(dispWidth) / static_cast<double>(dispHeight);
 	double frameAspect = frameWidth / frameHeight * frameSar;
 
