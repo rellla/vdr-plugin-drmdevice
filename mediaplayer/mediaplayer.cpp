@@ -332,6 +332,31 @@ static bool HasExtension(const char *name, const char *const (&extensions)[N])
 }
 
 /**
+ * Get a tag of a media file (e.g. the title of a music file)
+ *
+ * The tag is searched in the file and in its first audio stream (e.g. ogg).
+ *
+ * @param format      format context of the file
+ * @param key         name of the tag (e.g. "title", "artist", "album")
+ * @return            the value (nullptr, if there is none)
+ *
+ * @ingroup mediaplayer
+ */
+const char *MediaTag(const AVFormatContext *format, const char *key)
+{
+	const AVDictionaryEntry *tag = av_dict_get(format->metadata, key, nullptr, 0);
+
+	for (unsigned int i = 0; !tag && i < format->nb_streams; i++) {
+		if (format->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
+			tag = av_dict_get(format->streams[i]->metadata, key, nullptr, 0);
+			break;
+		}
+	}
+
+	return tag && *tag->value ? tag->value : nullptr;
+}
+
+/**
  * Check, if a file is a picture (by its extension)
  *
  * A picture is shown until the replay is stopped or the next file is selected.
@@ -1059,8 +1084,11 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	int videoIdx = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, &videoCodec, 0);
 
 	// e.g. the cover art of a mp3 file is no video
-	if (videoIdx >= 0 && (format->streams[videoIdx]->disposition & AV_DISPOSITION_ATTACHED_PIC))
+	int coverIdx = -1;
+	if (videoIdx >= 0 && (format->streams[videoIdx]->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
+		coverIdx = videoIdx;
 		videoIdx = -1;
+	}
 
 	if (!hasAudio && videoIdx < 0) {
 		LOGERROR("mediaplayer: %s: no audio or video stream in file '%s'", __FUNCTION__, url);
@@ -1122,6 +1150,8 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	if (videoIdx >= 0)
 		m_pDevice->SetVideoCodec(videoCodec->id, format->streams[videoIdx]->codecpar, PES_TIMEBASE);
+	else
+		OpenCover(format, coverIdx, url);
 
 	UpdateStreamDiscards();
 
@@ -1140,6 +1170,12 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	m_filePath = path;
 	cPlaylistEntry *entry = m_pCurrentEntry;
 	m_fileTitle = entry ? entry->OsdItemString() : path.substr(path.find_last_of('/') + 1);
+
+	// a music file shows its artist and title
+	const char *title = MediaTag(format, "title");
+	const char *artist = MediaTag(format, "artist");
+	if (videoIdx < 0 && title)
+		m_fileTitle = artist ? std::string(artist) + " - " + title : title;
 
 	return true;
 }
@@ -1421,6 +1457,8 @@ void cDrmDevicePlayer::CloseFile(void)
 		avformat_close_input(&m_pFormat);
 
 	CloseSubtitleDecoder();
+	av_packet_free(&m_pCover);
+	avformat_close_input(&m_pCoverFormat);
 	m_audioIdx = m_videoIdx = -1;
 	m_durationMs = 0;
 	m_seekable = false;
@@ -1707,6 +1745,65 @@ void cDrmDevicePlayer::ShowStillPicture(void)
 }
 
 /**
+ * Open the cover of a music file and show it as still picture
+ *
+ * The cover is embedded in the file, otherwise it is the cover.jpg or folder.jpg
+ * in the folder of a local file.
+ *
+ * @param format    format context of the file
+ * @param coverIdx  stream index of the embedded cover (-1, if none)
+ * @param url       file
+ */
+void cDrmDevicePlayer::OpenCover(AVFormatContext *format, int coverIdx, const char *url)
+{
+	AVStream *stream = nullptr;
+	AVPacket *pkt = nullptr;
+
+	if (coverIdx >= 0 && format->streams[coverIdx]->attached_pic.size > 0) {
+		stream = format->streams[coverIdx];
+		pkt = av_packet_clone(&stream->attached_pic);
+	} else if (url[0] == '/') {
+		std::string path = url;
+		std::string folder = path.substr(0, path.find_last_of('/') + 1);
+
+		for (const char *name : {"cover.jpg", "folder.jpg"}) {
+			std::string file = folder + name;
+			if (access(file.c_str(), R_OK) != 0 || avformat_open_input(&m_pCoverFormat, file.c_str(), NULL, NULL) != 0)
+				continue;
+
+			pkt = av_packet_alloc();
+			if (pkt && avformat_find_stream_info(m_pCoverFormat, NULL) >= 0 && av_read_frame(m_pCoverFormat, pkt) == 0) {
+				stream = m_pCoverFormat->streams[pkt->stream_index];
+				break;
+			}
+			av_packet_free(&pkt);
+			avformat_close_input(&m_pCoverFormat);
+		}
+	}
+
+	// the picture of the previous file (e.g. its cover) mustn't stay
+	if (!pkt) {
+		m_pDevice->ShowBlackVideo();
+		return;
+	}
+
+	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: show the cover of '%s'", __FUNCTION__, url);
+	pkt->pts = pkt->dts = MEDIA_START_PTS;
+	m_pCover = pkt;
+	m_pDevice->SetVideoCodec(stream->codecpar->codec_id, stream->codecpar, PES_TIMEBASE);
+	ShowCover();
+}
+
+/**
+ * Display the cover of the music file (again after the device was cleared)
+ */
+void cDrmDevicePlayer::ShowCover(void)
+{
+	if (m_pCover)
+		m_pDevice->StillPicturePkt(av_packet_clone(m_pCover));
+}
+
+/**
  * Feed the device according to the play mode
  *
  * Must be called with the thread lock.
@@ -1726,6 +1823,7 @@ bool cDrmDevicePlayer::Feed(void)
 		m_seekMs = -1;
 		m_eof = m_bof = false;
 		m_stuckPositionMs = -1;
+		ShowCover();
 
 		if (m_stillPending) {
 			m_stillPending = false;

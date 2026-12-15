@@ -249,6 +249,7 @@ public:
 	void HoldLastFrame(void);
 	void ReleaseHeldFrame(void);
 	bool RequestHeldFrameRelease(void);
+	void RequestBlackFrame(void) { m_blackFrameRequested = true; } ///< show black instead of the last frame (by the render thread)
 	bool IsLastFrameHeld(void) { return m_lastFrameHeld || m_pipLastFrameHeld; }                        ///< true, if the last frame of the previous stream (main or pip) is held
 	bool IsHeldFrameReleaseRequested(void) { return m_heldFrameReleaseRequested && IsLastFrameHeld(); } ///< true, if the held frame is about to be released
 	void ClearDecoderToDisplayQueue(void);
@@ -365,6 +366,7 @@ private:
 
 	std::atomic<bool> m_lastFrameHeld = false;             ///< the last frame of the previous stream stays on the screen (see HoldLastFrame())
 	std::atomic<bool> m_heldFrameReleaseRequested = false; ///< the decoder thread requests to release the held frame
+	std::atomic<bool> m_blackFrameRequested = false;       ///< the mediaplayer requests black (e.g. a music file without cover)
 
 	std::atomic<bool> m_videoPlaybackPaused = true;                        ///< set, if playback is frozen (used for pause)
 	std::atomic<bool> m_resumeAudioScheduled = false;                      ///< set, if audio resume is scheduled after a pause

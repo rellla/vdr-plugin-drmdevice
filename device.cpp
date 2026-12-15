@@ -1961,6 +1961,14 @@ void cOutputDevice::SetPictureRotation(int degrees)
 }
 
 /**
+ * Show black instead of the last picture of the mediaplayer (e.g. for a music file without cover)
+ */
+void cOutputDevice::ShowBlackVideo(void)
+{
+	m_pRender->RequestBlackFrame();
+}
+
+/**
  * Play an audio packet
  *
  * @param pkt        AVPacket to play

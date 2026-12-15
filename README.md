@@ -891,6 +891,11 @@ drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow. Gree
 rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of the last 1000
 local pictures are stored in the file "rotation" in the plugin's cache directory.
 
+A music file shows its cover as still picture: the cover embedded in the file, otherwise
+the cover.jpg or folder.jpg in its folder, without a cover the screen is black. The replay
+display shows the artist and the title of its tags instead of the file name, the info of
+the file shows its title, artist and album.
+
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an
 m3u8 url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead.
