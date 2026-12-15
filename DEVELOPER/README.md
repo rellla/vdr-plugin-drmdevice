@@ -17,7 +17,7 @@ has its own directory. They belong to these parts:
 | Audio | audio, audiodecoder, audiotempo, audioprocessor, ac3encoder, spdif, alsadevice, ringbuffer, filllevel, pidcontroller | audio output stream and filters, decoder, tempo, normalizer/compressor/dialogue boost, AC-3 encoder, passthrough (IEC 61937), ALSA, ring buffer, clock drift compensation |
 | OSD | osdprovider, softosd, openglosd, openglshader, dummyosd | OSD provider, software OSD, OpenGL/ES OSD and its shaders |
 | PiP | pip | PiP receiver and handler (the device part is devicepip) |
-| Mediaplayer | mediaplayer/: mediaplayer, mediaplayermenu, mediamenu, mediaresume, playlist, subtitle, subtitletext | player and control, its menus in the main menu (files, playlists), sub menus (commands, info, playlists), resume positions, playlists, text subtitles |
+| Mediaplayer | mediaplayer/: mediaplayer, mediaplayermenu, mediamenu, mediaresume, playlist, subtitle, subtitletext | player and control, the mediaplayer menu (files, playlists), sub menus (commands, info, playlists), resume positions, playlists, text subtitles |
 | Images of the video | grab, framesnapshot, mappedframe, framesampler, ambient, testpicture | screenshots (SVDRP GRAB), snapshots and CPU mapping of displayed buffers, ambient image service, test picture |
 | Helpers | logger, misc, pool, queue | logging, helper functions, object pool, thread-safe queue |
 | Services | services/ | headers of the service interfaces for other plugins |
