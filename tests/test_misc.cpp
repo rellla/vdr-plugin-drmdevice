@@ -54,6 +54,21 @@ TEST_CASE("misc - Timestamp2String", "[misc]") {
 	}
 }
 
+TEST_CASE("misc - AnamorphicHdSar", "[misc]") {
+	SECTION("an anamorphic HD size is stretched to 16:9") {
+		REQUIRE(av_cmp_q(AnamorphicHdSar(1440, 1080), AVRational{4, 3}) == 0);
+		REQUIRE(av_cmp_q(AnamorphicHdSar(1280, 1080), AVRational{3, 2}) == 0);
+		REQUIRE(av_cmp_q(AnamorphicHdSar(960, 1080), AVRational{2, 1}) == 0);
+		REQUIRE(av_cmp_q(AnamorphicHdSar(960, 720), AVRational{4, 3}) == 0);
+	}
+
+	SECTION("other sizes are kept") {
+		REQUIRE(AnamorphicHdSar(1920, 1080).num == 0);
+		REQUIRE(AnamorphicHdSar(1280, 720).num == 0);
+		REQUIRE(AnamorphicHdSar(720, 576).num == 0);
+	}
+}
+
 TEST_CASE("misc - isInterlacedFrame", "[misc]") {
 	AVFrame *frame = av_frame_alloc();
 	REQUIRE(frame);
