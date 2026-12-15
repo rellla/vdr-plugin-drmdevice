@@ -108,6 +108,8 @@ public:
 	void SetEntry(int);
 	void NextEntry(void);
 	void PrevEntry(void);
+	bool HasNextEntry(void);
+	bool HasPrevEntry(void);
 	void StartOrPrevEntry(void);
 	void NextEntryOrEnd(void);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
@@ -116,7 +118,7 @@ public:
 	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
 	void PrevPicture(void);
 	void NextPicture(void);
-	void ToggleRandomPlay(void) { m_random = !m_random; }                     ///< toggle random play of the playlist
+	void ToggleRandomPlay(void);
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
@@ -151,6 +153,9 @@ private:
 	void ReadPlaylist(const char *);
 	void ReadPictureFolder(const char *);
 	void SetEntries(const std::vector<std::string> &);
+	void SetOrder(void);
+	cPlaylistEntry *OrderEntry(int);
+	void SetCurrentEntry(cPlaylistEntry *);
 
 	void TrickSpeed(int);
 	void Empty(void);
@@ -179,6 +184,9 @@ private:
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
+	std::mutex m_orderMutex;                            ///< mutex to protect the play order
+	std::vector<cPlaylistEntry *> m_order;              ///< entries of the playlist in the play order
+	int m_orderPos = 0;                                 ///< position of the current entry in the play order
 	bool m_noModify = false;                            ///< true, if the next entry was already selected (don't advance)
 	std::mutex m_fileMutex;                             ///< mutex to protect the file information below
 	int m_fileNumber = 0;                               ///< number of the played files (incremented with every new file)

@@ -183,7 +183,7 @@ void cMediaplayerMenu::PlayListMenu(void)
 
 		entry = entry->GetNextEntry();
 	}
-	SetHelp(cDrmDeviceControl::Control()->Player()->IsRandomPlayActive() ? "Random Play" : " No Random Play",
+	SetHelp(cDrmDeviceControl::Control()->Player()->IsRandomPlayActive() ? tr("Random: on") : tr("Random: off"),
 		"Jump -1 min", "Jump +1 min", "End player");
 	Display();
 }

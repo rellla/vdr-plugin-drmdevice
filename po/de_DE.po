@@ -624,6 +624,12 @@ msgstr " Dateien"
 msgid " Playlists"
 msgstr " Playlisten"
 
+msgid "Random: on"
+msgstr "Zufall: an"
+
+msgid "Random: off"
+msgstr "Zufall: aus"
+
 msgid "Delete playlist?"
 msgstr "Playliste löschen?"
 
