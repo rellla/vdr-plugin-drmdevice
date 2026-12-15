@@ -24,6 +24,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 extern "C" {
@@ -486,7 +488,10 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 	if (m_isPlaylist) {
 		ReadPlaylist(m_pSource);
 		m_pCurrentEntry = m_pFirstEntry;
-	} else
+		m_slideshow = true;
+	} else if (IsPictureFile(m_pSource) && m_pSource[0] == '/')
+		ReadPictureFolder(m_pSource);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
+	else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
 
 	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: player started", __FUNCTION__);
@@ -568,10 +573,55 @@ void cDrmDevicePlayer::Action(void)
  */
 void cDrmDevicePlayer::ReadPlaylist(const char *playlist)
 {
+	SetEntries(cPlaylist::Read(playlist));
+}
+
+/**
+ * Play the pictures of the folder of a picture like a playlist (slideshow)
+ *
+ * The playlist starts with the given picture. A single picture isn't a playlist.
+ *
+ * @param picture        full path to the picture
+ */
+void cDrmDevicePlayer::ReadPictureFolder(const char *picture)
+{
+	std::string path = picture;
+	std::string folder = path.substr(0, path.find_last_of('/'));
+	std::vector<std::string> pictures;
+	struct dirent **dirList;
+
+	int n = scandir(folder.c_str(), &dirList, NULL, alphasort);
+	for (int i = 0; i < n; i++) {
+		std::string file = folder + "/" + dirList[i]->d_name;
+		struct stat sb;
+		if (dirList[i]->d_name[0] != '.' && IsPictureFile(dirList[i]->d_name) && stat(file.c_str(), &sb) == 0 && S_ISREG(sb.st_mode))
+			pictures.push_back(file);
+		free(dirList[i]);
+	}
+	if (n >= 0)
+		free(dirList);
+
+	if (pictures.size() < 2 || std::find(pictures.begin(), pictures.end(), path) == pictures.end())
+		return;
+
+	SetEntries(pictures);
+	m_isPlaylist = true;
+	m_pCurrentEntry = m_pFirstEntry;
+	while (m_pCurrentEntry.load()->GetPath() != path)
+		m_pCurrentEntry = m_pCurrentEntry.load()->GetNextEntry();
+}
+
+/**
+ * Create the playlist entries
+ *
+ * @param paths          files of the playlist
+ */
+void cDrmDevicePlayer::SetEntries(const std::vector<std::string> &paths)
+{
 	cPlaylistEntry *lastEntry = nullptr;
 	m_entries = 0;
 
-	for (const std::string &path : cPlaylist::Read(playlist)) {
+	for (const std::string &path : paths) {
 		cPlaylistEntry *entry = new cPlaylistEntry(path);
 
 		if (!lastEntry)
@@ -657,6 +707,24 @@ void cDrmDevicePlayer::NextEntryOrEnd(void)
 		NextEntry();
 	else
 		Goto(std::max<int64_t>(m_durationMs / 1000 - STAY_SECONDS_OFF_END, 0));
+}
+
+/**
+ * Show the previous picture of the playlist or folder
+ */
+void cDrmDevicePlayer::PrevPicture(void)
+{
+	if (m_pCurrentEntry && m_pCurrentEntry != m_pFirstEntry)
+		PrevEntry();
+}
+
+/**
+ * Show the next picture of the playlist or folder
+ */
+void cDrmDevicePlayer::NextPicture(void)
+{
+	if (m_pCurrentEntry && (m_random || m_pCurrentEntry.load()->GetNextEntry()))
+		NextEntry();
 }
 
 /**
@@ -1119,8 +1187,20 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 		ShowStillPicture();
 	}
 
+	// in a slideshow, a picture of a playlist or folder is shown for the time of the slideshow
+	cTimeMs slideshowTimer;
+	bool slideshowRunning = false;
+
 	bool ended = false;
 	while (Running() && !m_stopFile) {
+		if (picture && m_isPlaylist && m_slideshow) {
+			if (!slideshowRunning)
+				slideshowTimer.Set(m_pDevice->Config()->ConfigSlideshowSeconds * 1000);
+			else if (slideshowTimer.TimedOut())
+				break;
+		}
+		slideshowRunning = m_slideshow;
+
 		bool sleep;
 		{
 			LOCK_THREAD;
@@ -2120,7 +2200,22 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 	if (m_pPlayer->IsPicture()) {
 		switch (int(RAWKEY(key))) {
 			case kPlay: case kPause: case kPlayPause: case kUp: case kDown:
-			case kFastRew: case kFastFwd: case kLeft: case kRight:
+				// start or stop the slideshow
+				if (!(key & k_Release) && m_pPlayer->GetCurrentPlaylistEntry()) {
+					bool on = RAWKEY(key) == kPlayPause ? !m_pPlayer->IsSlideshow() : RAWKEY(key) == kPlay || RAWKEY(key) == kUp;
+					m_pPlayer->SetSlideshow(on);
+					m_message.Show(on ? tr("Slideshow on") : tr("Slideshow off"), m_visible ? m_pDisplayReplay : nullptr);
+				}
+				return osContinue;
+			case kLeft:
+				if (!(key & k_Release))
+					m_pPlayer->PrevPicture();
+				return osContinue;
+			case kRight:
+				if (!(key & k_Release))
+					m_pPlayer->NextPicture();
+				return osContinue;
+			case kFastRew: case kFastFwd:
 			case kRed: case kGreen: case kYellow:
 				return osContinue;
 			default:

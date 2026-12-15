@@ -112,6 +112,10 @@ public:
 	void NextEntryOrEnd(void);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
 	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
+	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
+	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
+	void PrevPicture(void);
+	void NextPicture(void);
 	void ToggleRandomPlay(void) { m_random = !m_random; }                     ///< toggle random play of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
@@ -145,6 +149,8 @@ private:
 	void ProcessSubtitles(void);
 	void CloseFile(void);
 	void ReadPlaylist(const char *);
+	void ReadPictureFolder(const char *);
+	void SetEntries(const std::vector<std::string> &);
 
 	void TrickSpeed(int);
 	void Empty(void);
@@ -163,7 +169,7 @@ private:
 	std::atomic<cPlaylistEntry *> m_pCurrentEntry = nullptr; ///< currently played playlist entry (read by the menu)
 
 	char *m_pSource;                                    ///< played file or playlist
-	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream)
+	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture of a folder
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
@@ -204,6 +210,7 @@ private:
 	int64_t m_seekMs = -1;                              ///< position to read from next (-1, if the reading continues)
 	bool m_stillPending = false;                        ///< true, if a still picture shall be shown at m_seekMs
 	std::atomic<bool> m_picture = false;                ///< true, if the current file is a picture (shown as still picture)
+	std::atomic<bool> m_slideshow = false;              ///< true, if the pictures of the playlist change after a time
 	int64_t m_trickMs = 0;                              ///< position of the last frame sent in trick mode
 	bool m_eof = false;                                 ///< true, if the end of the file was read
 	bool m_bof = false;                                 ///< true, if the begin of the file was reached in backward trick mode

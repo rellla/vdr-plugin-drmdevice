@@ -183,6 +183,7 @@ void cDeviceSetupMenu::Create(int current)
 	if (m_section == SECTION_GENERAL) {
 		Add(new cMenuEditStraItem(tr("Main menu entry"), &m_cMainMenuEntry, 4, m_mainMenuEntries));
 		Add(new cMenuEditIntItem(tr("Replay speed (%)"), &m_cReplaySpeed, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX));
+		Add(new cMenuEditIntItem(tr("Slideshow: time of a picture (s)"), &m_cSlideshowSeconds, 1, cDeviceConfig::SLIDESHOW_MAX_SECONDS));
 	}
 
 	//
@@ -485,6 +486,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	//
 	m_cMainMenuEntry = m_pConfig->ConfigMainMenuEntry;
 	m_cReplaySpeed = m_pConfig->ConfigReplaySpeed;
+	m_cSlideshowSeconds = m_pConfig->ConfigSlideshowSeconds;
 
 	//
 	// Video
@@ -707,6 +709,7 @@ void cDeviceSetupMenu::Store(void)
 		SetupStore("HideMainMenuEntry");  // remove the former setting
 	if (StoreChanged("ReplaySpeed", m_pConfig->ConfigReplaySpeed, m_cReplaySpeed))
 		m_pDevice->SetReplaySpeed(m_pConfig->ConfigReplaySpeed);
+	StoreChanged("SlideshowSeconds", m_pConfig->ConfigSlideshowSeconds, m_cSlideshowSeconds);
 
 	//
 	// Video
