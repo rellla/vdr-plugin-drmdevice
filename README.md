@@ -919,11 +919,12 @@ stored in the plugin's config directory.
 
 The playlist menu has these keys:
 
-	Ok/Green:      Play the playlist
+	Ok:            Play the playlist, continue a stopped playlist with its entry
+	Green:         Play the playlist from the start
 	Red:           Edit: show the entries of the playlist (Ok/Green: play the playlist
 	               from the entry, Yellow: remove the entry, Blue: info of the entry)
 	Yellow:        Delete the playlist
-	Blue:          Info of the playlist
+	Blue:          Info: number of entries and the entry, where the replay continues
 	Back:          Show the plugin menu
 
 The playlist of the running mediaplayer has these keys:

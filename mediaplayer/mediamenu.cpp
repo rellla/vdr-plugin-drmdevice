@@ -10,6 +10,7 @@
  */
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstdlib>
 #include <dirent.h>
 #include <string>
@@ -254,6 +255,10 @@ std::string MediaInfo(const std::string &path)
 
 	if (cPlaylist::IsPlaylist(path.c_str())) {
 		info += *cString::sprintf("\n%s: %zu\n", tr("Entries"), cPlaylist::Read(path).size());
+
+		int64_t entry = cMediaResume(cDrmDevicePlayer::ResumeFile()).Get(path);
+		if (entry > 0)
+			info += *cString::sprintf("%s: %" PRId64 "\n", tr("Replay continues with entry"), entry);
 		return info;
 	}
 
