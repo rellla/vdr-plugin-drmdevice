@@ -926,6 +926,16 @@ The playlist menu has these keys:
 	Blue:          Info of the playlist
 	Back:          Show the plugin menu
 
+The playlist of the running mediaplayer has these keys:
+
+	Ok:            Play the entry
+	Red:           Random play on/off: every entry is played once in a random order
+	Green:         Skip 1 minute backward
+	Yellow:        Skip 1 minute forward
+	Blue:          Repeat: off, all (the playlist starts again, in random play with a
+	               new order) or file (the entry is played again)
+	Next:          Play the next entry
+
 The replay works like the replay of a VDR recording, the keys and the replay display
 behave like in VDR. The settings "Multi speed mode", "Show replay mode", "Show remaining time",
 "Progress display time" and the skip distances with the Green/Yellow keys of VDR's replay setup

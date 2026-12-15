@@ -493,6 +493,7 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 		ReadPictureFolder(m_pSource);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
 	else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
+	SetOrder();
 
 	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: player started", __FUNCTION__);
 }
@@ -546,17 +547,12 @@ void cDrmDevicePlayer::Action(void)
 	m_noModify = false;
 
 	if (m_isPlaylist) {
-		while (m_pCurrentEntry && Running()) {
-			PlayFile(m_pCurrentEntry.load()->GetPath().c_str());
+		int failed = 0;    // files in a row, which couldn't be played (a repeated playlist would never end)
+		while (m_pCurrentEntry && Running() && failed < m_entries) {
+			failed = PlayFile(m_pCurrentEntry.load()->GetPath().c_str()) ? 0 : failed + 1;
 
-			if (!m_noModify) {
-				m_pCurrentEntry = m_pCurrentEntry.load()->GetNextEntry();
-
-				if (m_random) {
-					std::uniform_int_distribution<int> distribution(0, m_entries - 1);
-					SetEntry(distribution(m_randomGenerator));
-				}
-			}
+			if (!m_noModify)
+				SetCurrentEntry(m_repeat == RepeatMode::File ? m_pCurrentEntry.load() : NextOrderEntry());
 			m_noModify = false;
 		}
 	} else
@@ -635,9 +631,112 @@ void cDrmDevicePlayer::SetEntries(const std::vector<std::string> &paths)
 }
 
 /**
- * Set the current entry to play
+ * Set the play order of the playlist
  *
- * @param index       list index (in random mode) or menu item index cOsdMenu::Current()
+ * In random play, the entries are shuffled and the current entry comes first.
+ * Otherwise they are played in the order of the playlist.
+ */
+void cDrmDevicePlayer::SetOrder(void)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+	cPlaylistEntry *current = m_pCurrentEntry;
+
+	m_order.clear();
+	for (cPlaylistEntry *entry = m_pFirstEntry; entry; entry = entry->GetNextEntry()) {
+		if (!m_random || entry != current)
+			m_order.push_back(entry);
+	}
+
+	if (m_random) {
+		std::shuffle(m_order.begin(), m_order.end(), m_randomGenerator);
+		if (current)
+			m_order.insert(m_order.begin(), current);
+	}
+
+	auto it = std::find(m_order.begin(), m_order.end(), current);
+	m_orderPos = it != m_order.end() ? it - m_order.begin() : 0;
+}
+
+/**
+ * Get an entry of the play order relative to the current entry
+ *
+ * @param step        1: the next entry, -1: the previous entry
+ * @return            the entry (nullptr, if there is none)
+ */
+cPlaylistEntry *cDrmDevicePlayer::OrderEntry(int step)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+	int size = m_order.size();
+	int pos = m_orderPos + step;
+
+	if (m_repeat == RepeatMode::Playlist && size)
+		pos = (pos + size) % size;
+	if (pos < 0 || pos >= size)
+		return nullptr;
+
+	return m_order[pos];
+}
+
+/**
+ * Get the entry, which is played after the current one
+ *
+ * A repeated playlist starts again, in random play with a new order.
+ *
+ * @return            the entry (nullptr at the end of the playlist)
+ */
+cPlaylistEntry *cDrmDevicePlayer::NextOrderEntry(void)
+{
+	{
+		std::lock_guard<std::mutex> lock(m_orderMutex);
+		if (m_random && m_repeat == RepeatMode::Playlist && m_orderPos + 1 >= static_cast<int>(m_order.size())) {
+			std::shuffle(m_order.begin(), m_order.end(), m_randomGenerator);
+			if (m_order.size() > 1 && m_order.front() == m_pCurrentEntry)
+				std::swap(m_order.front(), m_order.back());    // not the same entry twice
+			return m_order.empty() ? nullptr : m_order.front();
+		}
+	}
+
+	return OrderEntry(1);
+}
+
+/**
+ * Switch to the next repeat mode: off, playlist, file
+ */
+void cDrmDevicePlayer::NextRepeatMode(void)
+{
+	switch (m_repeat) {
+		case RepeatMode::Off:
+			m_repeat = RepeatMode::Playlist;
+			break;
+		case RepeatMode::Playlist:
+			m_repeat = RepeatMode::File;
+			break;
+		default:
+			m_repeat = RepeatMode::Off;
+			break;
+	}
+}
+
+/**
+ * Set the current entry of the playlist
+ *
+ * @param entry       the entry (nullptr ends the playlist)
+ */
+void cDrmDevicePlayer::SetCurrentEntry(cPlaylistEntry *entry)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+
+	auto it = std::find(m_order.begin(), m_order.end(), entry);
+	if (it != m_order.end())
+		m_orderPos = it - m_order.begin();
+
+	m_pCurrentEntry = entry;
+}
+
+/**
+ * Stop the current file and continue with an entry of the playlist
+ *
+ * @param index       index of the entry in the playlist (menu item index cOsdMenu::Current())
  */
 void cDrmDevicePlayer::SetEntry(int index)
 {
@@ -648,9 +747,34 @@ void cDrmDevicePlayer::SetEntry(int index)
 		entry = entry->GetNextEntry();
 	}
 
-	m_pCurrentEntry = entry;
+	SetCurrentEntry(entry);
 	m_noModify = true;
 	m_stopFile = true;
+}
+
+/**
+ * Toggle the random play of the playlist
+ */
+void cDrmDevicePlayer::ToggleRandomPlay(void)
+{
+	m_random = !m_random;
+	SetOrder();
+}
+
+/**
+ * Check, if the playlist has a next entry
+ */
+bool cDrmDevicePlayer::HasNextEntry(void)
+{
+	return m_pCurrentEntry && OrderEntry(1);
+}
+
+/**
+ * Check, if the playlist has a previous entry
+ */
+bool cDrmDevicePlayer::HasPrevEntry(void)
+{
+	return m_pCurrentEntry && OrderEntry(-1);
 }
 
 /**
@@ -660,8 +784,12 @@ void cDrmDevicePlayer::SetEntry(int index)
  */
 void cDrmDevicePlayer::NextEntry(void)
 {
-	if (m_pCurrentEntry)
-		m_stopFile = true;
+	if (!m_pCurrentEntry)
+		return;
+
+	SetCurrentEntry(NextOrderEntry());
+	m_noModify = true;
+	m_stopFile = true;
 }
 
 /**
@@ -674,11 +802,10 @@ void cDrmDevicePlayer::PrevEntry(void)
 	if (!m_pCurrentEntry)
 		return;
 
-	int index = 0;
-	for (cPlaylistEntry *entry = m_pFirstEntry; entry && entry != m_pCurrentEntry; entry = entry->GetNextEntry())
-		index++;
-
-	SetEntry(index > 0 ? index - 1 : 0);
+	cPlaylistEntry *entry = OrderEntry(-1);
+	SetCurrentEntry(entry ? entry : m_pCurrentEntry.load());
+	m_noModify = true;
+	m_stopFile = true;
 }
 
 /**
@@ -703,7 +830,7 @@ void cDrmDevicePlayer::StartOrPrevEntry(void)
  */
 void cDrmDevicePlayer::NextEntryOrEnd(void)
 {
-	if ((m_pCurrentEntry && (m_random || m_pCurrentEntry.load()->GetNextEntry())) || !m_seekable || m_durationMs <= 0)
+	if (HasNextEntry() || !m_seekable || m_durationMs <= 0)
 		NextEntry();
 	else
 		Goto(std::max<int64_t>(m_durationMs / 1000 - STAY_SECONDS_OFF_END, 0));
@@ -714,7 +841,7 @@ void cDrmDevicePlayer::NextEntryOrEnd(void)
  */
 void cDrmDevicePlayer::PrevPicture(void)
 {
-	if (m_pCurrentEntry && m_pCurrentEntry != m_pFirstEntry)
+	if (HasPrevEntry())
 		PrevEntry();
 }
 
@@ -723,7 +850,7 @@ void cDrmDevicePlayer::PrevPicture(void)
  */
 void cDrmDevicePlayer::NextPicture(void)
 {
-	if (m_pCurrentEntry && (m_random || m_pCurrentEntry.load()->GetNextEntry()))
+	if (HasNextEntry())
 		NextEntry();
 }
 
@@ -1152,13 +1279,14 @@ void cDrmDevicePlayer::CloseFile(void)
  * Feeds the device until the file ends or is stopped.
  *
  * @param url       file to play
+ * @return          false, if the file can't be played
  */
-void cDrmDevicePlayer::PlayFile(const char *url)
+bool cDrmDevicePlayer::PlayFile(const char *url)
 {
 	m_stopFile = false;
 
 	if (!OpenFile(url))
-		return;
+		return false;
 
 	// resume the replay of local files (like cDvbPlayer)
 	bool picture = IsPictureFile(url);
@@ -1228,6 +1356,8 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 
 	CloseFile();
 	m_picture = false;
+
+	return true;
 }
 
 /**

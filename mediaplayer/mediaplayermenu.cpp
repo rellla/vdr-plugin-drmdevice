@@ -166,6 +166,26 @@ void cMediaplayerMenu::UpdatePlayListMenu(void)
 }
 
 /**
+ * Get the text of a repeat mode for the help button
+ *
+ * @param mode       the repeat mode
+ * @return           the text
+ *
+ * @ingroup menu
+ */
+static const char *RepeatModeText(RepeatMode mode)
+{
+	switch (mode) {
+		case RepeatMode::Playlist:
+			return tr("Repeat: all");
+		case RepeatMode::File:
+			return tr("Repeat: file");
+		default:
+			return tr("Repeat: off");
+	}
+}
+
+/**
  * Create mediaplayer playlist menu
  */
 void cMediaplayerMenu::PlayListMenu(void)
@@ -183,8 +203,8 @@ void cMediaplayerMenu::PlayListMenu(void)
 
 		entry = entry->GetNextEntry();
 	}
-	SetHelp(cDrmDeviceControl::Control()->Player()->IsRandomPlayActive() ? "Random Play" : " No Random Play",
-		"Jump -1 min", "Jump +1 min", "End player");
+	SetHelp(cDrmDeviceControl::Control()->Player()->IsRandomPlayActive() ? tr("Random: on") : tr("Random: off"),
+		"Jump -1 min", "Jump +1 min", RepeatModeText(cDrmDeviceControl::Control()->Player()->GetRepeatMode()));
 	Display();
 }
 
@@ -642,7 +662,10 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + item->Text()).c_str()));
 				return osContinue;
 			}
-			state = osStopReplay;
+			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
+				cDrmDeviceControl::Control()->Player()->NextRepeatMode();
+				PlayListMenu();
+			}
 			break;
 		case kPlay:
 			if (item && IsMediaFile(item->Text())) {
