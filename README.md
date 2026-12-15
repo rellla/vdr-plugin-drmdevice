@@ -919,7 +919,9 @@ are used. In replay mode, you can control playback with the following keys:
 	Stop:          Stop replay and end player
 	Blue:          Next zoom level (see drmdevice.ZoomLevel1-5)
 	Back:          Stop replay and open the file or playlist menu
-	Prev/Next:     Previous/ next file in playlist
+	Prev:          Start of the file, at the start the previous file of the playlist
+	Next:          Next file of the playlist, without one shortly before the end of
+	               the file
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
 
