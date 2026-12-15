@@ -133,6 +133,9 @@ msgstr "Hauptmenüeintrag"
 msgid "Replay speed (%)"
 msgstr "Wiedergabegeschwindigkeit (%)"
 
+msgid "Slideshow: time of a picture (s)"
+msgstr "Diashow: Anzeigedauer eines Bildes (s)"
+
 msgid "Enable HDR"
 msgstr "Aktiviere HDR"
 
@@ -614,6 +617,12 @@ msgstr "Eintrag aus der Playliste entfernen?"
 #. TRANSLATORS: note the trailing blank!
 msgid "Jump: "
 msgstr "Springen: "
+
+msgid "Slideshow on"
+msgstr "Diashow an"
+
+msgid "Slideshow off"
+msgstr "Diashow aus"
 
 msgid " Files"
 msgstr " Dateien"
