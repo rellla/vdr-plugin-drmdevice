@@ -451,6 +451,20 @@ static constexpr int MAX_STUCK_AT_EOF_MS = 3000;
 static constexpr int64_t RESUME_BACKUP_MS = 10000;
 
 /**
+ * Seconds to stay off the end of a file with the time search (like cReplayControl) and the Next key
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int STAY_SECONDS_OFF_END = 10;
+
+/**
+ * Position in ms, from which the Prev key goes to the start of the file (before: to the previous entry)
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t PREV_RESTART_MS = 3000;
+
+/**
  * Create a new player for a file or playlist
  *
  * @param url             file or playlist to be played
@@ -615,6 +629,34 @@ void cDrmDevicePlayer::PrevEntry(void)
 		index++;
 
 	SetEntry(index > 0 ? index - 1 : 0);
+}
+
+/**
+ * Go to the start of the file, at the start to the previous entry of the playlist (like a CD player)
+ */
+void cDrmDevicePlayer::StartOrPrevEntry(void)
+{
+	bool atStart;
+	{
+		LOCK_THREAD;
+		atStart = !m_seekable || GetPositionMs() < PREV_RESTART_MS;
+	}
+
+	if (m_pCurrentEntry && atStart)
+		PrevEntry();
+	else
+		Goto(0);
+}
+
+/**
+ * Continue with the next entry of the playlist, without one go shortly before the end of the file
+ */
+void cDrmDevicePlayer::NextEntryOrEnd(void)
+{
+	if ((m_pCurrentEntry && (m_random || m_pCurrentEntry.load()->GetNextEntry())) || !m_seekable || m_durationMs <= 0)
+		NextEntry();
+	else
+		Goto(std::max<int64_t>(m_durationMs / 1000 - STAY_SECONDS_OFF_END, 0));
 }
 
 /**
@@ -1732,13 +1774,6 @@ static constexpr int MODE_TIMEOUT = 3;
 static constexpr int PROGRESS_TIMEOUT = 100;
 
 /**
- * Seconds to stay off the end of a file with the time search (like cReplayControl)
- *
- * @ingroup mediaplayer
- */
-static constexpr int STAY_SECONDS_OFF_END = 10;
-
-/**
  * Create a new control interface and corresponding player
  *
  * @param url             file or playlist to be played
@@ -2161,10 +2196,10 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			switch (int(key)) {
 				// playlist
 				case kPrev:
-					m_pPlayer->PrevEntry();
+					m_pPlayer->StartOrPrevEntry();
 					break;
 				case kNext:
-					m_pPlayer->NextEntry();
+					m_pPlayer->NextEntryOrEnd();
 					break;
 				// menu control
 				case kOk:
