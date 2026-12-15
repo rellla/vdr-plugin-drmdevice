@@ -533,6 +533,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	Cancel(3);
 	Detach();
 	m_pDevice->SetMediaplayerActive(false);
+	m_pDevice->SetPictureRotation(0);
 	CloseFile();
 	free(m_pSource);
 
@@ -581,6 +582,11 @@ void cDrmDevicePlayer::Action(void)
 			if (!Running())
 				break;    // the stopped entry is stored below
 
+			// the rotated picture is shown again (unless another entry was selected)
+			if (m_replayFile.exchange(false) && !m_noModify)
+				continue;
+
+			m_rotation = 0;
 			if (!m_noModify)
 				SetCurrentEntry(m_repeat == RepeatMode::File ? m_pCurrentEntry.load() : NextOrderEntry());
 			m_noModify = false;
@@ -594,8 +600,10 @@ void cDrmDevicePlayer::Action(void)
 			else
 				resume.Delete(m_pSource);
 		}
-	} else
-		PlayFile(m_pSource);
+	} else {
+		while (PlayFile(m_pSource) && m_replayFile.exchange(false) && Running())
+			;
+	}
 
 	if (Running() && cDrmDeviceControl::Control())
 		cDrmDeviceControl::Control()->Close();
@@ -916,6 +924,21 @@ void cDrmDevicePlayer::NextPicture(void)
 {
 	if (HasNextEntry())
 		NextEntry();
+}
+
+/**
+ * Rotate the shown picture by 90 degrees (until the next picture)
+ *
+ * @param clockwise   true: clockwise, false: counterclockwise
+ */
+void cDrmDevicePlayer::RotatePicture(bool clockwise)
+{
+	if (!m_picture)
+		return;
+
+	m_rotation = (m_rotation + (clockwise ? 90 : 270)) % 360;
+	m_replayFile = true;
+	m_stopFile = true;
 }
 
 /**
@@ -1361,6 +1384,7 @@ void cDrmDevicePlayer::CloseFile(void)
 bool cDrmDevicePlayer::PlayFile(const char *url)
 {
 	m_stopFile = false;
+	m_pDevice->SetPictureRotation(IsPictureFile(url) ? m_rotation.load() : 0);
 
 	if (!OpenFile(url))
 		return false;
@@ -2479,8 +2503,13 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 				if (!(key & k_Release))
 					m_pPlayer->NextPicture();
 				return osContinue;
+			case kGreen:
+			case kYellow:
+				if (key == kGreen || key == kYellow)
+					m_pPlayer->RotatePicture(key == kYellow);
+				return osContinue;
 			case kFastRew: case kFastFwd:
-			case kRed: case kGreen: case kYellow:
+			case kRed:
 				return osContinue;
 			default:
 				break;

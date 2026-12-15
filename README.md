@@ -869,7 +869,8 @@ selected (Next key). A photo is turned upright (EXIF orientation), a large pictu
 reduced to 3840x2160. A picture of the file menu is shown with the other pictures of its
 folder (in alphabetical order): Left/Right show the previous/next picture. Play/Up starts
 and Pause/Down stops the slideshow, which shows the next picture after a time (see
-drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow.
+drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow. Green/Yellow
+rotate the picture by 90 degrees counterclockwise/clockwise (until the next picture).
 
 A music file shows its cover as still picture: the cover embedded in the file, otherwise
 the cover.jpg or folder.jpg in its folder. The replay display shows the artist and the

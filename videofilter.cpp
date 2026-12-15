@@ -94,6 +94,28 @@ static std::string OrientationFilters(const AVFrame *frame)
 }
 
 /**
+ * Get the filters, which rotate a picture clockwise
+ *
+ * @param degrees      0, 90, 180 or 270
+ * @return             the filters, each followed by a comma (empty, if the picture isn't rotated)
+ *
+ * @ingroup filter
+ */
+static std::string RotationFilters(int degrees)
+{
+	switch (degrees) {
+		case 90:
+			return "transpose=clock,";
+		case 180:
+			return "hflip,vflip,";
+		case 270:
+			return "transpose=cclock,";
+		default:
+			return "";
+	}
+}
+
+/**
  * Init and start the video filter thread
  *
  * @param videoCtx               codec context
@@ -138,7 +160,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	           videoCtx->codec_id == AV_CODEC_ID_TIFF || videoCtx->codec_id == AV_CODEC_ID_WEBP) {
 		// a picture of the mediaplayer (e.g. a photo) may be much larger than the screen,
 		// but its NV12 buffer has to fit into the memory and the display plane
-		pictureFilters = OrientationFilters(frame) +
+		pictureFilters = OrientationFilters(frame) + RotationFilters(m_pictureRotation) +
 		                 "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2";
 		filterDescr = pictureFilters.c_str();
 	} else {
