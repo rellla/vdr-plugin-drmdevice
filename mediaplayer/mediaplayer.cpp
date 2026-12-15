@@ -38,13 +38,13 @@ extern "C" {
 #include <vdr/remux.h>
 #include <vdr/skins.h>
 
-#include "audio.h"
-#include "device.h"
-#include "logger.h"
+#include "../audio.h"
+#include "../device.h"
+#include "../logger.h"
+#include "../menu.h"
+#include "../misc.h"
 #include "mediaplayer.h"
 #include "mediaresume.h"
-#include "menu.h"
-#include "misc.h"
 #include "playlist.h"
 
 /**

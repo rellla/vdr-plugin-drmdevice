@@ -21,6 +21,7 @@
 #include "infomessage.h"
 
 class cOutputDevice;
+class cPlaylistEntry;
 
 /**
  * Plugin Menus

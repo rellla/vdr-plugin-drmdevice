@@ -12,7 +12,7 @@
 #include <string>
 #include <unistd.h>
 
-#include "../playlist.h"
+#include "../mediaplayer/playlist.h"
 
 /**
  * Temporary playlist, which is removed at the end of a test

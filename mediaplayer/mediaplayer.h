@@ -28,7 +28,7 @@ extern "C" {
 #include <vdr/plugin.h>
 #include <vdr/tools.h>
 
-#include "infomessage.h"
+#include "../infomessage.h"
 #include "subtitle.h"
 
 class cOutputDevice;
