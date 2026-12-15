@@ -652,7 +652,7 @@ void cVideoStream::DecodeInput(void)
  *
  * @param[out] width            video stream width
  * @param[out] height           video stream height
- * @param[out] aspect_ratio     video stream aspect ratio (is currently width/ height)
+ * @param[out] aspect_ratio     display aspect ratio of the video (e.g. 1.78 for 16:9)
  */
 void cVideoStream::GetVideoSize(int *width, int *height, double *aspect_ratio)
 {
@@ -662,6 +662,10 @@ void cVideoStream::GetVideoSize(int *width, int *height, double *aspect_ratio)
 		*width = videoCtx->coded_width;
 		*height = videoCtx->coded_height;
 		*aspect_ratio = *width / (double)*height;
+
+		AVRational sar = videoCtx->sample_aspect_ratio.num ? videoCtx->sample_aspect_ratio : AnamorphicHdSar(videoCtx->width, videoCtx->height);
+		if (sar.num && videoCtx->height > 0)
+			*aspect_ratio = videoCtx->width * av_q2d(sar) / videoCtx->height;
 	} else {
 		*width = 0;
 		*height = 0;
