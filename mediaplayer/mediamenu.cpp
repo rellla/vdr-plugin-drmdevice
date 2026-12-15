@@ -181,6 +181,8 @@ static std::string StreamInfo(const std::string &path)
 	if (avformat_find_stream_info(format, nullptr) >= 0) {
 		if (format->duration > 0)
 			info += *cString::sprintf("%s: %s\n", tr("Duration"), *Duration(format->duration / (AV_TIME_BASE / 1000)));
+		if (format->nb_chapters)
+			info += *cString::sprintf("%s: %u\n", tr("Chapters"), format->nb_chapters);
 
 		for (unsigned int i = 0; i < format->nb_streams; i++) {
 			const AVStream *stream = format->streams[i];
