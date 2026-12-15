@@ -181,7 +181,7 @@ void cDeviceSetupMenu::Create(int current)
 	// General
 	//
 	if (m_section == SECTION_GENERAL) {
-		Add(new cMenuEditBoolItem(tr("Hide main menu entry"), &m_cHideMainMenuEntry, trVDR("no"), trVDR("yes")));
+		Add(new cMenuEditStraItem(tr("Main menu entry"), &m_cMainMenuEntry, 4, m_mainMenuEntries));
 		Add(new cMenuEditIntItem(tr("Replay speed (%)"), &m_cReplaySpeed, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX));
 	}
 
@@ -496,6 +496,10 @@ cDeviceSetupMenu::cDeviceSetupMenu(cOutputDevice *device)
 	m_hdrModes[HDR_OFF] = trVDR("no");
 	m_hdrModes[HDR_ON] = trVDR("yes");
 	m_hdrModes[HDR_AUTO] = tr("automatic");
+	m_mainMenuEntries[MAIN_MENU_BOTH] = tr("mediaplayer and functions");
+	m_mainMenuEntries[MAIN_MENU_MEDIAPLAYER] = tr("mediaplayer");
+	m_mainMenuEntries[MAIN_MENU_FUNCTIONS] = tr("functions");
+	m_mainMenuEntries[MAIN_MENU_HIDDEN] = tr("hidden");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_OFF] = trVDR("no");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_ON] = trVDR("yes");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_AUTO] = tr("automatic");
@@ -517,7 +521,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	//
 	// General
 	//
-	m_cHideMainMenuEntry = m_pConfig->ConfigHideMainMenuEntry;
+	m_cMainMenuEntry = m_pConfig->ConfigMainMenuEntry;
 	m_cReplaySpeed = m_pConfig->ConfigReplaySpeed;
 
 	//
@@ -739,7 +743,8 @@ void cDeviceSetupMenu::Store(void)
 	//
 	// General
 	//
-	StoreChanged("HideMainMenuEntry", m_pConfig->ConfigHideMainMenuEntry, m_cHideMainMenuEntry);
+	if (StoreChanged("MainMenuEntry", m_pConfig->ConfigMainMenuEntry, m_cMainMenuEntry))
+		SetupStore("HideMainMenuEntry");  // remove the former setting
 	if (StoreChanged("ReplaySpeed", m_pConfig->ConfigReplaySpeed, m_cReplaySpeed))
 		m_pDevice->SetReplaySpeed(m_pConfig->ConfigReplaySpeed);
 

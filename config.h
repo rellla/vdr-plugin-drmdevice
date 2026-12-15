@@ -80,6 +80,18 @@ enum ConfigDisplayModes {
 };
 
 /**
+ * Entry of the plugin in VDR's main menu
+ *
+ * @ingroup menu
+ */
+enum MainMenuEntry {
+	MAIN_MENU_BOTH,         ///< the entry selects the mediaplayer or the functions
+	MAIN_MENU_MEDIAPLAYER,  ///< the entry opens the mediaplayer
+	MAIN_MENU_FUNCTIONS,    ///< the entry opens the functions
+	MAIN_MENU_HIDDEN,       ///< no entry
+};
+
+/**
  * Playbacks with an own display mode
  *
  * @ingroup drm
@@ -157,7 +169,7 @@ public:
 	//
 
 	// General
-	bool ConfigHideMainMenuEntry = false;       ///< config hide main menu entry
+	int ConfigMainMenuEntry = MAIN_MENU_BOTH;   ///< entry in VDR's main menu (enum MainMenuEntry)
 	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
 
 	// Video
