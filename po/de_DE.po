@@ -630,6 +630,21 @@ msgstr " Dateien"
 msgid " Playlists"
 msgstr " Playlisten"
 
+msgid "Repeat: all"
+msgstr "Wiederholen: alle"
+
+msgid "Repeat: file"
+msgstr "Wiederholen: Datei"
+
+msgid "Repeat: off"
+msgstr "Wiederholen: aus"
+
+msgid "Random: on"
+msgstr "Zufall: an"
+
+msgid "Random: off"
+msgstr "Zufall: aus"
+
 msgid "Delete playlist?"
 msgstr "Playliste löschen?"
 
