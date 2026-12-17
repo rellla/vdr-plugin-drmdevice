@@ -1925,6 +1925,16 @@ void cOutputDevice::SetMediaStreams(bool audio, bool video)
 }
 
 /**
+ * Rotate the pictures of the mediaplayer, which are shown next
+ *
+ * @param degrees    clockwise rotation: 0, 90, 180 or 270
+ */
+void cOutputDevice::SetPictureRotation(int degrees)
+{
+	m_pVideoStream->SetPictureRotation(degrees);
+}
+
+/**
  * Play an audio packet
  *
  * @param pkt        AVPacket to play

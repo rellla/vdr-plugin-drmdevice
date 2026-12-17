@@ -157,23 +157,24 @@ OBJS = $(PLUGINENTRY).o \
 	infomessage.o \
 	jittertracker.o \
 	logger.o \
-	mediamenu.o \
-	mediaplayer.o \
-	mediaresume.o \
+	mediaplayer/mediamenu.o \
+	mediaplayer/mediaplayer.o \
+	mediaplayer/mediaplayermenu.o \
+	mediaplayer/mediaresume.o \
+	mediaplayer/playlist.o \
+	mediaplayer/subtitle.o \
+	mediaplayer/subtitletext.o \
 	menu.o \
 	osdprovider.o \
 	pes.o \
 	pidcontroller.o \
 	pip.o \
-	playlist.o \
 	ringbuffer.o \
 	setupmenu.o \
 	softosd.o \
 	spdif.o \
 	statemachine.o \
 	statistics.o \
-	subtitle.o \
-	subtitletext.o \
 	testpicture.o \
 	videodecoder.o \
 	videofilter.o \
@@ -195,7 +196,7 @@ all: $(SOFILE) i18n
 MAKEDEP = $(CXX) -MM -MG
 DEPFILE = .dependencies
 $(DEPFILE): Makefile
-	@$(MAKEDEP) $(CXXFLAGS) $(SRCS) > $@
+	@for i in $(SRCS); do $(MAKEDEP) $(CXXFLAGS) -MT $${i%.cpp}.o $$i; done > $@
 
 -include $(DEPFILE)
 
@@ -213,7 +214,7 @@ I18Npot	  = $(PODIR)/$(PLUGIN).pot
 $(I18Npot): $(SRCS)
 	xgettext -C -cTRANSLATORS --no-wrap --no-location -k -ktr -ktrNOOP \
 	-k_ -k_N --package-name=vdr-$(PLUGIN) --package-version=$(VERSION) \
-	--msgid-bugs-address='<see README>' -o $@ `find *.cpp`
+	--msgid-bugs-address='<see README>' -o $@ `find *.cpp mediaplayer/*.cpp`
 
 %.po: $(I18Npot)
 	msgmerge -U --no-wrap --no-location --backup=none -q -N $@ $<
@@ -270,7 +271,7 @@ dist: $(I18Npo) clean
 
 clean:
 	@-rm -f $(PODIR)/*.mo $(PODIR)/*.pot
-	@-rm -f $(DEPFILE) *.o *.so *.tgz core* *~
+	@-rm -f $(DEPFILE) *.o mediaplayer/*.o *.so *.tgz core* *~
 	@-rm -rf srcdoc
 	@-rm -f $(GIT_VERSION_FILE)
 	@-rm -f $(APIVERSION_FILE)
@@ -292,7 +293,7 @@ srcdoc:
 
 ## Private Targets:
 
-HDRS=	$(wildcard *.h)
+HDRS=	$(wildcard *.h mediaplayer/*.h)
 
 indent:
 	for i in $(SRCS) $(HDRS); do \

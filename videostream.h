@@ -98,6 +98,7 @@ public:
 	virtual void SetDeinterlacerDeactivated(bool deactivate) { m_deinterlacerDeactivated = deactivate; }
 	bool IsDeinterlacerDeactivated(void) { return m_deinterlacerDeactivated; } ///< true, if the deinterlacer is temporarily disabled
 	void DisableDeint(bool disable) { m_userDisabledDeinterlacer = disable; }  ///< disable the deinterlacer by user configuration
+	void SetPictureRotation(int degrees) { m_videoFilter.SetPictureRotation(degrees); } ///< rotate the next pictures clockwise (0, 90, 180, 270)
 	/** set the number of packets, after which a failing hw decoder falls back to sw */
 	void SetDecoderFallbackToSwNumPkts(int numPackets) { m_decoderFallbackToSwNumPkts = numPackets; }
 

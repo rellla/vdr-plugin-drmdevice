@@ -80,6 +80,18 @@ enum ConfigDisplayModes {
 };
 
 /**
+ * Entry of the plugin in VDR's main menu
+ *
+ * @ingroup menu
+ */
+enum MainMenuEntry {
+	MAIN_MENU_BOTH,         ///< the entry selects the mediaplayer or the functions
+	MAIN_MENU_MEDIAPLAYER,  ///< the entry opens the mediaplayer
+	MAIN_MENU_FUNCTIONS,    ///< the entry opens the functions
+	MAIN_MENU_HIDDEN,       ///< no entry
+};
+
+/**
  * Playbacks with an own display mode
  *
  * @ingroup drm
@@ -152,13 +164,16 @@ public:
 
 	static constexpr int DIALOG_BOOST_MAX_DB = 12; ///< strongest dialogue boost (dB)
 
+	static constexpr int SLIDESHOW_MAX_SECONDS = 300; ///< longest time of a picture in a slideshow (s)
+
 	//
 	// setup.conf parameters
 	//
 
 	// General
-	bool ConfigHideMainMenuEntry = false;       ///< config hide main menu entry
+	int ConfigMainMenuEntry = MAIN_MENU_BOTH;   ///< entry in VDR's main menu (enum MainMenuEntry)
 	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
+	int ConfigSlideshowSeconds = 5;             ///< time of a picture in a slideshow in s
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)

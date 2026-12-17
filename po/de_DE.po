@@ -32,79 +32,17 @@ msgstr "Passthrough: automatisch"
 msgid "Passthrough: manual"
 msgstr "Passthrough: manuell"
 
-msgid "No media files found!"
-msgstr "Keine Mediendateien gefunden!"
-
-msgid "Can't write the playlist!"
-msgstr "Playliste kann nicht geschrieben werden!"
-
-#, c-format
-msgid "Added to the playlist %s"
-msgstr "Zur Playliste %s hinzugefügt"
-
-msgid "Duration"
-msgstr "Dauer"
-
-msgid "Video"
-msgstr "Video"
-
-msgid "Audio"
-msgstr "Audio"
-
-msgid "channels"
-msgstr "Kanäle"
-
-msgid "Subtitles"
-msgstr "Untertitel"
-
-msgid "Date"
-msgstr "Datum"
-
-msgid "Replay of VDR continues at"
-msgstr "Wiedergabe von VDR wird fortgesetzt bei"
-
-msgid "Entries"
-msgstr "Einträge"
-
-msgid "Replay continues at"
-msgstr "Wiedergabe wird fortgesetzt bei"
-
-msgid "Not played yet"
-msgstr "Noch nicht abgespielt"
-
-msgid "Add to a playlist"
-msgstr "Zu einer Playliste hinzufügen"
-
-msgid "New playlist"
-msgstr "Neue Playliste"
-
-msgid "No playlists"
-msgstr "Keine Playlisten vorhanden"
-
-msgid "Invalid name!"
-msgstr "Ungültiger Name!"
-
-msgid "The playlist exists already!"
-msgstr "Die Playliste existiert bereits!"
-
-msgid "The mediaplayer is running!"
-msgstr "Der Mediaplayer läuft bereits!"
-
-msgid "Remove the entry from the playlist?"
-msgstr "Eintrag aus der Playliste entfernen?"
-
-#. TRANSLATORS: note the trailing blank!
-msgid "Jump: "
-msgstr "Springen: "
-
 msgid "Zoom"
 msgstr "Zoom"
 
-msgid " Files"
-msgstr " Dateien"
+msgid "DRMDevice"
+msgstr ""
 
-msgid " Playlists"
-msgstr " Playlisten"
+msgid "Mediaplayer"
+msgstr "Mediaplayer"
+
+msgid "Functions"
+msgstr "Funktionen"
 
 msgid " Next zoom level"
 msgstr " Nächste Zoomstufe"
@@ -149,35 +87,20 @@ msgstr " Schalte auf PiP Kanal"
 msgid "Replay speed: %d%%"
 msgstr "Wiedergabegeschwindigkeit: %d%%"
 
-msgid "Delete playlist?"
-msgstr "Playliste löschen?"
-
-msgid "Error while deleting!"
-msgstr "Fehler beim Löschen!"
-
-msgid "Only files in the video directory can be deleted"
-msgstr "Nur Dateien im Videoverzeichnis können gelöscht werden"
-
-msgid "Recording in use (recorded or replayed)!"
-msgstr "Aufnahme in Benutzung (Aufnahme oder Wiedergabe)!"
-
-msgid "Delete folder with all files?"
-msgstr "Ordner mit allen Dateien löschen?"
-
-msgid "Delete file?"
-msgstr "Datei löschen?"
-
 msgid "Channel not available!"
 msgstr "Kanal nicht verfügbar!"
 
 msgid "A DRM/KMS based output device"
 msgstr "Ausgabegerät mit DRM/KMS Unterstützung"
 
-msgid "DRMDevice"
-msgstr ""
-
 msgid "General"
 msgstr "Allgemeines"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Audio"
+msgstr "Audio"
 
 msgid "Picture-in-picture"
 msgstr "Bild-in-Bild"
@@ -204,11 +127,14 @@ msgstr "OSD: Benutze software rendering"
 msgid "Show test picture"
 msgstr "Testbild anzeigen"
 
-msgid "Hide main menu entry"
-msgstr "Verstecke Hauptmenüeintrag"
+msgid "Main menu entry"
+msgstr "Hauptmenüeintrag"
 
 msgid "Replay speed (%)"
 msgstr "Wiedergabegeschwindigkeit (%)"
+
+msgid "Slideshow: time of a picture (s)"
+msgstr "Diashow: Anzeigedauer eines Bildes (s)"
 
 msgid "Enable HDR"
 msgstr "Aktiviere HDR"
@@ -494,6 +420,18 @@ msgstr "manuell"
 msgid "automatic"
 msgstr "automatisch"
 
+msgid "mediaplayer and functions"
+msgstr "Mediaplayer und Funktionen"
+
+msgid "mediaplayer"
+msgstr "Mediaplayer"
+
+msgid "functions"
+msgstr "Funktionen"
+
+msgid "hidden"
+msgstr "ausgeblendet"
+
 msgid "closed"
 msgstr "geschlossen"
 
@@ -614,3 +552,122 @@ msgstr "Zu wenig Speicher für den Hardware-Decoder, dekodiere in Software"
 
 msgid "The video can't be decoded, playing audio only"
 msgstr "Das Video kann nicht dekodiert werden, spiele nur den Ton"
+
+msgid "No media files found!"
+msgstr "Keine Mediendateien gefunden!"
+
+msgid "Can't write the playlist!"
+msgstr "Playliste kann nicht geschrieben werden!"
+
+#, c-format
+msgid "Added to the playlist %s"
+msgstr "Zur Playliste %s hinzugefügt"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Artist"
+msgstr "Interpret"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Chapters"
+msgstr "Kapitel"
+
+msgid "channels"
+msgstr "Kanäle"
+
+msgid "Subtitles"
+msgstr "Untertitel"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Replay of VDR continues at"
+msgstr "Wiedergabe von VDR wird fortgesetzt bei"
+
+msgid "Entries"
+msgstr "Einträge"
+
+msgid "Replay continues with entry"
+msgstr "Wiedergabe wird fortgesetzt bei Eintrag"
+
+msgid "Replay continues at"
+msgstr "Wiedergabe wird fortgesetzt bei"
+
+msgid "Not played yet"
+msgstr "Noch nicht abgespielt"
+
+msgid "Add to a playlist"
+msgstr "Zu einer Playliste hinzufügen"
+
+msgid "New playlist"
+msgstr "Neue Playliste"
+
+msgid "No playlists"
+msgstr "Keine Playlisten vorhanden"
+
+msgid "Invalid name!"
+msgstr "Ungültiger Name!"
+
+msgid "The playlist exists already!"
+msgstr "Die Playliste existiert bereits!"
+
+msgid "The mediaplayer is running!"
+msgstr "Der Mediaplayer läuft bereits!"
+
+msgid "Remove the entry from the playlist?"
+msgstr "Eintrag aus der Playliste entfernen?"
+
+#. TRANSLATORS: note the trailing blank!
+msgid "Jump: "
+msgstr "Springen: "
+
+msgid "Slideshow on"
+msgstr "Diashow an"
+
+msgid "Slideshow off"
+msgstr "Diashow aus"
+
+msgid " Files"
+msgstr " Dateien"
+
+msgid " Playlists"
+msgstr " Playlisten"
+
+msgid "Repeat: all"
+msgstr "Wiederholen: alle"
+
+msgid "Repeat: file"
+msgstr "Wiederholen: Datei"
+
+msgid "Repeat: off"
+msgstr "Wiederholen: aus"
+
+msgid "Random: on"
+msgstr "Zufall: an"
+
+msgid "Random: off"
+msgstr "Zufall: aus"
+
+msgid "Delete playlist?"
+msgstr "Playliste löschen?"
+
+msgid "Error while deleting!"
+msgstr "Fehler beim Löschen!"
+
+msgid "Only files in the video directory can be deleted"
+msgstr "Nur Dateien im Videoverzeichnis können gelöscht werden"
+
+msgid "Recording in use (recorded or replayed)!"
+msgstr "Aufnahme in Benutzung (Aufnahme oder Wiedergabe)!"
+
+msgid "Delete folder with all files?"
+msgstr "Ordner mit allen Dateien löschen?"
+
+msgid "Delete file?"
+msgstr "Datei löschen?"

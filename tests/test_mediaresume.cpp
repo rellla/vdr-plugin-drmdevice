@@ -12,7 +12,7 @@
 #include <string>
 #include <unistd.h>
 
-#include "../mediaresume.h"
+#include "../mediaplayer/mediaresume.h"
 
 /**
  * Temporary resume file, which is removed at the end of a test

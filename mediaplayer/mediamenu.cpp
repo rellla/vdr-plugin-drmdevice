@@ -10,6 +10,7 @@
  */
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstdlib>
 #include <dirent.h>
 #include <string>
@@ -178,8 +179,17 @@ static std::string StreamInfo(const std::string &path)
 
 	std::string info;
 	if (avformat_find_stream_info(format, nullptr) >= 0) {
+		static const char *tags[][2] = {{"title", trNOOP("Title")}, {"artist", trNOOP("Artist")}, {"album", trNOOP("Album")}};
+		for (const auto &tag : tags) {
+			const char *value = MediaTag(format, tag[0]);
+			if (value)
+				info += *cString::sprintf("%s: %s\n", tr(tag[1]), value);
+		}
+
 		if (format->duration > 0)
 			info += *cString::sprintf("%s: %s\n", tr("Duration"), *Duration(format->duration / (AV_TIME_BASE / 1000)));
+		if (format->nb_chapters)
+			info += *cString::sprintf("%s: %u\n", tr("Chapters"), format->nb_chapters);
 
 		for (unsigned int i = 0; i < format->nb_streams; i++) {
 			const AVStream *stream = format->streams[i];
@@ -254,6 +264,10 @@ std::string MediaInfo(const std::string &path)
 
 	if (cPlaylist::IsPlaylist(path.c_str())) {
 		info += *cString::sprintf("\n%s: %zu\n", tr("Entries"), cPlaylist::Read(path).size());
+
+		int64_t entry = cMediaResume(cDrmDevicePlayer::ResumeFile()).Get(path);
+		if (entry > 0)
+			info += *cString::sprintf("%s: %" PRId64 "\n", tr("Replay continues with entry"), entry);
 		return info;
 	}
 

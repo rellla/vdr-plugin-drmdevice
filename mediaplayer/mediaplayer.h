@@ -26,9 +26,10 @@ extern "C" {
 
 #include <vdr/player.h>
 #include <vdr/plugin.h>
+#include <vdr/recording.h>
 #include <vdr/tools.h>
 
-#include "infomessage.h"
+#include "../infomessage.h"
 #include "subtitle.h"
 
 class cOutputDevice;
@@ -41,6 +42,7 @@ class cOutputDevice;
 bool IsRecordingPart(const char *);
 bool IsMediaFile(const char *);
 bool IsPictureFile(const char *);
+const char *MediaTag(const AVFormatContext *, const char *);
 std::string RecordingUrl(const std::string &);
 
 /**
@@ -65,6 +67,17 @@ private:
 	std::string m_folder;                               ///< grandparent folder of the file
 	/** next entry */
 	cPlaylistEntry *m_pNextEntry = nullptr;
+};
+
+/**
+ * Repeat mode of the playlist
+ *
+ * @ingroup mediaplayer
+ */
+enum class RepeatMode {
+	Off,           ///< the playlist ends after the last entry
+	Playlist,      ///< the playlist starts again after the last entry
+	File,          ///< the current entry is played again
 };
 
 /**
@@ -108,13 +121,27 @@ public:
 	void SetEntry(int);
 	void NextEntry(void);
 	void PrevEntry(void);
+	bool HasNextEntry(void);
+	bool HasPrevEntry(void);
+	void StartOrPrevEntry(void);
+	void NextEntryOrEnd(void);
+	int64_t ChapterPositionMs(void);
+	void GotoChapter(int64_t);
 	const char *GetSource(void) { return m_pSource; }                         ///< get the played file or playlist
 	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
-	void ToggleRandomPlay(void) { m_random = !m_random; }                     ///< toggle random play of the playlist
+	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
+	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
+	void PrevPicture(void);
+	void RotatePicture(bool);
+	void NextPicture(void);
+	void ToggleRandomPlay(void);
+	void NextRepeatMode(void);
+	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
 	int GetFile(std::string &, std::string &);
+	std::vector<int64_t> GetChapters(void);
 
 protected:
 	virtual void Activate(bool On);
@@ -132,7 +159,7 @@ private:
 	static constexpr int MAX_VIDEO_SLOWMOTION = 63;     ///< max. trick speed value sent to the device
 	static const int SPEEDS[];                          ///< trick speeds (like cDvbPlayer)
 
-	void PlayFile(const char *);
+	bool PlayFile(const char *);
 	bool OpenFile(const char *);
 	int AddTracks(AVFormatContext *);
 	void UpdateStreamDiscards(void);
@@ -143,12 +170,22 @@ private:
 	void ProcessSubtitles(void);
 	void CloseFile(void);
 	void ReadPlaylist(const char *);
+	void ReadPictureFolder(const char *);
+	void SetEntries(const std::vector<std::string> &);
+	cPlaylistEntry *PlaylistEntry(int);
+	int PlaylistIndex(cPlaylistEntry *);
+	void SetOrder(void);
+	cPlaylistEntry *OrderEntry(int);
+	cPlaylistEntry *NextOrderEntry(void);
+	void SetCurrentEntry(cPlaylistEntry *);
 
 	void TrickSpeed(int);
 	void Empty(void);
 	bool Feed(void);
 	bool FeedPacket(AVPacket *);
 	void ShowStillPicture(void);
+	void OpenCover(AVFormatContext *, int, const char *);
+	void ShowCover(void);
 	bool Seek(int64_t, bool);
 	AVPacket *ReadPacket(void);
 	AVPacket *ReadTrickFrame(bool);
@@ -161,7 +198,8 @@ private:
 	std::atomic<cPlaylistEntry *> m_pCurrentEntry = nullptr; ///< currently played playlist entry (read by the menu)
 
 	char *m_pSource;                                    ///< played file or playlist
-	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream)
+	bool m_resumePlaylist = false;                      ///< true, if the entry of a stopped playlist is stored
+	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture of a folder
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
@@ -169,15 +207,22 @@ private:
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active
 	std::mt19937 m_randomGenerator{std::random_device{}()}; ///< random generator for the random play
+	std::atomic<RepeatMode> m_repeat = RepeatMode::Off; ///< repeat mode of the playlist
+	std::mutex m_orderMutex;                            ///< mutex to protect the play order
+	std::vector<cPlaylistEntry *> m_order;              ///< entries of the playlist in the play order
+	int m_orderPos = 0;                                 ///< position of the current entry in the play order
 	bool m_noModify = false;                            ///< true, if the next entry was already selected (don't advance)
 	std::mutex m_fileMutex;                             ///< mutex to protect the file information below
 	int m_fileNumber = 0;                               ///< number of the played files (incremented with every new file)
 	std::string m_fileTitle;                            ///< title of the current file
 	std::string m_filePath;                             ///< path of the current file
+	std::vector<int64_t> m_chapters;                    ///< start positions of the chapters of the current file in ms
 
 	// current file (protected by the thread lock)
 	AVFormatContext *m_pFormat = nullptr;               ///< format context of the current file
 	AVPacket *m_pPacket = nullptr;                      ///< packet, which wasn't accepted by the device yet
+	AVFormatContext *m_pCoverFormat = nullptr;          ///< format context of the cover picture in the folder
+	AVPacket *m_pCover = nullptr;                       ///< cover of the current music file (nullptr, if none)
 	int m_audioIdx = -1;                                ///< index of the audio stream (-1, if none)
 	int m_videoIdx = -1;                                ///< index of the video stream (-1, if none)
 	static constexpr int NO_TRACK_REQUEST = -2;         ///< no track change was requested
@@ -202,12 +247,16 @@ private:
 	int64_t m_seekMs = -1;                              ///< position to read from next (-1, if the reading continues)
 	bool m_stillPending = false;                        ///< true, if a still picture shall be shown at m_seekMs
 	std::atomic<bool> m_picture = false;                ///< true, if the current file is a picture (shown as still picture)
+	std::atomic<bool> m_slideshow = false;              ///< true, if the pictures of the playlist change after a time
+	std::atomic<int> m_rotation = 0;                    ///< clockwise rotation of the picture in degrees (until the next picture)
+	std::atomic<bool> m_replayFile = false;             ///< true, if the current file is played again (e.g. a rotated picture)
 	int64_t m_trickMs = 0;                              ///< position of the last frame sent in trick mode
 	bool m_eof = false;                                 ///< true, if the end of the file was read
 	bool m_bof = false;                                 ///< true, if the begin of the file was reached in backward trick mode
 	cTimeMs m_stuckTimer;                               ///< time since the position doesn't change at the begin/end of the file
 	int64_t m_stuckPositionMs = -1;                     ///< position at the begin/end of the file, which is checked for being stuck
 	std::atomic<int64_t> m_positionMs = 0;              ///< last known playback position in ms
+	std::atomic<int64_t> m_chapterJumpMs = -1;          ///< start of the chapter of the last jump in ms (-1, if none)
 	std::atomic<int64_t> m_staleStc = AV_NOPTS_VALUE;   ///< stc after an Empty(), which doesn't belong to the new position
 };
 
@@ -267,6 +316,7 @@ private:
 	int m_fileNumber = 0;                               ///< number of the file, which is shown
 	std::string m_title;                                ///< title of the current file
 	std::string m_path;                                 ///< path of the current file
+	cMarks m_marks;                                     ///< the chapters of the current file (shown as marks)
 };
 
 #endif

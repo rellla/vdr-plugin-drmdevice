@@ -49,8 +49,9 @@ protected:
 	///@{
 
 	// General
-	int m_cHideMainMenuEntry;
+	int m_cMainMenuEntry;
 	int m_cReplaySpeed;
+	int m_cSlideshowSeconds;
 
 	// Video
 	int m_cVideoEnableHDR;
@@ -152,6 +153,7 @@ private:
 
 	const char *m_passthroughModes[3];                 ///< texts of the passthrough mode selection
 	const char *m_hdrModes[3];                         ///< texts of the HDR mode selection
+	const char *m_mainMenuEntries[4];                  ///< texts of the main menu entry selection
 	const char *m_dropDamagedVideoModes[3];            ///< texts of the drop damaged video selection
 	const char *m_pipChannelSwitchModes[3];            ///< texts of the pip channel switch mode selection
 	std::vector<std::string> m_channelSwitchMode;      ///< texts of the channel switch mode selection

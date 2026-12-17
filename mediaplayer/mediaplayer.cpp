@@ -24,6 +24,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 extern "C" {
@@ -38,13 +40,14 @@ extern "C" {
 #include <vdr/remux.h>
 #include <vdr/skins.h>
 
-#include "audio.h"
-#include "device.h"
-#include "logger.h"
+#include "../audio.h"
+#include "../device.h"
+#include "../logger.h"
+#include "../menu.h"
+#include "../misc.h"
 #include "mediaplayer.h"
+#include "mediaplayermenu.h"
 #include "mediaresume.h"
-#include "menu.h"
-#include "misc.h"
 #include "playlist.h"
 
 /**
@@ -329,6 +332,31 @@ static bool HasExtension(const char *name, const char *const (&extensions)[N])
 }
 
 /**
+ * Get a tag of a media file (e.g. the title of a music file)
+ *
+ * The tag is searched in the file and in its first audio stream (e.g. ogg).
+ *
+ * @param format      format context of the file
+ * @param key         name of the tag (e.g. "title", "artist", "album")
+ * @return            the value (nullptr, if there is none)
+ *
+ * @ingroup mediaplayer
+ */
+const char *MediaTag(const AVFormatContext *format, const char *key)
+{
+	const AVDictionaryEntry *tag = av_dict_get(format->metadata, key, nullptr, 0);
+
+	for (unsigned int i = 0; !tag && i < format->nb_streams; i++) {
+		if (format->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
+			tag = av_dict_get(format->streams[i]->metadata, key, nullptr, 0);
+			break;
+		}
+	}
+
+	return tag && *tag->value ? tag->value : nullptr;
+}
+
+/**
  * Check, if a file is a picture (by its extension)
  *
  * A picture is shown until the replay is stopped or the next file is selected.
@@ -450,6 +478,29 @@ static constexpr int MAX_STUCK_AT_EOF_MS = 3000;
 static constexpr int64_t RESUME_BACKUP_MS = 10000;
 
 /**
+ * Seconds to stay off the end of a file with the time search (like cReplayControl) and the Next key
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int STAY_SECONDS_OFF_END = 10;
+
+/**
+ * Position in ms, from which the Prev key goes to the start of the file (before: to the previous entry)
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t PREV_RESTART_MS = 3000;
+
+/**
+ * Time in ms before a chapter, which still belongs to it after a jump to the chapter
+ *
+ * The replay starts at the I-frame before the chapter.
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t CHAPTER_JUMP_TOLERANCE_MS = 10000;
+
+/**
  * Create a new player for a file or playlist
  *
  * @param url             file or playlist to be played
@@ -471,8 +522,15 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 	if (m_isPlaylist) {
 		ReadPlaylist(m_pSource);
 		m_pCurrentEntry = m_pFirstEntry;
-	} else
+		m_slideshow = true;
+		m_resumePlaylist = m_pSource[0] == '/';
+		if (m_resumePlaylist && !fromStart)
+			m_pCurrentEntry = PlaylistEntry(cMediaResume(m_resumeFile).Get(m_pSource) - 1);
+	} else if (IsPictureFile(m_pSource) && m_pSource[0] == '/')
+		ReadPictureFolder(m_pSource);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
+	else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
+	SetOrder();
 
 	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: player started", __FUNCTION__);
 }
@@ -484,6 +542,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	Cancel(3);
 	Detach();
 	m_pDevice->SetMediaplayerActive(false);
+	m_pDevice->SetPictureRotation(0);
 	CloseFile();
 	free(m_pSource);
 
@@ -526,21 +585,34 @@ void cDrmDevicePlayer::Action(void)
 	m_noModify = false;
 
 	if (m_isPlaylist) {
-		while (m_pCurrentEntry && Running()) {
-			PlayFile(m_pCurrentEntry.load()->GetPath().c_str());
+		int failed = 0;    // files in a row, which couldn't be played (a repeated playlist would never end)
+		while (m_pCurrentEntry && Running() && failed < m_entries) {
+			failed = PlayFile(m_pCurrentEntry.load()->GetPath().c_str()) ? 0 : failed + 1;
+			if (!Running())
+				break;    // the stopped entry is stored below
 
-			if (!m_noModify) {
-				m_pCurrentEntry = m_pCurrentEntry.load()->GetNextEntry();
+			// the rotated picture is shown again (unless another entry was selected)
+			if (m_replayFile.exchange(false) && !m_noModify)
+				continue;
 
-				if (m_random) {
-					std::uniform_int_distribution<int> distribution(0, m_entries - 1);
-					SetEntry(distribution(m_randomGenerator));
-				}
-			}
+			m_rotation = 0;
+			if (!m_noModify)
+				SetCurrentEntry(m_repeat == RepeatMode::File ? m_pCurrentEntry.load() : NextOrderEntry());
 			m_noModify = false;
 		}
-	} else
-		PlayFile(m_pSource);
+
+		// a stopped playlist continues with its entry next time
+		if (m_resumePlaylist) {
+			cMediaResume resume(m_resumeFile);
+			if (m_pCurrentEntry)
+				resume.Store(m_pSource, PlaylistIndex(m_pCurrentEntry) + 1);
+			else
+				resume.Delete(m_pSource);
+		}
+	} else {
+		while (PlayFile(m_pSource) && m_replayFile.exchange(false) && Running())
+			;
+	}
 
 	if (Running() && cDrmDeviceControl::Control())
 		cDrmDeviceControl::Control()->Close();
@@ -553,10 +625,55 @@ void cDrmDevicePlayer::Action(void)
  */
 void cDrmDevicePlayer::ReadPlaylist(const char *playlist)
 {
+	SetEntries(cPlaylist::Read(playlist));
+}
+
+/**
+ * Play the pictures of the folder of a picture like a playlist (slideshow)
+ *
+ * The playlist starts with the given picture. A single picture isn't a playlist.
+ *
+ * @param picture        full path to the picture
+ */
+void cDrmDevicePlayer::ReadPictureFolder(const char *picture)
+{
+	std::string path = picture;
+	std::string folder = path.substr(0, path.find_last_of('/'));
+	std::vector<std::string> pictures;
+	struct dirent **dirList;
+
+	int n = scandir(folder.c_str(), &dirList, NULL, alphasort);
+	for (int i = 0; i < n; i++) {
+		std::string file = folder + "/" + dirList[i]->d_name;
+		struct stat sb;
+		if (dirList[i]->d_name[0] != '.' && IsPictureFile(dirList[i]->d_name) && stat(file.c_str(), &sb) == 0 && S_ISREG(sb.st_mode))
+			pictures.push_back(file);
+		free(dirList[i]);
+	}
+	if (n >= 0)
+		free(dirList);
+
+	if (pictures.size() < 2 || std::find(pictures.begin(), pictures.end(), path) == pictures.end())
+		return;
+
+	SetEntries(pictures);
+	m_isPlaylist = true;
+	m_pCurrentEntry = m_pFirstEntry;
+	while (m_pCurrentEntry.load()->GetPath() != path)
+		m_pCurrentEntry = m_pCurrentEntry.load()->GetNextEntry();
+}
+
+/**
+ * Create the playlist entries
+ *
+ * @param paths          files of the playlist
+ */
+void cDrmDevicePlayer::SetEntries(const std::vector<std::string> &paths)
+{
 	cPlaylistEntry *lastEntry = nullptr;
 	m_entries = 0;
 
-	for (const std::string &path : cPlaylist::Read(playlist)) {
+	for (const std::string &path : paths) {
 		cPlaylistEntry *entry = new cPlaylistEntry(path);
 
 		if (!lastEntry)
@@ -570,22 +687,175 @@ void cDrmDevicePlayer::ReadPlaylist(const char *playlist)
 }
 
 /**
- * Set the current entry to play
+ * Get an entry of the playlist
  *
- * @param index       list index (in random mode) or menu item index cOsdMenu::Current()
+ * @param index       index of the entry in the playlist
+ * @return            the entry, the first one for an invalid index
+ */
+cPlaylistEntry *cDrmDevicePlayer::PlaylistEntry(int index)
+{
+	cPlaylistEntry *entry = m_pFirstEntry;
+
+	for (int i = 0; i < index && entry && entry->GetNextEntry(); i++)
+		entry = entry->GetNextEntry();
+
+	return entry;
+}
+
+/**
+ * Get the index of an entry in the playlist
+ *
+ * @param entry       the entry
+ * @return            the index
+ */
+int cDrmDevicePlayer::PlaylistIndex(cPlaylistEntry *entry)
+{
+	int index = 0;
+
+	for (cPlaylistEntry *e = m_pFirstEntry; e && e != entry; e = e->GetNextEntry())
+		index++;
+
+	return index;
+}
+
+/**
+ * Set the play order of the playlist
+ *
+ * In random play, the entries are shuffled and the current entry comes first.
+ * Otherwise they are played in the order of the playlist.
+ */
+void cDrmDevicePlayer::SetOrder(void)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+	cPlaylistEntry *current = m_pCurrentEntry;
+
+	m_order.clear();
+	for (cPlaylistEntry *entry = m_pFirstEntry; entry; entry = entry->GetNextEntry()) {
+		if (!m_random || entry != current)
+			m_order.push_back(entry);
+	}
+
+	if (m_random) {
+		std::shuffle(m_order.begin(), m_order.end(), m_randomGenerator);
+		if (current)
+			m_order.insert(m_order.begin(), current);
+	}
+
+	auto it = std::find(m_order.begin(), m_order.end(), current);
+	m_orderPos = it != m_order.end() ? it - m_order.begin() : 0;
+}
+
+/**
+ * Get an entry of the play order relative to the current entry
+ *
+ * @param step        1: the next entry, -1: the previous entry
+ * @return            the entry (nullptr, if there is none)
+ */
+cPlaylistEntry *cDrmDevicePlayer::OrderEntry(int step)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+	int size = m_order.size();
+	int pos = m_orderPos + step;
+
+	if (m_repeat == RepeatMode::Playlist && size)
+		pos = (pos + size) % size;
+	if (pos < 0 || pos >= size)
+		return nullptr;
+
+	return m_order[pos];
+}
+
+/**
+ * Get the entry, which is played after the current one
+ *
+ * A repeated playlist starts again, in random play with a new order.
+ *
+ * @return            the entry (nullptr at the end of the playlist)
+ */
+cPlaylistEntry *cDrmDevicePlayer::NextOrderEntry(void)
+{
+	{
+		std::lock_guard<std::mutex> lock(m_orderMutex);
+		if (m_random && m_repeat == RepeatMode::Playlist && m_orderPos + 1 >= static_cast<int>(m_order.size())) {
+			std::shuffle(m_order.begin(), m_order.end(), m_randomGenerator);
+			if (m_order.size() > 1 && m_order.front() == m_pCurrentEntry)
+				std::swap(m_order.front(), m_order.back());    // not the same entry twice
+			return m_order.empty() ? nullptr : m_order.front();
+		}
+	}
+
+	return OrderEntry(1);
+}
+
+/**
+ * Switch to the next repeat mode: off, playlist, file
+ */
+void cDrmDevicePlayer::NextRepeatMode(void)
+{
+	switch (m_repeat) {
+		case RepeatMode::Off:
+			m_repeat = RepeatMode::Playlist;
+			break;
+		case RepeatMode::Playlist:
+			m_repeat = RepeatMode::File;
+			break;
+		default:
+			m_repeat = RepeatMode::Off;
+			break;
+	}
+}
+
+/**
+ * Set the current entry of the playlist
+ *
+ * @param entry       the entry (nullptr ends the playlist)
+ */
+void cDrmDevicePlayer::SetCurrentEntry(cPlaylistEntry *entry)
+{
+	std::lock_guard<std::mutex> lock(m_orderMutex);
+
+	auto it = std::find(m_order.begin(), m_order.end(), entry);
+	if (it != m_order.end())
+		m_orderPos = it - m_order.begin();
+
+	m_pCurrentEntry = entry;
+}
+
+/**
+ * Stop the current file and continue with an entry of the playlist
+ *
+ * @param index       index of the entry in the playlist (menu item index cOsdMenu::Current())
  */
 void cDrmDevicePlayer::SetEntry(int index)
 {
-	cPlaylistEntry *entry;
-	entry = m_pFirstEntry;
-
-	for (int i = 0; i < index && entry; i++) {
-		entry = entry->GetNextEntry();
-	}
-
-	m_pCurrentEntry = entry;
+	SetCurrentEntry(PlaylistEntry(index));
 	m_noModify = true;
 	m_stopFile = true;
+}
+
+/**
+ * Toggle the random play of the playlist
+ */
+void cDrmDevicePlayer::ToggleRandomPlay(void)
+{
+	m_random = !m_random;
+	SetOrder();
+}
+
+/**
+ * Check, if the playlist has a next entry
+ */
+bool cDrmDevicePlayer::HasNextEntry(void)
+{
+	return m_pCurrentEntry && OrderEntry(1);
+}
+
+/**
+ * Check, if the playlist has a previous entry
+ */
+bool cDrmDevicePlayer::HasPrevEntry(void)
+{
+	return m_pCurrentEntry && OrderEntry(-1);
 }
 
 /**
@@ -595,8 +865,12 @@ void cDrmDevicePlayer::SetEntry(int index)
  */
 void cDrmDevicePlayer::NextEntry(void)
 {
-	if (m_pCurrentEntry)
-		m_stopFile = true;
+	if (!m_pCurrentEntry)
+		return;
+
+	SetCurrentEntry(NextOrderEntry());
+	m_noModify = true;
+	m_stopFile = true;
 }
 
 /**
@@ -609,11 +883,129 @@ void cDrmDevicePlayer::PrevEntry(void)
 	if (!m_pCurrentEntry)
 		return;
 
-	int index = 0;
-	for (cPlaylistEntry *entry = m_pFirstEntry; entry && entry != m_pCurrentEntry; entry = entry->GetNextEntry())
-		index++;
+	cPlaylistEntry *entry = OrderEntry(-1);
+	SetCurrentEntry(entry ? entry : m_pCurrentEntry.load());
+	m_noModify = true;
+	m_stopFile = true;
+}
 
-	SetEntry(index > 0 ? index - 1 : 0);
+/**
+ * Get the position for the chapter keys
+ *
+ * After a jump to a chapter, the replay starts at the I-frame before it, which
+ * counts as the start of the chapter.
+ *
+ * @return            position in ms (0, if the file isn't seekable)
+ */
+int64_t cDrmDevicePlayer::ChapterPositionMs(void)
+{
+	if (!m_seekable)
+		return 0;
+
+	LOCK_THREAD;
+	int64_t positionMs = GetPositionMs();
+	if (positionMs < m_chapterJumpMs && positionMs > m_chapterJumpMs - CHAPTER_JUMP_TOLERANCE_MS)
+		return m_chapterJumpMs;
+
+	return positionMs;
+}
+
+/**
+ * Jump to a chapter
+ *
+ * @param startMs     start of the chapter in ms
+ */
+void cDrmDevicePlayer::GotoChapter(int64_t startMs)
+{
+	Goto(startMs / 1000);
+	m_chapterJumpMs = startMs;
+}
+
+/**
+ * Go to the start of the chapter or file, at the start to the previous chapter or entry of the playlist (like a CD player)
+ */
+void cDrmDevicePlayer::StartOrPrevEntry(void)
+{
+	std::vector<int64_t> chapters = GetChapters();
+	int64_t positionMs = ChapterPositionMs();
+
+	// the start of the current chapter (or of the file before the first chapter)
+	auto next = std::upper_bound(chapters.begin(), chapters.end(), positionMs);
+	int64_t startMs = next != chapters.begin() ? *(next - 1) : 0;
+
+	if (positionMs - startMs >= PREV_RESTART_MS)
+		GotoChapter(startMs);
+	else if (next - chapters.begin() >= 2)
+		GotoChapter(*(next - 2));
+	else if (m_pCurrentEntry)
+		PrevEntry();
+	else
+		Goto(0);
+}
+
+/**
+ * Continue with the next chapter or entry of the playlist, without one go shortly before the end of the file
+ */
+void cDrmDevicePlayer::NextEntryOrEnd(void)
+{
+	std::vector<int64_t> chapters = GetChapters();
+	if (m_seekable) {
+		auto next = std::upper_bound(chapters.begin(), chapters.end(), ChapterPositionMs());
+		if (next != chapters.end()) {
+			GotoChapter(*next);
+			return;
+		}
+	}
+
+	if (HasNextEntry() || !m_seekable || m_durationMs <= 0)
+		NextEntry();
+	else
+		Goto(std::max<int64_t>(m_durationMs / 1000 - STAY_SECONDS_OFF_END, 0));
+}
+
+/**
+ * Show the previous picture of the playlist or folder
+ */
+void cDrmDevicePlayer::PrevPicture(void)
+{
+	if (HasPrevEntry())
+		PrevEntry();
+}
+
+/**
+ * Show the next picture of the playlist or folder
+ */
+void cDrmDevicePlayer::NextPicture(void)
+{
+	if (HasNextEntry())
+		NextEntry();
+}
+
+/**
+ * Rotate the shown picture by 90 degrees (until the next picture)
+ *
+ * @param clockwise   true: clockwise, false: counterclockwise
+ */
+void cDrmDevicePlayer::RotatePicture(bool clockwise)
+{
+	if (!m_picture)
+		return;
+
+	m_rotation = (m_rotation + (clockwise ? 90 : 270)) % 360;
+	m_replayFile = true;
+	m_stopFile = true;
+}
+
+/**
+ * Get the chapters of the current file
+ *
+ * @return            the start positions of the chapters in ms
+ */
+std::vector<int64_t> cDrmDevicePlayer::GetChapters(void)
+{
+	std::lock_guard<std::mutex> lock(m_fileMutex);
+
+	return m_chapters;
 }
 
 /**
@@ -677,8 +1069,11 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	int videoIdx = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, &videoCodec, 0);
 
 	// e.g. the cover art of a mp3 file is no video
-	if (videoIdx >= 0 && (format->streams[videoIdx]->disposition & AV_DISPOSITION_ATTACHED_PIC))
+	int coverIdx = -1;
+	if (videoIdx >= 0 && (format->streams[videoIdx]->disposition & AV_DISPOSITION_ATTACHED_PIC)) {
+		coverIdx = videoIdx;
 		videoIdx = -1;
+	}
 
 	if (!hasAudio && videoIdx < 0) {
 		LOGERROR("mediaplayer: %s: no audio or video stream in file '%s'", __FUNCTION__, url);
@@ -740,15 +1135,32 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	if (videoIdx >= 0)
 		m_pDevice->SetVideoCodec(videoCodec->id, format->streams[videoIdx]->codecpar, PES_TIMEBASE);
+	else
+		OpenCover(format, coverIdx, url);
 
 	UpdateStreamDiscards();
 
+	std::vector<int64_t> chapters;
+	for (unsigned int i = 0; i < format->nb_chapters; i++) {
+		const AVChapter *chapter = format->chapters[i];
+		chapters.push_back(std::max<int64_t>(av_rescale_q(chapter->start, chapter->time_base, {1, 1000}) - m_startTime / 1000, 0));
+	}
+	std::sort(chapters.begin(), chapters.end());
+	m_chapterJumpMs = -1;
+
 	std::lock_guard<std::mutex> lock(m_fileMutex);
 	std::string path = url;
+	m_chapters = chapters;
 	m_fileNumber++;
 	m_filePath = path;
 	cPlaylistEntry *entry = m_pCurrentEntry;
 	m_fileTitle = entry ? entry->OsdItemString() : path.substr(path.find_last_of('/') + 1);
+
+	// a music file shows its artist and title
+	const char *title = MediaTag(format, "title");
+	const char *artist = MediaTag(format, "artist");
+	if (videoIdx < 0 && title)
+		m_fileTitle = artist ? std::string(artist) + " - " + title : title;
 
 	return true;
 }
@@ -1030,6 +1442,8 @@ void cDrmDevicePlayer::CloseFile(void)
 		avformat_close_input(&m_pFormat);
 
 	CloseSubtitleDecoder();
+	av_packet_free(&m_pCover);
+	avformat_close_input(&m_pCoverFormat);
 	m_audioIdx = m_videoIdx = -1;
 	m_durationMs = 0;
 	m_seekable = false;
@@ -1041,13 +1455,15 @@ void cDrmDevicePlayer::CloseFile(void)
  * Feeds the device until the file ends or is stopped.
  *
  * @param url       file to play
+ * @return          false, if the file can't be played
  */
-void cDrmDevicePlayer::PlayFile(const char *url)
+bool cDrmDevicePlayer::PlayFile(const char *url)
 {
 	m_stopFile = false;
+	m_pDevice->SetPictureRotation(IsPictureFile(url) ? m_rotation.load() : 0);
 
 	if (!OpenFile(url))
-		return;
+		return false;
 
 	// resume the replay of local files (like cDvbPlayer)
 	bool picture = IsPictureFile(url);
@@ -1076,8 +1492,20 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 		ShowStillPicture();
 	}
 
+	// in a slideshow, a picture of a playlist or folder is shown for the time of the slideshow
+	cTimeMs slideshowTimer;
+	bool slideshowRunning = false;
+
 	bool ended = false;
 	while (Running() && !m_stopFile) {
+		if (picture && m_isPlaylist && m_slideshow) {
+			if (!slideshowRunning)
+				slideshowTimer.Set(m_pDevice->Config()->ConfigSlideshowSeconds * 1000);
+			else if (slideshowTimer.TimedOut())
+				break;
+		}
+		slideshowRunning = m_slideshow;
+
 		bool sleep;
 		{
 			LOCK_THREAD;
@@ -1105,6 +1533,8 @@ void cDrmDevicePlayer::PlayFile(const char *url)
 
 	CloseFile();
 	m_picture = false;
+
+	return true;
 }
 
 /**
@@ -1298,6 +1728,62 @@ void cDrmDevicePlayer::ShowStillPicture(void)
 }
 
 /**
+ * Open the cover of a music file and show it as still picture
+ *
+ * The cover is embedded in the file, otherwise it is the cover.jpg or folder.jpg
+ * in the folder of a local file.
+ *
+ * @param format    format context of the file
+ * @param coverIdx  stream index of the embedded cover (-1, if none)
+ * @param url       file
+ */
+void cDrmDevicePlayer::OpenCover(AVFormatContext *format, int coverIdx, const char *url)
+{
+	AVStream *stream = nullptr;
+	AVPacket *pkt = nullptr;
+
+	if (coverIdx >= 0 && format->streams[coverIdx]->attached_pic.size > 0) {
+		stream = format->streams[coverIdx];
+		pkt = av_packet_clone(&stream->attached_pic);
+	} else if (url[0] == '/') {
+		std::string path = url;
+		std::string folder = path.substr(0, path.find_last_of('/') + 1);
+
+		for (const char *name : {"cover.jpg", "folder.jpg"}) {
+			std::string file = folder + name;
+			if (access(file.c_str(), R_OK) != 0 || avformat_open_input(&m_pCoverFormat, file.c_str(), NULL, NULL) != 0)
+				continue;
+
+			pkt = av_packet_alloc();
+			if (pkt && avformat_find_stream_info(m_pCoverFormat, NULL) >= 0 && av_read_frame(m_pCoverFormat, pkt) == 0) {
+				stream = m_pCoverFormat->streams[pkt->stream_index];
+				break;
+			}
+			av_packet_free(&pkt);
+			avformat_close_input(&m_pCoverFormat);
+		}
+	}
+
+	if (!pkt)
+		return;
+
+	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: show the cover of '%s'", __FUNCTION__, url);
+	pkt->pts = pkt->dts = MEDIA_START_PTS;
+	m_pCover = pkt;
+	m_pDevice->SetVideoCodec(stream->codecpar->codec_id, stream->codecpar, PES_TIMEBASE);
+	ShowCover();
+}
+
+/**
+ * Display the cover of the music file (again after the device was cleared)
+ */
+void cDrmDevicePlayer::ShowCover(void)
+{
+	if (m_pCover)
+		m_pDevice->StillPicturePkt(av_packet_clone(m_pCover));
+}
+
+/**
  * Feed the device according to the play mode
  *
  * Must be called with the thread lock.
@@ -1317,6 +1803,7 @@ bool cDrmDevicePlayer::Feed(void)
 		m_seekMs = -1;
 		m_eof = m_bof = false;
 		m_stuckPositionMs = -1;
+		ShowCover();
 
 		if (m_stillPending) {
 			m_stillPending = false;
@@ -1433,6 +1920,7 @@ void cDrmDevicePlayer::Empty(void)
 
 	m_seekMs = GetPositionMs();
 	m_stillPending = false;
+	m_chapterJumpMs = -1;
 	m_subtitles.Clear();
 
 	if (m_pPacket)
@@ -1731,13 +2219,6 @@ static constexpr int MODE_TIMEOUT = 3;
 static constexpr int PROGRESS_TIMEOUT = 100;
 
 /**
- * Seconds to stay off the end of a file with the time search (like cReplayControl)
- *
- * @ingroup mediaplayer
- */
-static constexpr int STAY_SECONDS_OFF_END = 10;
-
-/**
  * Create a new control interface and corresponding player
  *
  * @param url             file or playlist to be played
@@ -1791,6 +2272,14 @@ void cDrmDeviceControl::CheckNewFile(void)
 	m_fileNumber = fileNumber;
 	m_title = title;
 	m_path = path;
+
+	// the chapters are shown as marks
+	while (m_marks.First())
+		m_marks.Del(m_marks.First());
+	for (int64_t startMs : m_pPlayer->GetChapters()) {
+		if (startMs > 0)
+			m_marks.Add(int(startMs * m_pPlayer->FramesPerSecond() / 1000));
+	}
 	cStatus::MsgReplaying(this, m_title.c_str(), m_path.c_str(), true);
 
 	if (m_visible && !m_modeOnly)
@@ -1908,6 +2397,7 @@ bool cDrmDeviceControl::ShowProgress(bool initial)
 
 	if (initial) {
 		m_pDisplayReplay->SetTitle(m_title.c_str());
+		m_pDisplayReplay->SetMarks(&m_marks);
 		m_lastCurrent = m_lastTotal = -1;
 	}
 
@@ -2084,8 +2574,28 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 	if (m_pPlayer->IsPicture()) {
 		switch (int(RAWKEY(key))) {
 			case kPlay: case kPause: case kPlayPause: case kUp: case kDown:
-			case kFastRew: case kFastFwd: case kLeft: case kRight:
-			case kRed: case kGreen: case kYellow:
+				// start or stop the slideshow
+				if (!(key & k_Release) && m_pPlayer->GetCurrentPlaylistEntry()) {
+					bool on = RAWKEY(key) == kPlayPause ? !m_pPlayer->IsSlideshow() : RAWKEY(key) == kPlay || RAWKEY(key) == kUp;
+					m_pPlayer->SetSlideshow(on);
+					m_message.Show(on ? tr("Slideshow on") : tr("Slideshow off"), m_visible ? m_pDisplayReplay : nullptr);
+				}
+				return osContinue;
+			case kLeft:
+				if (!(key & k_Release))
+					m_pPlayer->PrevPicture();
+				return osContinue;
+			case kRight:
+				if (!(key & k_Release))
+					m_pPlayer->NextPicture();
+				return osContinue;
+			case kGreen:
+			case kYellow:
+				if (key == kGreen || key == kYellow)
+					m_pPlayer->RotatePicture(key == kYellow);
+				return osContinue;
+			case kFastRew: case kFastFwd:
+			case kRed:
 				return osContinue;
 			default:
 				break;
@@ -2160,10 +2670,10 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			switch (int(key)) {
 				// playlist
 				case kPrev:
-					m_pPlayer->PrevEntry();
+					m_pPlayer->StartOrPrevEntry();
 					break;
 				case kNext:
-					m_pPlayer->NextEntry();
+					m_pPlayer->NextEntryOrEnd();
 					break;
 				// menu control
 				case kOk:
@@ -2175,7 +2685,7 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 					break;
 				case kBack:
 					Hide();
-					cDeviceMenu::OpenMediaMenu(m_pPlayer->GetSource());
+					cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
 					return osEnd;
 				default:
 					return osUnknown;

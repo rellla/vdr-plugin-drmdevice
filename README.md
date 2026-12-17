@@ -211,8 +211,13 @@ The values are grouped like the sections of the setup menu.
 
 ### General
 
-	drmdevice.HideMainMenuEntry = 0
-		0 = show drmdevice main menu entry, 1 = hide entry
+	drmdevice.MainMenuEntry = 0
+		entry of the plugin in VDR's main menu
+		0 = "DRMDevice" selects the mediaplayer or the functions (default)
+		1 = "Mediaplayer" opens the mediaplayer
+		2 = "DRMDevice" opens the functions (zoom, audio, statistics, detach, pip)
+		3 = hidden
+		The former HideMainMenuEntry = 1 is read as 3.
 
 	drmdevice.ReplaySpeed = 100
 		50 - 200 = tempo of a replay in % (100 = normal)
@@ -229,6 +234,10 @@ The values are grouped like the sections of the setup menu.
 		is the default at startup. A running replay of a recording starts
 		again at the current position (like a short jump), so the new tempo
 		applies at once.
+
+	drmdevice.SlideshowSeconds = 5
+		1 - 300 = time in s, after which the slideshow of the mediaplayer shows
+		the next picture
 
 ### Video
 
@@ -279,10 +288,10 @@ The values are grouped like the sections of the setup menu.
 		(+34.4%) and a 2.00:1 (+12.5%) picture and with a 16:9 picture, which is
 		letterboxed in 4:3 (+33.3%, e.g. old recordings).
 		The active zoom level is reset with every channel switch and replay
-		start and isn't stored. Select it in the plugin menu ("Next zoom
-		level" or a level of "Select zoom level"), with the key macros (see
-		Keymacros), with SVDRP ZOOM or with the Blue key during a replay of
-		the mediaplayer.
+		start and isn't stored. Select it in the functions menu of the plugin
+		("Next zoom level" or a level of "Select zoom level"), with the key
+		macros (see Keymacros), with SVDRP ZOOM or with the Blue key during a
+		replay of the mediaplayer.
 
 	drmdevice.VideoChannelSwitchMode = 0
 		0 = fast channel switch is disabled
@@ -332,9 +341,9 @@ The values are grouped like the sections of the setup menu.
 		Without an ELD (e.g. no HDMI device or the sink is off), the audio is
 		decoded. If the ELD is wrong (e.g. an AV receiver behind a TV, which
 		only reports its own formats), use the manual selection.
-		The passthrough can be switched on and off in the plugin menu, with
-		the key macro "@drmdevice Yellow 1" or with SVDRP PASS. This isn't
-		stored, the setup value is the default at startup.
+		The passthrough can be switched on and off in the functions menu of
+		the plugin, with the key macro "@drmdevice Yellow 1" or with SVDRP
+		PASS. This isn't stored, the setup value is the default at startup.
 		TrueHD and DTS-HD Master Audio need a device with 8 channels and 192kHz
 		(HDMI), DTS-HD High Resolution Audio needs 192kHz. DTS-HD is only
 		recognized by the mediaplayer, otherwise (and if the device doesn't
@@ -732,7 +741,7 @@ view starts again. So switch between VDR and Kodi like this:
 
 - SVDRP: DETA, ATTA and STAT (see SVDRP Commands)
 - key macros: "@drmdevice Red 1" (detach) and "@drmdevice Red 2" (attach)
-- "Detach device" in the plugin menu
+- "Detach device" in the functions menu of the plugin
 - the command line argument -D starts the plugin detached (e.g. if Kodi runs at the start of VDR)
 
 Players of other plugins, which use the external play mode of VDR (e.g. vdr-plugin-mpv),
@@ -842,9 +851,11 @@ The buffering mechanism and A/V-Sync is documented in the [developer readme](DEV
 Mediaplayer
 -----------
 The plugin has an integrated mediaplayer for audio and video files, pictures, playlists
-and VDR's recordings. Playback can be started with SVDRP PLAY or via the plugin menu. The
-mediaplayer functions come first in the plugin menu: "Files" shows the files of the video
-directory (see below), "Playlists" shows the playlists to play, to edit or to delete them.
+and VDR's recordings. Playback can be started with SVDRP PLAY or via the mediaplayer menu,
+which the main menu entry of the plugin opens (see MainMenuEntry): "Files" shows the files
+of the video directory (see below), "Playlists" shows the playlists to play, to edit or to
+delete them. While a playlist runs, the playlist opens at once, and Back during a replay
+returns to the played file.
 
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
@@ -854,7 +865,17 @@ recordings, 00001.ts of the TS recordings). A part of a recording is played with
 following parts, so the whole rest of the recording can be played and positioned.
 
 A picture is shown until the replay is stopped or the next file of the playlist is
-selected (Next key). A large picture is reduced to 3840x2160.
+selected (Next key). A photo is turned upright (EXIF orientation), a large picture is
+reduced to 3840x2160. A picture of the file menu is shown with the other pictures of its
+folder (in alphabetical order): Left/Right show the previous/next picture. Play/Up starts
+and Pause/Down stops the slideshow, which shows the next picture after a time (see
+drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow. Green/Yellow
+rotate the picture by 90 degrees counterclockwise/clockwise (until the next picture).
+
+A music file shows its cover as still picture: the cover embedded in the file, otherwise
+the cover.jpg or folder.jpg in its folder. The replay display shows the artist and the
+title of its tags instead of the file name, the info of the file shows its title, artist
+and album.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. An HLS stream (an
@@ -869,9 +890,9 @@ The file menu has these keys:
 	               playlist with it
 	Green:         Play the file from the start
 	Yellow:        Delete the file or folder
-	Blue:          Info: size, date, duration, streams, the position, where the replay
-	               continues, and the info of a recording
-	Back:          Show the parent folder, in the video directory the plugin menu
+	Blue:          Info: size, date, duration, chapters, streams, the position, where the
+	               replay continues, and the info of a recording
+	Back:          Show the parent folder, in the video directory the mediaplayer menu
 
 Yellow deletes the file or the folder with all its files under the cursor after a
 confirmation. Only files in VDR's video directory can be deleted. A symbolic link is
@@ -886,12 +907,23 @@ stored in the plugin's config directory.
 
 The playlist menu has these keys:
 
-	Ok/Green:      Play the playlist
+	Ok:            Play the playlist, continue a stopped playlist with its entry
+	Green:         Play the playlist from the start
 	Red:           Edit: show the entries of the playlist (Ok/Green: play the playlist
 	               from the entry, Yellow: remove the entry, Blue: info of the entry)
 	Yellow:        Delete the playlist
-	Blue:          Info of the playlist
+	Blue:          Info: number of entries and the entry, where the replay continues
 	Back:          Show the plugin menu
+
+The playlist of the running mediaplayer has these keys:
+
+	Ok:            Play the entry
+	Red:           Random play on/off: every entry is played once in a random order
+	Green:         Skip 1 minute backward
+	Yellow:        Skip 1 minute forward
+	Blue:          Repeat: off, all (the playlist starts again, in random play with a
+	               new order) or file (the entry is played again)
+	Next:          Play the next entry
 
 The replay works like the replay of a VDR recording, the keys and the replay display
 behave like in VDR. The settings "Multi speed mode", "Show replay mode", "Show remaining time",
@@ -912,9 +944,14 @@ are used. In replay mode, you can control playback with the following keys:
 	Stop:          Stop replay and end player
 	Blue:          Next zoom level (see drmdevice.ZoomLevel1-5)
 	Back:          Stop replay and open the file or playlist menu
-	Prev/Next:     Previous/ next file in playlist
+	Prev:          Start of the chapter or file, at the start the previous chapter or
+	               the previous file of the playlist
+	Next:          Next chapter, without one the next file of the playlist, without
+	               one shortly before the end of the file
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
+
+The chapters of a file (e.g. mkv or mp4) are shown as marks in the replay display.
 
 A file with several audio tracks starts with the track of the preferred audio language
 (and the Dolby track with "Use Dolby Digital") of VDR's setup, otherwise with the default
