@@ -44,7 +44,7 @@
 /*****************************************************************************
  * Static variables
  ****************************************************************************/
-static const char *const VERSION = "2.5.3" GIT_DESCRIBE;    ///< vdr-plugin version number
+static const char *const VERSION = "2.5.4" GIT_DESCRIBE;    ///< vdr-plugin version number
                                                             ///< Makefile extracts the version number for generating the file name
                                                             ///< for the distribution archive.
 

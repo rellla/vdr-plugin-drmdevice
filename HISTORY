@@ -409,3 +409,18 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
 - The a/v sync window is wider for long refresh periods (30ms in an
   interlaced or 25Hz display mode), so a dropped frame isn't followed by a
   duplicated one again and again.
+
+2026-12-17: Version 2.5.4
+
+- An anamorphic HD broadcast (e.g. 1280x1080) without a sample aspect ratio
+  is shown in 16:9 instead of squeezed. The sample aspect ratio of the frame
+  is used, if the decoder context has none.
+- VDR gets the display aspect ratio of the video (e.g. 1.78 for 16:9) and
+  its visible size (e.g. 1920x1080 instead of the coded 1920x1088).
+- The display mode follows the visible size of the video, an anamorphic HD
+  video gets the full HD mode (e.g. 1920x1080 for 1280x1080).
+- New display mode setting 3: follows only interlaced video (e.g.
+  1920x1080i), every other video uses the default mode.
+- The video is paused in the stop state: a channel switch before the first
+  frame of a fast channel switch sent a buffer underrun event with every
+  vblank.
