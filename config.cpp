@@ -58,6 +58,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "VideoDisplayModeLive"))  { ConfigVideoDisplayMode[DISPLAY_MODE_LIVE] = DisplayModeValue(value);
 	} else if (!strcasecmp(name, "VideoDisplayModeReplay")){ ConfigVideoDisplayMode[DISPLAY_MODE_REPLAY] = DisplayModeValue(value);
 	} else if (!strcasecmp(name, "VideoDisplayModeMediaplayer")) { ConfigVideoDisplayMode[DISPLAY_MODE_MEDIAPLAYER] = DisplayModeValue(value);
+	} else if (!strcasecmp(name, "VideoSdAs1080i"))        { ConfigVideoSdAs1080i = atoi(value) ? 1 : 0;
 	} else if (!strcasecmp(name, "VideoChannelSwitchMode")){ ConfigVideoChannelSwitchMode = atoi(value);
 	} else if (!strcasecmp(name, "VideoKeepLastFrame"))    { ConfigVideoKeepLastFrame = atoi(value) ? 1 : 0;
 	} else if (!strncasecmp(name, "ZoomLevel", 9) && name[9] >= '1' && name[9] < '1' + ZOOM_LEVELS && !name[10]) {
@@ -204,6 +205,21 @@ void cDeviceConfig::PrintLogLevel(int loglevel)
 		strcat(prefix, " grabbing");
 
 	LOGINFO("%s", prefix);
+}
+
+/**
+ * Check, if 576i MPEG-2 is output as 1080i in the current playback
+ *
+ * It is scaled to 1080 lines field by field (in software), so the display
+ * deinterlaces it. This needs a display mode, which follows interlaced video.
+ *
+ * @return true, if the setting is on and the display mode follows interlaced video
+ */
+bool cDeviceConfig::SdAs1080i(void)
+{
+	int mode = GetDisplayMode();
+
+	return ConfigVideoSdAs1080i && (mode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED || mode == CONFIG_DISPLAY_MODE_INTERLACED_ONLY);
 }
 
 /**

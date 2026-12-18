@@ -53,10 +53,13 @@ static char s_restartDecoder;
  * @param ctx              decoder context
  * @param refreshRateHz    refresh rate of the mode
  * @param interlaced       true for an interlaced mode
+ * @param sdAs1080i        true, if 576i is output as 1080i (see cDeviceConfig::SdAs1080i())
  * @return                 the display mode
  */
-static sDrmMode VideoDisplayMode(const AVCodecContext *ctx, double refreshRateHz, bool interlaced)
+static sDrmMode VideoDisplayMode(const AVCodecContext *ctx, double refreshRateHz, bool interlaced, bool sdAs1080i = false)
 {
+	if (sdAs1080i)
+		return { 1920, 1080, refreshRateHz, interlaced };
 	if (AnamorphicHdSar(ctx->width, ctx->height).num)
 		return { ctx->height * 16 / 9, ctx->height, refreshRateHz, interlaced };
 
@@ -315,8 +318,11 @@ bool cVideoStream::OpenDecoder(void)
 	if (m_pRender->IsHeldFrameReleaseRequested())
 		return false;
 
+	// 576i MPEG-2 is scaled to 1080i in software (see SdAs1080i())
+	bool forceSoftware = m_forceSoftwareDecoder || (!m_isPipStream && m_codecId == AV_CODEC_ID_MPEG2VIDEO && m_pConfig->SdAs1080i());
+
 	bool frameHeld = m_pRender->IsLastFrameHeld();
-	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, m_forceSoftwareDecoder, !frameHeld)) {
+	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, forceSoftware, !frameHeld)) {
 		// neither the hw nor the sw decoder can be opened
 		if (!frameHeld || !m_pRender->RequestHeldFrameRelease()) {
 			DisableVideo();
@@ -750,6 +756,7 @@ void cVideoStream::CancelFilterThread(void) {
 
 	m_checkFilterThreadNeeded = true;
 	m_useDeinterlacer = false;
+	m_sdAs1080i = false;
 	SetDeinterlacerDeactivated(false);
 }
 
@@ -878,17 +885,23 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 		bool followInterlacedDisplayMode = m_interlaced && (displayMode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED ||
 		                                                    displayMode == CONFIG_DISPLAY_MODE_INTERLACED_ONLY);
 
+		// 576i MPEG-2 (decoded in software) is scaled to 1080i field by field, so the display deinterlaces it
+		AVCodecContext *ctx = m_pDecoder->GetContext();
+		bool sdAs1080i = followInterlacedDisplayMode && !m_isPipStream && m_pConfig->SdAs1080i() &&
+		                 ctx->codec_id == AV_CODEC_ID_MPEG2VIDEO && ctx->height == 576 && frame->format != AV_PIX_FMT_DRM_PRIME;
+
 		// test, if display can handle the requested mode
 		// if the interlaced stream should be deinterlaced, the new mode will have doubled framerate and is progressive
 		sDrmMode mode = VideoDisplayMode(m_pDecoder->GetContext(),
 		                                 !followInterlacedDisplayMode ? m_framerate * 2 : m_framerate,
-		                                 !followInterlacedDisplayMode ? false : m_interlaced);
+		                                 !followInterlacedDisplayMode ? false : m_interlaced, sdAs1080i);
 
 		m_useDeinterlacer =
 			m_interlaced &&
 			!m_userDisabledDeinterlacer &&
 			!m_deinterlacerDeactivated &&
 			(!followInterlacedDisplayMode || !m_pRender->CanHandleMode(&mode));
+		m_sdAs1080i = sdAs1080i && !m_useDeinterlacer;
 
 		if (m_userDisabledDeinterlacer)
 			LOGDEBUG("videostream: %s: %s: deinterlacer disabled by user configuration", m_identifier, __FUNCTION__);
@@ -899,7 +912,7 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 		// - AV_PIX_FMT_DRM_PRIME, interlaced, hw deinterlacer available -> hw deinterlacer
 		if (frame->format != AV_PIX_FMT_DRM_PRIME ||
 		   (frame->format == AV_PIX_FMT_DRM_PRIME && m_useDeinterlacer))
-			m_videoFilter.InitAndStart(m_pDecoder->GetContext(), frame, m_useDeinterlacer);
+			m_videoFilter.InitAndStart(m_pDecoder->GetContext(), frame, m_useDeinterlacer, m_sdAs1080i);
 
 		m_checkFilterThreadNeeded = false;
 	}
@@ -909,7 +922,7 @@ void cVideoStream::RenderFrame(AVFrame * frame)
 	bool interlacedMode = m_useDeinterlacer ? false : m_interlaced;
 
 	// reset the display mode if needed (the display mode follows the main stream only)
-	sDrmMode videoMode = VideoDisplayMode(m_pDecoder->GetContext(), refreshRateHzMode, interlacedMode);
+	sDrmMode videoMode = VideoDisplayMode(m_pDecoder->GetContext(), refreshRateHzMode, interlacedMode, m_sdAs1080i);
 	if (!m_isPipStream && m_framerate &&
 	   (m_pConfig->CurrentVideoDrmMode.width         != videoMode.width ||
 	    m_pConfig->CurrentVideoDrmMode.height        != videoMode.height ||

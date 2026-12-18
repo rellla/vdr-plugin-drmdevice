@@ -254,7 +254,7 @@ The values are grouped like the sections of the setup menu.
 		2  = display mode follows video resolution respecting interlaced modes
 		     (width, height, refresh rate, interlaced flag)
 		     Same as above, but now the display also chooses an interlaced mode
-		     for interlaced input (except for 576i) if available, e.g. a
+		     for interlaced input (576i only with drmdevice.VideoSdAs1080i) if available, e.g. a
 		     1920x1080i stream with 25 frames per second chooses 1920x1080i@25
 		     (interlaced modes halve the refresh rate in the description).
 		3  = display mode follows only interlaced video like 2, otherwise (a
@@ -263,6 +263,14 @@ The values are grouped like the sections of the setup menu.
 		     3840x2160@50 for 720p, 1080p and 2160p
 		The setup menu also offers the modes of the display for a manual selection,
 		which isn't stored.
+
+	drmdevice.VideoSdAs1080i = 0
+		1 = 576i MPEG-2 is output as 1080i, if the display mode follows
+		    interlaced video (2 or 3, see above): it is decoded in software and
+		    scaled to 1080 lines field by field, so the display deinterlaces it
+		    and the display mode stays at 1920x1080i like with HD channels
+		0 = 576i is deinterlaced (default)
+		The setup menu shows the setting only with such a display mode.
 
 	drmdevice.ZoomLevel1 = 344
 	drmdevice.ZoomLevel2 = 125

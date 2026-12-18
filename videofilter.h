@@ -43,7 +43,7 @@ class cDrmBuffer;
 class cVideoFilter : public cThread {
 public:
 	cVideoFilter(cQueue<cDrmBuffer> *, const char *, std::function<void(AVFrame *)>);
-	void InitAndStart(const AVCodecContext *, AVFrame *, bool);
+	void InitAndStart(const AVCodecContext *, AVFrame *, bool, bool = false);
 	void Stop(void);
 	void PushFrame(AVFrame *);
 	bool IsInputBufferFull(void) { return m_frames.IsFull(); }     ///< true, if no more frames can be pushed
