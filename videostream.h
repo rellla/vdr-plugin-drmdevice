@@ -126,6 +126,7 @@ private:
 	static constexpr int MAX_OUT_OF_MEMORY_RESTARTS = 3; ///< restarts of a hw decoder without memory, before the sw decoder is used
 	int m_outOfMemoryRestarts = 0;                       ///< restarts of the hw decoder without memory since the last frame
 	bool m_forceSoftwareDecoder = false;                 ///< use the sw decoder until the stream is closed
+	bool m_sdAs1080i = false;                            ///< true, if 576i is scaled to 1080i field by field (see cDeviceConfig::SdAs1080i())
 	std::atomic<bool> m_videoDisabled = false;           ///< the video can't be decoded and is dropped until the stream is closed
 
 	static constexpr int DECODER_STALL_TIMEOUT_MS = 2000;  ///< a hw decoder without a frame for this time is restarted

@@ -163,6 +163,7 @@ public:
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
 	int ConfigVideoDisplayMode[DISPLAY_MODE_PLAYBACKS] = {};  ///< display mode of each playback (enum ConfigDisplayModes, index enum DisplayModePlayback)
+	int ConfigVideoSdAs1080i = 0;                             ///< 576i MPEG-2 is output as 1080i in an interlaced display mode (the display deinterlaces it)
 	int ConfigVideoChannelSwitchMode = CHANNEL_SWITCH_AVSYNC; ///< channel switch mode (enum ChannelSwitchMode)
 	int ConfigVideoKeepLastFrame = 0;                         ///< the last picture stays on the screen at a channel switch (0: black)
 	/** zoom-in factor of the zoom levels in 1/10 % (0 = level disabled): +34.4% fills 2.39:1, +12.5% fills 2.00:1, +33.3% fills 16:9 letterboxed in 4:3 on 16:9 */
@@ -264,6 +265,7 @@ public:
 	int GetDecoderNeedsMaxPackets(void);
 	bool CompareCurrentMode(sDrmMode *);
 	int GetDisplayMode(void) { return ConfigVideoDisplayMode[DisplayModePlayback]; } ///< display mode of the current playback (enum ConfigDisplayModes)
+	bool SdAs1080i(void);
 	void SetVideoStreamInfo(const sVideoStreamInfo &);
 	sVideoStreamInfo GetVideoStreamInfo(void);
 	void SetAudioStreamInfo(const sAudioStreamInfo &);

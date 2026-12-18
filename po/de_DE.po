@@ -222,6 +222,9 @@ msgstr "Anzeigemodus Wiedergabe"
 msgid "Display mode mediaplayer"
 msgstr "Anzeigemodus Mediaplayer"
 
+msgid " Output 576i as 1080i"
+msgstr " 576i als 1080i ausgeben"
+
 msgid "Enable fast channel switch"
 msgstr "Aktiviere schnelles Umschalten"
 

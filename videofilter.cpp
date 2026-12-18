@@ -67,8 +67,9 @@ void cVideoFilter::SetFilterOutputPixFormat(AVPixelFormat pixFmt)
  * @param videoCtx               codec context
  * @param frame                  AVFrame to take init parameters from
  * @param enableDeinterlacer     true, if the deinterlacer should be used
+ * @param scaleFieldsTo1080      true, if an interlaced video is scaled to 1080 lines field by field
  */
-void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, bool enableDeinterlacer)
+void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, bool enableDeinterlacer, bool scaleFieldsTo1080)
 {
 	int ret;
 	char args[512];
@@ -100,6 +101,10 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 		m_pDrmBufferQueue->SetChunkSize(2); // reserve space for both fields in the render queue
 	} else if (enableDeinterlacer) {
 		filterDescr = "bwdif=1:-1:0";
+	} else if (scaleFieldsTo1080) {
+		// the display deinterlaces it, so the fields of an interlaced frame must not be mixed (the
+		// width is scaled by the display)
+		filterDescr = "scale=w=iw:h=1080:interl=-1";
 	} else if (videoCtx->codec_id == AV_CODEC_ID_MJPEG || videoCtx->codec_id == AV_CODEC_ID_PNG ||
 	           videoCtx->codec_id == AV_CODEC_ID_BMP || videoCtx->codec_id == AV_CODEC_ID_GIF ||
 	           videoCtx->codec_id == AV_CODEC_ID_TIFF || videoCtx->codec_id == AV_CODEC_ID_WEBP) {
