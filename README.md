@@ -239,6 +239,10 @@ The values are grouped like the sections of the setup menu.
 		1 - 300 = time in s, after which the slideshow of the mediaplayer shows
 		the next picture
 
+	drmdevice.MediaplayerSortByDate = 0
+		0 = the file menu of the mediaplayer is sorted by name, 1 = by date,
+		newest first (switched with the key 0 in the file menu)
+
 ### Video
 
 	drmdevice.VideoEnableHDR = 2
@@ -922,7 +926,8 @@ The file menu has these keys:
 	Yellow:        Delete the file or folder
 	Blue:          Info: size, date, duration, chapters, streams, the position, where the
 	               replay continues, and the info of a recording
-	Back:          Show the parent folder, in the video directory the mediaplayer menu
+	0:             Sort by name or by date, newest first (the folders come first)
+	Back:          Show the parent folder, in the top folder the mediaplayer menu
 
 Yellow deletes the file or the folder with all its files under the cursor after a
 confirmation. Only files in VDR's video directory can be deleted. A symbolic link is

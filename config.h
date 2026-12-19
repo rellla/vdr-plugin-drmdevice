@@ -174,6 +174,7 @@ public:
 	int ConfigMainMenuEntry = MAIN_MENU_BOTH;   ///< entry in VDR's main menu (enum MainMenuEntry)
 	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
 	int ConfigSlideshowSeconds = 5;             ///< time of a picture in a slideshow in s
+	int ConfigMediaplayerSortByDate = 0;        ///< the file menu of the mediaplayer is sorted by date (newest first), not by name (key 0)
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
