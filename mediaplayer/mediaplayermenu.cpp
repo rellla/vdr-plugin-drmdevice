@@ -317,51 +317,55 @@ void cMediaplayerMenu::ParentFolder(void)
 /**
  * Create mediaplayer sub menu to find a file
  *
+ * The folders come first. Both are sorted by name or by date, newest first (see
+ * ConfigMediaplayerSortByDate, key 0).
+ *
  * @param searchPath     the shown folder
  */
 void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 {
+	struct sEntry {
+		std::string name;
+		bool isFolder;
+		time_t mtime;
+	};
+	std::vector<sEntry> entries;
 	struct dirent **dirList;
-	int n, i;
-	const char * sp;
-
-	if (!searchPath.size())
-		sp = "/";
-	else
-		sp = searchPath.c_str();
+	const char *sp = searchPath.empty() ? "/" : searchPath.c_str();
 
 	m_shownMenu = ShownMediaMenu::Files;
 	Clear();
 	if (searchPath.size())
 		Add(new cOsdItem("[..]"));
 
-	if ((n = scandir(sp, &dirList, NULL, alphasort)) == -1) {
+	int n = scandir(sp, &dirList, NULL, alphasort);
+	if (n == -1)
 		LOGERROR("mediaplayer: %s: scanning directory %s failed (%d): %m", __FUNCTION__, sp, errno);
-	} else {
-		struct stat fileAttributs;
-		for (i = 0; i < n; i++) {
-			std::string str = searchPath + "/" + dirList[i]->d_name;
-			if (stat(str.c_str(), &fileAttributs) == -1) {
-				LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
-			} else {
-				if (S_ISDIR(fileAttributs.st_mode) && dirList[i]->d_name[0] != '.') {
-					Add(new cOsdItem(dirList[i]->d_name),
-						!m_lastItem.compare(0, m_lastItem.length(), dirList[i]->d_name));
-				}
-			}
+
+	for (int i = 0; i < n; i++) {
+		std::string str = searchPath + "/" + dirList[i]->d_name;
+		struct stat sb;
+		if (dirList[i]->d_name[0] == '.') {
+			// hidden
+		} else if (stat(str.c_str(), &sb) == -1) {
+			LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
+		} else if (S_ISDIR(sb.st_mode) || S_ISREG(sb.st_mode)) {
+			entries.push_back({dirList[i]->d_name, S_ISDIR(sb.st_mode), sb.st_mtime});
 		}
-		for (i = 0; i < n; i++) {
-			std::string str = searchPath + "/" + dirList[i]->d_name;
-			if (stat(str.c_str(), &fileAttributs) == -1) {
-				LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
-			} else {
-				if (S_ISREG(fileAttributs.st_mode) && dirList[i]->d_name[0] != '.')
-					Add(new cOsdItem(dirList[i]->d_name), m_lastItem == dirList[i]->d_name);
-			}
-		}
-		for (i = 0; i < n; i++)
-			free(dirList[i]);
+		free(dirList[i]);
+	}
+	if (n >= 0)
 		free(dirList);
+
+	bool byDate = m_pDevice->Config()->ConfigMediaplayerSortByDate;
+	std::stable_sort(entries.begin(), entries.end(), [byDate](const sEntry &a, const sEntry &b) {
+		if (a.isFolder != b.isFolder)
+			return a.isFolder;
+		return byDate && a.mtime > b.mtime;
+	});
+
+	for (const sEntry &entry : entries) {
+		Add(new cOsdItem(entry.name.c_str()), m_lastItem == entry.name);
 	}
 
 	SetHelp(trVDR("Button$Commands"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
@@ -621,6 +625,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	switch (state) {
 		case osUser8:                   // files
 			m_path = cVideoDirectory::Name();
+			m_lastItem.clear();
 			SetRoot(m_path);
 			FindFileMenu(m_path);
 			return osContinue;
@@ -639,6 +644,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	int folder = Current() - FOLDERS_ITEM;
 	if (key == kOk && m_shownMenu == ShownMediaMenu::Main && folder >= 0 && folder < static_cast<int>(m_folders.size())) {
 		m_path = m_folders[folder].path;
+		m_lastItem.clear();
 		SetRoot(m_path);
 		FindFileMenu(m_path);
 		return osContinue;
@@ -665,6 +671,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				struct stat sb;
 				if (stat(newPath.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
 					m_path = newPath;
+					m_lastItem.clear();
 					FindFileMenu(newPath);
 				}
 			}
@@ -707,6 +714,18 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
 				cDrmDeviceControl::Control()->Player()->NextRepeatMode();
 				PlayListMenu();
+			}
+			break;
+		case k0:
+			// sort by name or by date (like VDR's recordings menu)
+			if (m_shownMenu == ShownMediaMenu::Files) {
+				cDeviceConfig *config = m_pDevice->Config();
+				config->ConfigMediaplayerSortByDate = !config->ConfigMediaplayerSortByDate;
+				if (cPlugin *plugin = cPluginManager::GetPlugin(PLUGIN_NAME_I18N))
+					plugin->SetupStore("MediaplayerSortByDate", config->ConfigMediaplayerSortByDate);
+				m_lastItem = item ? item->Text() : "";
+				FindFileMenu(m_path);
+				return osContinue;
 			}
 			break;
 		case kPlay:
