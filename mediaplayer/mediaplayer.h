@@ -171,6 +171,14 @@ private:
 	void CloseSubtitleDecoder(void);
 	void DecodeSubtitle(const AVPacket *);
 	void ProcessSubtitles(void);
+	/** subtitle of a srt file */
+	struct sExternalSubtitle {
+		int64_t startPts;                   ///< start of the display (PES timebase)
+		int64_t endPts;                     ///< end of the display (PES timebase)
+		std::vector<std::string> lines;     ///< text lines
+	};
+	std::vector<sExternalSubtitle> ReadExternalSubtitles(const char *);
+	void AddExternalSubtitles(void);
 	void CloseFile(void);
 	void ReadPlaylist(const char *);
 	void ReadPictureFolder(const char *);
@@ -238,6 +246,8 @@ private:
 	std::atomic<int> m_requestedSubtitleIdx = NO_TRACK_REQUEST;
 	AVCodecContext *m_pSubtitleCtx = nullptr;           ///< decoder of the shown subtitle stream
 	cTextSubtitles m_subtitles;                         ///< shows the subtitles
+	std::vector<sExternalSubtitle> m_externalSubtitles; ///< subtitles of the srt file of the current file
+	int m_externalSubtitleIdx = -1;                     ///< track id - 1 of the srt file (the index after the streams, -1 if none)
 	int64_t m_startTime = 0;                            ///< start time of the file (AV_TIME_BASE units)
 	std::atomic<int64_t> m_durationMs = 0;              ///< duration of the file in ms (0, if unknown)
 	std::atomic<double> m_fps = DEFAULTFRAMESPERSECOND; ///< frame rate of the file
