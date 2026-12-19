@@ -985,6 +985,7 @@ are used. In replay mode, you can control playback with the following keys:
 	               one shortly before the end of the file
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
+	Info:          Info of the played file (like Blue in the file menu)
 
 The chapters of a file (e.g. mkv or mp4) are shown as marks in the replay display.
 

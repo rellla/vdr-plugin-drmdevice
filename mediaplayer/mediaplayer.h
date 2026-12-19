@@ -290,6 +290,7 @@ public:
 	virtual void Show(void);
 	virtual void Hide(void);
 	virtual eOSState ProcessKey(eKeys);
+	virtual cOsdObject *GetInfo(void);
 	static cDrmDeviceControl *Control() { return m_pControl; } ///< get the current control (nullptr, if none)
 	static cDrmDevicePlayer *Player() { return m_pPlayer; }    ///< get the current player (nullptr, if none)
 	void Close(void) { m_closing = true; }                     ///< close the control (end of playback)
