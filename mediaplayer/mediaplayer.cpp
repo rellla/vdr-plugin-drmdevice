@@ -492,6 +492,20 @@ static constexpr int STAY_SECONDS_OFF_END = 10;
 static constexpr int64_t PREV_RESTART_MS = 3000;
 
 /**
+ * Bytes, which are read from a ts file to find the stream parameters
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t TS_PROBE_SIZE = 2 * 1024 * 1024;
+
+/**
+ * Time in us, which is read from a ts file to find the stream parameters
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int64_t TS_ANALYZE_DURATION_US = 1000000;
+
+/**
  * Time in ms before a chapter, which still belongs to it after a jump to the chapter
  *
  * The replay starts at the I-frame before the chapter.
@@ -1093,6 +1107,13 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 #ifdef MEDIA_DEBUG
 	av_dump_format(format, -1, url, 0);
 #endif
+	// A ts file has no header: FFmpeg reads up to 5 s (5 MB) to find the stream parameters, and
+	// a DVB subtitle never gets them all. Over a network share, the start takes long.
+	if (!strcmp(format->iformat->name, "mpegts") && !IsUrl(url)) {
+		format->probesize = TS_PROBE_SIZE;
+		format->max_analyze_duration = TS_ANALYZE_DURATION_US;
+	}
+
 	if (avformat_find_stream_info(format, NULL) < 0) {
 		LOGERROR("mediaplayer: %s: Could not retrieve stream info from file '%s'", __FUNCTION__, url);
 		avformat_close_input(&format);
