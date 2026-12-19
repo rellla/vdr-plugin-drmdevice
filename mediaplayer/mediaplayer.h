@@ -162,6 +162,7 @@ private:
 	static const int SPEEDS[];                          ///< trick speeds (like cDvbPlayer)
 
 	bool PlayFile(const char *);
+	void ReportUnplayableFile(const char *);
 	bool OpenFile(const char *);
 	int AddTracks(AVFormatContext *);
 	void UpdateStreamDiscards(void);

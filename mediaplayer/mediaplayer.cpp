@@ -595,7 +595,10 @@ void cDrmDevicePlayer::Action(void)
 	if (m_isPlaylist) {
 		int failed = 0;    // files in a row, which couldn't be played (a repeated playlist would never end)
 		while (m_pCurrentEntry && Running() && failed < m_entries) {
-			failed = PlayFile(m_pCurrentEntry.load()->GetPath().c_str()) ? 0 : failed + 1;
+			const std::string path = m_pCurrentEntry.load()->GetPath();
+			failed = PlayFile(path.c_str()) ? 0 : failed + 1;
+			if (failed == 1)    // only the first one of several files in a row
+				ReportUnplayableFile(path.c_str());
 			if (!Running())
 				break;    // the stopped entry is stored below
 
@@ -618,8 +621,11 @@ void cDrmDevicePlayer::Action(void)
 				resume.Delete(m_pSource);
 		}
 	} else {
-		while (PlayFile(m_pSource) && m_replayFile.exchange(false) && Running())
+		bool played;
+		while ((played = PlayFile(m_pSource)) && m_replayFile.exchange(false) && Running())
 			;
+		if (!played)
+			ReportUnplayableFile(m_pSource);
 	}
 
 	if (Running() && cDrmDeviceControl::Control())
@@ -987,6 +993,22 @@ void cDrmDevicePlayer::NextPicture(void)
 {
 	if (HasNextEntry())
 		NextEntry();
+}
+
+/**
+ * Show a message, that a file can't be played
+ *
+ * A playlist continues with the next file.
+ *
+ * @param url         the file
+ */
+void cDrmDevicePlayer::ReportUnplayableFile(const char *url)
+{
+	if (!Running())
+		return;
+
+	const char *name = strrchr(url, '/');
+	Skins.QueueMessage(mtError, *cString::sprintf(tr("Can't play %s"), name ? name + 1 : url));
 }
 
 /**
