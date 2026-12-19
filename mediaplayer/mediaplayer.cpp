@@ -36,6 +36,7 @@ extern "C" {
 
 #include <vdr/config.h>
 #include <vdr/i18n.h>
+#include <vdr/menu.h>
 #include <vdr/player.h>
 #include <vdr/plugin.h>
 #include <vdr/remux.h>
@@ -46,6 +47,7 @@ extern "C" {
 #include "../logger.h"
 #include "../menu.h"
 #include "../misc.h"
+#include "mediamenu.h"
 #include "mediaplayer.h"
 #include "mediaplayermenu.h"
 #include "mediaresume.h"
@@ -2721,6 +2723,24 @@ void cDrmDeviceControl::TimeSearch(void)
 	m_timeoutShow = 0;
 	TimeSearchDisplay();
 	m_timeSearchActive = true;
+}
+
+/**
+ * Get the info of the played file (called by VDR for the Info key)
+ *
+ * Like the info in the file menu: size, date, duration, chapters, streams,
+ * tags and the info of a recording.
+ *
+ * @return        the info menu (nullptr, if no file is played yet)
+ */
+cOsdObject *cDrmDeviceControl::GetInfo(void)
+{
+	std::string title, path;
+	if (!m_pPlayer->GetFile(title, path) || path.empty())
+		return nullptr;
+
+	Hide();
+	return new cMenuText(trVDR("Button$Info"), MediaInfo(path).c_str());
 }
 
 /**
