@@ -629,6 +629,10 @@ msgstr "Der Mediaplayer läuft bereits!"
 msgid "Remove the entry from the playlist?"
 msgstr "Eintrag aus der Playliste entfernen?"
 
+#, c-format
+msgid "Can't play %s"
+msgstr "%s kann nicht abgespielt werden"
+
 #. TRANSLATORS: note the trailing blank!
 msgid "Jump: "
 msgstr "Springen: "
