@@ -14,10 +14,12 @@
 #define __DRMDEVICE_MEDIAPLAYERMENU_H
 
 #include <string>
+#include <vector>
 
 #include <vdr/osdbase.h>
 
 #include "../menu.h"
+#include "playlist.h"
 
 class cOutputDevice;
 class cPlaylistEntry;
@@ -53,11 +55,15 @@ public:
 private:
 	static constexpr int FILES_ITEM = 0;                ///< index of the item "Files"
 	static constexpr int PLAYLISTS_ITEM = 1;            ///< index of the item "Playlists"
+	static constexpr int FOLDERS_ITEM = 2;              ///< index of the item of the first folder of folders.conf
 
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
 	std::string m_path;                                 ///< current directory of the file menu
 	std::string m_lastItem;                             ///< last selected item (to select it again)
+	std::vector<sMediaFolder> m_folders;                ///< folders of folders.conf
+	std::string m_rootPath;                             ///< folder of the file menu, where Back returns to the menu with the files and the playlists
+	int m_rootItem = FILES_ITEM;                        ///< item of the root folder in the menu with the files and the playlists
 	ShownMediaMenu m_shownMenu = ShownMediaMenu::Main;  ///< the shown menu
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
@@ -71,6 +77,7 @@ private:
 	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
 	void FindFileMenu(const std::string &);
 	void ParentFolder(void);
+	void SetRoot(const std::string &);
 	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);
 };

@@ -50,7 +50,8 @@ std::string cMediaplayerMenu::s_mediaSource;             ///< file or playlist o
  */
 cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
 	: cOsdMenu(tr("Mediaplayer")),
-	  m_pDevice(device)
+	  m_pDevice(device),
+	  m_folders(ReadMediaFolders(std::string(cPlugin::ConfigDirectory(PLUGIN_NAME_I18N)) + "/folders.conf"))
 {
 	if (!atOnce) {
 		MainMenu();
@@ -120,7 +121,32 @@ void cMediaplayerMenu::MediaMenu(const std::string &source)
 		}
 	}
 
+	SetRoot(m_path);
 	FindFileMenu(m_path);
+}
+
+/**
+ * Set the root folder of the file menu, which contains a folder
+ *
+ * The root is the folder of folders.conf, which contains the folder, otherwise
+ * the video directory. Back returns from it to the menu with the files and the
+ * playlists.
+ *
+ * @param path       the folder
+ */
+void cMediaplayerMenu::SetRoot(const std::string &path)
+{
+	m_rootPath = cVideoDirectory::Name();
+	m_rootItem = FILES_ITEM;
+
+	for (size_t i = 0; i < m_folders.size(); i++) {
+		const std::string &folder = m_folders[i].path;
+		bool contains = path == folder || !path.compare(0, folder.size() + 1, folder + "/");
+		if (contains && folder.size() >= m_rootPath.size()) {
+			m_rootPath = folder;
+			m_rootItem = FOLDERS_ITEM + i;
+		}
+	}
 }
 
 /**
@@ -139,6 +165,8 @@ void cMediaplayerMenu::MainMenu(int current)
 
 	Add(new cOsdItem(hk(tr(" Files")), osUser8));      // FILES_ITEM
 	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));  // PLAYLISTS_ITEM
+	for (const sMediaFolder &folder : m_folders)        // FOLDERS_ITEM
+		Add(new cOsdItem(hk((" " + folder.name).c_str())));
 
 	SetCurrent(Get(current));
 	Display();
@@ -267,9 +295,16 @@ eOSState cMediaplayerMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState stat
 
 /**
  * Show the parent folder in the file menu with the current folder selected
+ *
+ * The root folder (see SetRoot()) returns to the menu with the files and the playlists.
  */
 void cMediaplayerMenu::ParentFolder(void)
 {
+	if (m_path.size() <= m_rootPath.size()) {
+		MainMenu(m_rootItem);
+		return;
+	}
+
 	size_t slash = m_path.find_last_of('/');
 	if (slash == std::string::npos)
 		return;
@@ -573,10 +608,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 
 	// Back returns to the parent folder and to the menu with the files and the playlists (like VDR's recordings menu)
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Files) {
-		if (m_path.size() > strlen(cVideoDirectory::Name()))
-			ParentFolder();
-		else
-			MainMenu(FILES_ITEM);
+		ParentFolder();
 		return osContinue;
 	}
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlists) {
@@ -589,6 +621,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	switch (state) {
 		case osUser8:                   // files
 			m_path = cVideoDirectory::Name();
+			SetRoot(m_path);
 			FindFileMenu(m_path);
 			return osContinue;
 		case osUser9:                   // playlists
@@ -601,6 +634,15 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 
 	if (m_shownMenu == ShownMediaMenu::Playlists)
 		return PlaylistsKey(key, item, state);
+
+	// a folder of folders.conf
+	int folder = Current() - FOLDERS_ITEM;
+	if (key == kOk && m_shownMenu == ShownMediaMenu::Main && folder >= 0 && folder < static_cast<int>(m_folders.size())) {
+		m_path = m_folders[folder].path;
+		SetRoot(m_path);
+		FindFileMenu(m_path);
+		return osContinue;
+	}
 
 	switch (key) {
 		case kOk:

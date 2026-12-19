@@ -72,3 +72,22 @@ TEST_CASE("cPlaylist - Remove", "[playlist]") {
 
 	REQUIRE_FALSE(cPlaylist::Remove(tmp.Name(), 5));
 }
+
+TEST_CASE("ReadMediaFolders", "[playlist]") {
+	cTmpPlaylist file("# comment\n"
+	                  "Music = /storage/music/\n"
+	                  "/storage/pictures\n"
+	                  "\n"
+	                  "relative = music\n"
+	                  "  Photos 2026  =  /storage/photos  \r\n");
+	std::vector<sMediaFolder> folders = ReadMediaFolders(file.Name());
+
+	REQUIRE(folders.size() == 3);
+	REQUIRE(folders[0].name == "Music");
+	REQUIRE(folders[0].path == "/storage/music");
+	REQUIRE(folders[1].name == "pictures");
+	REQUIRE(folders[1].path == "/storage/pictures");
+	REQUIRE(folders[2].name == "Photos 2026");
+	REQUIRE(folders[2].path == "/storage/photos");
+	REQUIRE(ReadMediaFolders("/nonexistent/folders.conf").empty());
+}

@@ -875,6 +875,16 @@ of the video directory (see below), "Playlists" shows the playlists to play, to 
 delete them. While a playlist runs, the playlist opens at once, and Back during a replay
 returns to the played file.
 
+Further folders (e.g. for music and pictures) are listed in folders.conf in the config
+directory of the plugin (e.g. /etc/vdr/plugins/drmdevice/folders.conf), one per line:
+
+	# name = path, or only the path (the name is the last part of the path)
+	Music = /storage/music
+	/storage/pictures
+
+They follow "Playlists" in the mediaplayer menu, Back in their top folder returns to it.
+Only files of the video directory can be deleted.
+
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
 mka, mp2, mp3, oga, ogg, opus, wav, wma), pictures (bmp, gif, jpeg, jpg, png, tif, tiff,
