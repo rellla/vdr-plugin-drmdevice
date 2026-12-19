@@ -186,3 +186,44 @@ bool cPlaylist::Remove(const std::string &path, size_t index)
 
 	return rename(tmpName.c_str(), path.c_str()) == 0;
 }
+
+/**
+ * Read the folders of the mediaplayer menu
+ *
+ * Each line is "name = path" or only the path (the name is the last part of the
+ * path). Empty lines, lines starting with '#' and relative paths are ignored.
+ *
+ * @param path     path of the file (e.g. folders.conf in the config directory of the plugin)
+ *
+ * @return         the folders
+ */
+std::vector<sMediaFolder> ReadMediaFolders(const std::string &path)
+{
+	auto trim = [](std::string s) {
+		s.erase(0, s.find_first_not_of(" \t"));
+		s.erase(s.find_last_not_of(" \t") + 1);
+		return s;
+	};
+	std::vector<sMediaFolder> folders;
+
+	for (const std::string &line : cPlaylist::ReadLines(path)) {
+		std::string text = trim(line);
+		if (text.empty() || text[0] == '#')
+			continue;
+
+		size_t equal = text.find('=');
+		sMediaFolder folder;
+		folder.path = trim(equal == std::string::npos ? text : text.substr(equal + 1));
+		while (folder.path.size() > 1 && folder.path.back() == '/')
+			folder.path.pop_back();
+		if (folder.path.empty() || folder.path[0] != '/')
+			continue;
+
+		folder.name = equal == std::string::npos ? "" : trim(text.substr(0, equal));
+		if (folder.name.empty())
+			folder.name = folder.path.substr(folder.path.find_last_of('/') + 1);
+		folders.push_back(folder);
+	}
+
+	return folders;
+}

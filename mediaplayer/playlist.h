@@ -31,10 +31,22 @@ public:
 	static std::vector<std::string> Read(const std::string &);
 	static bool Add(const std::string &, const std::vector<std::string> &);
 	static bool Remove(const std::string &, size_t);
+	static std::vector<std::string> ReadLines(const std::string &);
 
 private:
-	static std::vector<std::string> ReadLines(const std::string &);
 	static bool IsEntry(const std::string &line) { return !line.empty() && line[0] != '#'; } ///< true, if the line is a file or url
 };
+
+/**
+ * Folder, which the mediaplayer menu shows besides the video directory
+ *
+ * @ingroup mediaplayer
+ */
+struct sMediaFolder {
+	std::string name;    ///< name in the menu
+	std::string path;    ///< full path (without a trailing slash)
+};
+
+std::vector<sMediaFolder> ReadMediaFolders(const std::string &);
 
 #endif
