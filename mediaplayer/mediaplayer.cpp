@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <random>
 #include <string>
 #include <utility>
@@ -1144,6 +1145,8 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	LOCK_THREAD;
 
+	m_externalSubtitles = ReadExternalSubtitles(url);
+
 	// VDR may select the tracks already while they are added
 	m_requestedAudioIdx = NO_TRACK_REQUEST;
 	m_requestedSubtitleIdx = NO_TRACK_REQUEST;
@@ -1264,6 +1267,13 @@ int cDrmDevicePlayer::AddTracks(AVFormatContext *format)
 		AVStream *stream = format->streams[i];
 		if (IsTextSubtitle(stream))
 			DeviceSetAvailableTrack(ttSubtitle, numSubtitles++, i + 1, StreamLanguage(stream), SubtitleTrackDescription(stream).c_str());
+	}
+
+	// the subtitles of a srt file get the id after the streams
+	m_externalSubtitleIdx = -1;
+	if (!m_externalSubtitles.empty() && format->nb_streams < 0xFFFF && ttSubtitle + numSubtitles <= ttSubtitleLast) {
+		m_externalSubtitleIdx = format->nb_streams;
+		DeviceSetAvailableTrack(ttSubtitle, numSubtitles++, m_externalSubtitleIdx + 1, "", "srt");
 	}
 
 	if (tracks.empty())
@@ -1412,6 +1422,13 @@ void cDrmDevicePlayer::SwitchSubtitleTrack(void)
 	CloseSubtitleDecoder();
 	UpdateStreamDiscards();
 
+	if (subtitleIdx >= 0 && subtitleIdx == m_externalSubtitleIdx) {
+		LOGDEBUG2(L_MEDIA, "mediaplayer: %s: show the subtitles of the srt file", __FUNCTION__);
+		m_subtitleIdx = subtitleIdx;
+		AddExternalSubtitles();
+		return;
+	}
+
 	if (subtitleIdx < 0 || subtitleIdx >= static_cast<int>(m_pFormat->nb_streams) ||
 	    !IsTextSubtitle(m_pFormat->streams[subtitleIdx]))
 		return;
@@ -1470,6 +1487,110 @@ void cDrmDevicePlayer::DecodeSubtitle(const AVPacket *pkt)
 }
 
 /**
+ * Check, if a text is valid UTF-8
+ *
+ * @param text      the text
+ * @return          true, if the text is valid UTF-8 (or plain ASCII)
+ *
+ * @ingroup mediaplayer
+ */
+static bool IsUtf8(const std::string &text)
+{
+	for (size_t i = 0; i < text.size(); ) {
+		unsigned char c = text[i];
+		int follow = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : -1;
+		if (follow < 0 || (follow > 0 && i + follow >= text.size()))
+			return false;
+		for (int j = 1; j <= follow; j++) {
+			if ((static_cast<unsigned char>(text[i + j]) & 0xC0) != 0x80)
+				return false;
+		}
+		i += follow + 1;
+	}
+
+	return true;
+}
+
+/**
+ * Read the subtitles of the srt file of a local file
+ *
+ * The srt file has the name of the file with the extension srt. A file, which
+ * isn't UTF-8, is read as Windows-1252 (e.g. German subtitles).
+ *
+ * @param url       the played file
+ * @return          the subtitles (PES timebase like the packets of the file)
+ */
+std::vector<cDrmDevicePlayer::sExternalSubtitle> cDrmDevicePlayer::ReadExternalSubtitles(const char *url)
+{
+	std::vector<sExternalSubtitle> subtitles;
+	std::string path = url;
+	size_t dot = path.find_last_of('.');
+	if (IsUrl(url) || dot == std::string::npos || dot < path.find_last_of('/'))
+		return subtitles;
+
+	path.replace(dot, std::string::npos, ".srt");
+	std::ifstream file(path, std::ios::binary);
+	if (!file)
+		return subtitles;
+	std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
+	AVFormatContext *format = nullptr;
+	if (avformat_open_input(&format, path.c_str(), NULL, NULL) != 0)
+		return subtitles;
+
+	const AVCodec *codec = nullptr;
+	AVCodecContext *ctx = nullptr;
+	AVPacket *pkt = av_packet_alloc();
+	int idx = av_find_best_stream(format, AVMEDIA_TYPE_SUBTITLE, -1, -1, &codec, 0);
+	if (idx >= 0 && pkt && (ctx = avcodec_alloc_context3(codec)) && avcodec_parameters_to_context(ctx, format->streams[idx]->codecpar) >= 0) {
+		AVDictionary *options = nullptr;
+		if (!IsUtf8(content))
+			av_dict_set(&options, "sub_charenc", "CP1252", 0);
+		if (avcodec_open2(ctx, codec, &options) < 0)
+			avcodec_free_context(&ctx);
+		av_dict_free(&options);
+	}
+
+	while (ctx && av_read_frame(format, pkt) == 0) {
+		AVSubtitle subtitle;
+		int gotSubtitle = 0;
+		if (pkt->stream_index == idx && pkt->pts != AV_NOPTS_VALUE &&
+		    avcodec_decode_subtitle2(ctx, &subtitle, &gotSubtitle, pkt) >= 0 && gotSubtitle) {
+			std::vector<std::string> lines;
+			for (unsigned int i = 0; i < subtitle.num_rects; i++) {
+				std::vector<std::string> rectLines = subtitle.rects[i]->type == SUBTITLE_ASS ?
+					AssDialogueToLines(subtitle.rects[i]->ass) : TextToLines(subtitle.rects[i]->text);
+				lines.insert(lines.end(), rectLines.begin(), rectLines.end());
+			}
+
+			// the times count from the start of the played file
+			RescaleToPesTimebase(pkt, format->streams[idx]->time_base, 0);
+			subtitles.push_back({ pkt->pts, pkt->duration > 0 ? pkt->pts + pkt->duration : pkt->pts, lines });
+			avsubtitle_free(&subtitle);
+		}
+		av_packet_unref(pkt);
+	}
+
+	av_packet_free(&pkt);
+	avcodec_free_context(&ctx);
+	avformat_close_input(&format);
+	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: %zu subtitles in %s", __FUNCTION__, subtitles.size(), path.c_str());
+
+	return subtitles;
+}
+
+/**
+ * Add the subtitles of the srt file to the shown subtitles
+ *
+ * Must be called with the thread lock.
+ */
+void cDrmDevicePlayer::AddExternalSubtitles(void)
+{
+	for (const sExternalSubtitle &subtitle : m_externalSubtitles)
+		m_subtitles.Add(subtitle.startPts, subtitle.endPts, subtitle.lines);
+}
+
+/**
  * Show the subtitles of the played position
  *
  * Called by the player thread without the thread lock, because the subtitles
@@ -1500,6 +1621,8 @@ void cDrmDevicePlayer::CloseFile(void)
 		avformat_close_input(&m_pFormat);
 
 	CloseSubtitleDecoder();
+	m_externalSubtitles.clear();
+	m_externalSubtitleIdx = -1;
 	av_packet_free(&m_pCover);
 	avformat_close_input(&m_pCoverFormat);
 	m_audioIdx = m_videoIdx = -1;
@@ -1867,6 +1990,8 @@ bool cDrmDevicePlayer::Feed(void)
 		m_eof = m_bof = false;
 		m_stuckPositionMs = -1;
 		ShowCover();
+		if (m_subtitleIdx >= 0 && m_subtitleIdx == m_externalSubtitleIdx)
+			AddExternalSubtitles();    // they were dropped with the jump
 
 		if (m_stillPending) {
 			m_stillPending = false;

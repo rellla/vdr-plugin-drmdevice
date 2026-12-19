@@ -996,7 +996,10 @@ Text subtitles of a file (e.g. SubRip, ASS/SSA or mov_text) are shown like VDR's
 they are selected according to VDR's subtitle setup ("Display subtitles" and the subtitle
 languages) and with the Subtitles key, and they are drawn with the subtitle offset and
 transparencies of the setup. ASS styles and positions aren't used. Bitmap subtitles (e.g.
-DVB or PGS subtitles) aren't shown by the mediaplayer.
+DVB or PGS subtitles) aren't shown by the mediaplayer. A SubRip file with the name of the played
+file and the extension srt (e.g. movie.srt for movie.mkv) is offered as the subtitle track
+"srt" (select it with the Subtitles key), a file, which isn't UTF-8, is read as
+Windows-1252.
 
 The fast/slow modes and the positioning need a seekable file. The replay of a local file
 continues at the position, where it was stopped (backed up by 10s). The positions of the last
