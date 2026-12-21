@@ -154,7 +154,6 @@ public:
 	int CreateModeBlob(uint32_t *);
 	int DestroyModeBlob(uint32_t);
 	int CreateHdrBlob(struct hdr_output_metadata *, size_t, uint32_t *);
-	int SetConnectorHdrBlobProperty(uint32_t);
 	int DestroyHdrBlob(uint32_t);
 
 private:

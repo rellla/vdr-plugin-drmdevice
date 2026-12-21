@@ -235,45 +235,46 @@ static sRect ComputeFittedRect(AVFrame *frame, uint64_t dispX, uint64_t dispY, u
 }
 
 /**
- * Create an hdr blob and set it for the connector
+ * Set the hdr metadata and the kms color space in one modesetting
  *
  * @param hdrData   hdr metadata
  */
-void cVideoRender::SetHdrBlob(struct hdr_output_metadata hdrData)
-{
-	uint32_t blobID = 0;
-	if (m_pDrmDevice->CreateHdrBlob(&hdrData, sizeof(hdrData), &blobID)) {
-		LOGERROR("videorender: %s: HDR: Failed to create hdr property blob.", __FUNCTION__);
-	} else if (m_pDrmDevice->SetConnectorHdrBlobProperty(blobID)) {
-		LOGERROR("videorender: %s: HDR: Failed to set hdr property", __FUNCTION__);
-	}
-
-	if (blobID)
-		m_pDrmDevice->DestroyHdrBlob(blobID);
-}
-
-/**
- * Set the kms color space depending on the hdr data
- */
-void cVideoRender::SetColorSpace(void)
+void cVideoRender::SetColorSpace(struct hdr_output_metadata hdrData)
 {
 	drmModeAtomicReqPtr modeReq;
 	const uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
+	uint32_t blobID = 0;
+
+	if (m_pDrmDevice->CreateHdrBlob(&hdrData, sizeof(hdrData), &blobID)) {
+		LOGERROR("videorender: %s: HDR: Failed to create hdr property blob.", __FUNCTION__);
+		return;
+	}
 
 	if (!(modeReq = m_pDrmDevice->ModeAtomicAlloc()))
 		LOGFATAL("videorender: %s: cannot allocate atomic request (%d): %m", __FUNCTION__, errno);
 
 	m_pDrmDevice->SetConnectorColorspace(modeReq, m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? COLORSPACE_BT2020_RGB : COLORSPACE_BT709_YCC);
 
+	// the metadata is added last, so it can be removed again
+	int cursor = drmModeAtomicGetCursor(modeReq);
+	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, blobID);
+
 	LOGDEBUG2(L_DRM, "videorender: %s: HDR: connector %d -> Colorspace %s", __FUNCTION__,
 		m_pDrmDevice->ConnectorId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "BT2020_RGB" : "BT709_YCC");
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
-		m_pDrmDevice->ModeAtomicFree(modeReq);
-		LOGFATAL("videorender: %s: cannot set atomic mode (%d): %m", __FUNCTION__, errno);
+		// the driver rejects the metadata, set the color space without it
+		LOGERROR("videorender: %s: HDR: cannot set the color space with the hdr metadata (%d): %m", __FUNCTION__, errno);
+		drmModeAtomicSetCursor(modeReq, cursor);
+		if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+			m_pDrmDevice->ModeAtomicFree(modeReq);
+			m_pDrmDevice->DestroyHdrBlob(blobID);
+			LOGFATAL("videorender: %s: cannot set atomic mode (%d): %m", __FUNCTION__, errno);
+		}
 	}
 
 	m_pDrmDevice->ModeAtomicFree(modeReq);
+	m_pDrmDevice->DestroyHdrBlob(blobID);
 	SetVblankReference();
 
 	m_hasDoneHdrModeset = true;
@@ -389,8 +390,7 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 			}
 
 			if (CanHandleHdr() && !m_pHdrMetadata.Build(&hdrData, frame->color_primaries, colorTrc, sd1, sd2)) {
-				SetHdrBlob(hdrData);
-				SetColorSpace();
+				SetColorSpace(hdrData);
 			}
 		} else if (m_hasDoneHdrModeset) {
 			// HDR was switched off (or the sink doesn't report it anymore)
