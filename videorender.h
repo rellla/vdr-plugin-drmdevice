@@ -75,6 +75,7 @@ enum drmColorSpace {
  * Values of the plane property "COLOR_ENCODING" (enum drm_color_encoding of the linux kernel)
  */
 enum drmColorEncoding {
+	COLORENCODING_BT601 = 0,       ///< ITU-R BT.601 YCbCr
 	COLORENCODING_BT709 = 1,       ///< ITU-R BT.709 YCbCr
 	COLORENCODING_BT2020 = 2       ///< ITU-R BT.2020 YCbCr
 };
@@ -389,8 +390,8 @@ private:
 	cHdrMetadata m_pHdrMetadata;                             ///< hdr metadata object
 	bool m_hasDoneHdrModeset = false;                        ///< true, if we ever created an hdr blob and did a modesetting
 	std::atomic<int> m_hdrMode;                              ///< HDR output mode (::HdrMode)
-	drmColorRange m_originalColorRange = COLORRANGE_LIMITED; ///< initial color range
-	bool m_colorRangeStored = false;                         ///< true, if the original color range was stored
+	int m_videoColorEncoding = -1;                           ///< COLOR_ENCODING of the video plane (-1: not set)
+	int m_videoColorRange = -1;                              ///< COLOR_RANGE of the video plane (-1: not set)
 
 #ifdef USE_GLES
 	bool m_disableOglOsd;                      ///< set, if ogl osd is disabled
@@ -426,8 +427,9 @@ private:
 	void SetVblankReference(void);
 	void UpdateFieldCounter(void);
 	void SetHdrBlob(struct hdr_output_metadata);
-	void SetColorSpace(drmColorRange);
+	void SetColorSpace(void);
 	void RestoreColorSpace(void);
+	void SetVideoPlaneColor(drmModeAtomicReqPtr, const AVFrame *);
 #ifdef USE_GLES
 	int EGLSwapBuffers(void);
 #endif

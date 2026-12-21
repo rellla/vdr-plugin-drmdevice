@@ -250,24 +250,12 @@ void cVideoRender::SetHdrBlob(struct hdr_output_metadata hdrData)
 
 	if (blobID)
 		m_pDrmDevice->DestroyHdrBlob(blobID);
-
-	if (!m_colorRangeStored) {
-		uint64_t value;
-		if (!m_pDrmDevice->GetVideoPlaneColorRange(&value)) {
-			m_originalColorRange = static_cast<drmColorRange>(value);
-			m_colorRangeStored = true;
-		}
-	}
 }
 
 /**
- * Set kms color space, color encoding and color range
- *
- * depending on the hdr data
- *
- * @param colorRange   color range to set
+ * Set the kms color space depending on the hdr data
  */
-void cVideoRender::SetColorSpace(drmColorRange colorRange)
+void cVideoRender::SetColorSpace(void)
 {
 	drmModeAtomicReqPtr modeReq;
 	const uint32_t flags = DRM_MODE_ATOMIC_ALLOW_MODESET;
@@ -276,15 +264,9 @@ void cVideoRender::SetColorSpace(drmColorRange colorRange)
 		LOGFATAL("videorender: %s: cannot allocate atomic request (%d): %m", __FUNCTION__, errno);
 
 	m_pDrmDevice->SetConnectorColorspace(modeReq, m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? COLORSPACE_BT2020_RGB : COLORSPACE_BT709_YCC);
-	m_pDrmDevice->SetVideoPlaneColorEncoding(modeReq, m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? COLORENCODING_BT2020 : COLORENCODING_BT709);
-	m_pDrmDevice->SetVideoPlaneColorRange(modeReq, colorRange);
 
 	LOGDEBUG2(L_DRM, "videorender: %s: HDR: connector %d -> Colorspace %s", __FUNCTION__,
 		m_pDrmDevice->ConnectorId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "BT2020_RGB" : "BT709_YCC");
-
-	LOGDEBUG2(L_DRM, "videorender: %s: HDR: plane %d -> COLOR_ENCODING %s, COLOR_RANGE %s (Color %d)", __FUNCTION__,
-		m_pDrmDevice->VideoPlane()->GetId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "YCBCR_BT20202" : "YCBCR_BT709",
-		colorRange == COLORRANGE_FULL ? "full" : "limited", m_pHdrMetadata.GetColorPrimaries());
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
@@ -299,7 +281,7 @@ void cVideoRender::SetColorSpace(drmColorRange colorRange)
 
 /**
  * Restore color space, color encoding and color range
- * to BT709 and the original color range
+ * to BT709 and the limited range
  */
 void cVideoRender::RestoreColorSpace(void)
 {
@@ -312,7 +294,7 @@ void cVideoRender::RestoreColorSpace(void)
 	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, 0);
 	m_pDrmDevice->SetConnectorColorspace(modeReq, COLORSPACE_BT709_YCC);
 	m_pDrmDevice->SetVideoPlaneColorEncoding(modeReq, COLORENCODING_BT709);
-	m_pDrmDevice->SetVideoPlaneColorRange(modeReq, m_colorRangeStored ? static_cast<uint64_t>(m_originalColorRange) : static_cast<uint64_t>(COLORRANGE_LIMITED));
+	m_pDrmDevice->SetVideoPlaneColorRange(modeReq, COLORRANGE_LIMITED);
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
@@ -323,7 +305,61 @@ void cVideoRender::RestoreColorSpace(void)
 	SetVblankReference();
 
 	m_hasDoneHdrModeset = false;
-	m_colorRangeStored = false;
+	m_videoColorEncoding = -1;
+	m_videoColorRange = -1;
+}
+
+/**
+ * Get the color encoding of a frame
+ *
+ * Without colorspace information, HD frames are BT.709 and SD frames BT.601.
+ *
+ * @param frame      video frame
+ */
+static drmColorEncoding ColorEncoding(const AVFrame *frame)
+{
+	switch (frame->colorspace) {
+	case AVCOL_SPC_BT470BG:
+	case AVCOL_SPC_SMPTE170M:
+		return COLORENCODING_BT601;
+	case AVCOL_SPC_BT709:
+		return COLORENCODING_BT709;
+	case AVCOL_SPC_BT2020_NCL:
+	case AVCOL_SPC_BT2020_CL:
+		return COLORENCODING_BT2020;
+	default:
+		if (frame->color_primaries == AVCOL_PRI_BT2020)
+			return COLORENCODING_BT2020;
+		// sd frames, which are scaled to 1080 lines, keep their width
+		return frame->width <= 720 || frame->height <= 576 ? COLORENCODING_BT601 : COLORENCODING_BT709;
+	}
+}
+
+/**
+ * Set the color encoding and range of the video plane for a frame
+ *
+ * The properties are only added to the request, if they change.
+ *
+ * @param modeReq    atomic mode request
+ * @param frame      video frame
+ */
+void cVideoRender::SetVideoPlaneColor(drmModeAtomicReqPtr modeReq, const AVFrame *frame)
+{
+	int encoding = ColorEncoding(frame);
+	int range = frame->color_range == AVCOL_RANGE_JPEG ? COLORRANGE_FULL : COLORRANGE_LIMITED;
+
+	if (encoding == m_videoColorEncoding && range == m_videoColorRange)
+		return;
+
+	bool encodingSet = m_pDrmDevice->SetVideoPlaneColorEncoding(modeReq, encoding) >= 0;
+	bool rangeSet = m_pDrmDevice->SetVideoPlaneColorRange(modeReq, range) >= 0;
+
+	LOGDEBUG2(L_DRM, "videorender: %s: plane %d -> COLOR_ENCODING %d%s, COLOR_RANGE %d%s", __FUNCTION__,
+		m_pDrmDevice->VideoPlane()->GetId(), encoding, encodingSet ? "" : " (not supported)",
+		range, rangeSet ? "" : " (not supported)");
+
+	m_videoColorEncoding = encoding;
+	m_videoColorRange = range;
 }
 
 /**
@@ -354,7 +390,7 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 
 			if (CanHandleHdr() && !m_pHdrMetadata.Build(&hdrData, frame->color_primaries, colorTrc, sd1, sd2)) {
 				SetHdrBlob(hdrData);
-				SetColorSpace(COLORRANGE_LIMITED);
+				SetColorSpace();
 			}
 		} else if (m_hasDoneHdrModeset) {
 			// HDR was switched off (or the sink doesn't report it anymore)
@@ -561,6 +597,9 @@ int cVideoRender::CommitBuffer(cDrmBuffer *buf, cDrmBuffer *pip)
 	// Though this is not expensive, maybe we should only call that, if size really changed.
 	if (!SetVideoBuffer(buf) || !SetVideoBuffer(m_pCurrentlyDisplayed)) {
 		videoPlane->SetPlane(modeReq);
+		cDrmBuffer *shown = buf ? buf : m_pCurrentlyDisplayed;
+		if (shown->frame)
+			SetVideoPlaneColor(modeReq, shown->frame);
 		modeSet |= MODESET_VIDEO;
 //		LOGDEBUG2(L_DRM, "videorender: %s: SetPlane Video (fb = %" PRIu64 ")", __FUNCTION__, videoPlane->GetFbId());
 	}
@@ -1891,6 +1930,10 @@ void cVideoRender::Exit(void)
 
 	if (m_hasDoneHdrModeset)
 		RestoreColorSpace();
+
+	// another drm master may change the plane properties
+	m_videoColorEncoding = -1;
+	m_videoColorRange = -1;
 
 	m_pDrmDevice->VideoPlane()->FreeProperties();
 	m_pDrmDevice->OsdPlane()->FreeProperties();

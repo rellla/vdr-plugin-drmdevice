@@ -149,7 +149,6 @@ public:
 	int SetConnectorColorspace(drmModeAtomicReqPtr, uint32_t);
 	int SetVideoPlaneColorEncoding(drmModeAtomicReqPtr, uint32_t);
 	int SetVideoPlaneColorRange(drmModeAtomicReqPtr, uint32_t);
-	int GetVideoPlaneColorRange(uint64_t *);
 	int SetCrtcModeId(drmModeAtomicReqPtr, uint32_t);
 	int SetCrtcActive(drmModeAtomicReqPtr, uint32_t);
 	int CreateModeBlob(uint32_t *);
@@ -193,6 +192,7 @@ private:
 	int GetPropertyValue(uint32_t, uint32_t, const char *, uint64_t *);
 	void ReadSinkHdrEotfs(void);
 	uint32_t GetPropertyID(uint32_t, uint32_t, const char *);
+	bool HasPropertyValue(uint32_t, uint32_t, const char *, uint64_t);
 
 	int SetPropertyRequest(drmModeAtomicReqPtr, uint32_t, uint32_t, const char *, uint64_t);
 	drmModeConnector *FindDrmConnector(int, drmModeRes *, const char *);
