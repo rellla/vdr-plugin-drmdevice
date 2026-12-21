@@ -254,13 +254,15 @@ void cVideoRender::SetColorSpace(struct hdr_output_metadata hdrData)
 		LOGFATAL("videorender: %s: cannot allocate atomic request (%d): %m", __FUNCTION__, errno);
 
 	m_pDrmDevice->SetConnectorColorspace(modeReq, m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? COLORSPACE_BT2020_RGB : COLORSPACE_BT709_YCC);
+	// 12 bit, because some drivers offer YCbCr 4:2:2 for 2160p50/60 only with it
+	int bpc = m_pDrmDevice->SetConnectorMaxBpc(modeReq, m_pHdrMetadata.IsHdr() ? MAXBPC_HDR : MAXBPC_SDR);
 
 	// the metadata is added last, so it can be removed again
 	int cursor = drmModeAtomicGetCursor(modeReq);
 	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, blobID);
 
-	LOGDEBUG2(L_DRM, "videorender: %s: HDR: connector %d -> Colorspace %s", __FUNCTION__,
-		m_pDrmDevice->ConnectorId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "BT2020_RGB" : "BT709_YCC");
+	LOGDEBUG2(L_DRM, "videorender: %s: HDR: connector %d -> Colorspace %s, max bpc %d", __FUNCTION__,
+		m_pDrmDevice->ConnectorId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "BT2020_RGB" : "BT709_YCC", bpc);
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		// the driver rejects the metadata, set the color space without it
@@ -281,8 +283,8 @@ void cVideoRender::SetColorSpace(struct hdr_output_metadata hdrData)
 }
 
 /**
- * Restore color space, color encoding and color range
- * to BT709 and the limited range
+ * Restore color space, max bpc, color encoding and color range
+ * to BT709, 8 bit and the limited range
  */
 void cVideoRender::RestoreColorSpace(void)
 {
@@ -294,6 +296,7 @@ void cVideoRender::RestoreColorSpace(void)
 
 	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, 0);
 	m_pDrmDevice->SetConnectorColorspace(modeReq, COLORSPACE_BT709_YCC);
+	m_pDrmDevice->SetConnectorMaxBpc(modeReq, MAXBPC_SDR);
 	m_pDrmDevice->SetVideoPlaneColorEncoding(modeReq, COLORENCODING_BT709);
 	m_pDrmDevice->SetVideoPlaneColorRange(modeReq, COLORRANGE_LIMITED);
 
@@ -1824,6 +1827,7 @@ int cVideoRender::Init(void)
 	// start with sdr, another program may have left the connector in hdr
 	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, 0);
 	m_pDrmDevice->SetConnectorColorspace(modeReq, COLORSPACE_BT709_YCC);
+	m_pDrmDevice->SetConnectorMaxBpc(modeReq, MAXBPC_SDR);
 
 	// Osd plane
 	// We don't have the m_pBufOsd for OpenGL yet, so we can't set anything. Set src and FbId later when osd was drawn,
