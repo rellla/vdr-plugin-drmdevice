@@ -1578,9 +1578,12 @@ int cDrmDevice::SetConnectorHdrOutputMetadata(drmModeAtomicReqPtr modeReq, uint3
 	return SetPropertyRequest(modeReq, m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "HDR_OUTPUT_METADATA", id);
 }
 
-/** Add the connector property "Colorspace" (see ::drmColorSpace) to the request */
+/** Add the connector property "Colorspace" (see ::drmColorSpace) to the request, if the connector supports the value */
 int cDrmDevice::SetConnectorColorspace(drmModeAtomicReqPtr modeReq, uint32_t id)
 {
+	if (!HasPropertyValue(m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "Colorspace", id))
+		return -EINVAL;
+
 	return SetPropertyRequest(modeReq, m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "Colorspace", id);
 }
 

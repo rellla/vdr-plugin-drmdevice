@@ -1821,6 +1821,10 @@ int cVideoRender::Init(void)
 	m_pDrmDevice->SetConnectorCrtcId(modeReq);
 	m_pDrmDevice->SetCrtcActive(modeReq, 1);
 
+	// start with sdr, another program may have left the connector in hdr
+	m_pDrmDevice->SetConnectorHdrOutputMetadata(modeReq, 0);
+	m_pDrmDevice->SetConnectorColorspace(modeReq, COLORSPACE_BT709_YCC);
+
 	// Osd plane
 	// We don't have the m_pBufOsd for OpenGL yet, so we can't set anything. Set src and FbId later when osd was drawn,
 	// but initially move the OSD behind the VIDEO
