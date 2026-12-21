@@ -13,6 +13,7 @@
  * @license{AGPL-3.0-or-later}
  */
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -1503,6 +1504,49 @@ bool cDrmDevice::HasPropertyValue(uint32_t objectID, uint32_t objectType, const 
 }
 
 /**
+ * Get the range of a range property
+ *
+ * @param objectID      drm object ID
+ * @param objectType    drm object type
+ * @param propName      drm property name
+ * @param[out] min      minimum value
+ * @param[out] max      maximum value
+ *
+ * @return true, if the range property exists
+ */
+bool cDrmDevice::GetPropertyRange(uint32_t objectID, uint32_t objectType, const char *propName, uint64_t *min, uint64_t *max)
+{
+	bool found = false;
+	drmModePropertyPtr Prop;
+	drmModeObjectPropertiesPtr objectProps =
+		drmModeObjectGetProperties(m_fdDrm, objectID, objectType);
+
+	if (!objectProps)
+		return false;
+
+	for (uint32_t i = 0; i < objectProps->count_props; i++) {
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL)
+			continue;
+
+		if (strcmp(propName, Prop->name) == 0) {
+			if ((Prop->flags & DRM_MODE_PROP_RANGE) && Prop->count_values == 2) {
+				*min = Prop->values[0];
+				*max = Prop->values[1];
+				found = true;
+			}
+			drmModeFreeProperty(Prop);
+			break;
+		}
+
+		drmModeFreeProperty(Prop);
+	}
+
+	drmModeFreeObjectProperties(objectProps);
+
+	return found;
+}
+
+/**
  * Save information of a CRTC
  */
 void cDrmDevice::SaveCrtc(void)
@@ -1585,6 +1629,20 @@ int cDrmDevice::SetConnectorColorspace(drmModeAtomicReqPtr modeReq, uint32_t id)
 		return -EINVAL;
 
 	return SetPropertyRequest(modeReq, m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "Colorspace", id);
+}
+
+/** Add the connector property "max bpc" to the request, limited to its range, returns the set value */
+int cDrmDevice::SetConnectorMaxBpc(drmModeAtomicReqPtr modeReq, uint64_t bpc)
+{
+	uint64_t min, max;
+	if (!GetPropertyRange(m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "max bpc", &min, &max))
+		return -EINVAL;
+
+	bpc = std::clamp(bpc, min, max);
+	if (SetPropertyRequest(modeReq, m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "max bpc", bpc) < 0)
+		return -EINVAL;
+
+	return bpc;
 }
 
 /** Add the video plane property "COLOR_ENCODING" (see ::drmColorEncoding) to the request, if the plane supports the value */

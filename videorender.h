@@ -72,6 +72,14 @@ enum drmColorSpace {
 };
 
 /**
+ * Values of the connector property "max bpc" (the upper limit of the bits per color)
+ */
+enum drmMaxBpc {
+	MAXBPC_SDR = 8,                ///< SDR output
+	MAXBPC_HDR = 12                ///< HDR output
+};
+
+/**
  * Values of the plane property "COLOR_ENCODING" (enum drm_color_encoding of the linux kernel)
  */
 enum drmColorEncoding {
