@@ -1458,6 +1458,51 @@ uint32_t cDrmDevice::GetPropertyID(uint32_t objectID, uint32_t objectType, const
 }
 
 /**
+ * Check, if a property accepts a value
+ *
+ * @param objectID      drm object ID
+ * @param objectType    drm object type
+ * @param propName      drm property name
+ * @param value         value to check
+ *
+ * @return true, if the property exists and the value is one of its enum values or in its range
+ */
+bool cDrmDevice::HasPropertyValue(uint32_t objectID, uint32_t objectType, const char *propName, uint64_t value)
+{
+	bool accepted = false;
+	drmModePropertyPtr Prop;
+	drmModeObjectPropertiesPtr objectProps =
+		drmModeObjectGetProperties(m_fdDrm, objectID, objectType);
+
+	if (!objectProps)
+		return false;
+
+	for (uint32_t i = 0; i < objectProps->count_props; i++) {
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL)
+			continue;
+
+		if (strcmp(propName, Prop->name) == 0) {
+			if (Prop->flags & DRM_MODE_PROP_ENUM) {
+				for (int j = 0; j < Prop->count_enums; j++)
+					accepted |= Prop->enums[j].value == value;
+			} else if (Prop->flags & DRM_MODE_PROP_RANGE) {
+				accepted = Prop->count_values == 2 && value >= Prop->values[0] && value <= Prop->values[1];
+			} else {
+				accepted = true;
+			}
+			drmModeFreeProperty(Prop);
+			break;
+		}
+
+		drmModeFreeProperty(Prop);
+	}
+
+	drmModeFreeObjectProperties(objectProps);
+
+	return accepted;
+}
+
+/**
  * Save information of a CRTC
  */
 void cDrmDevice::SaveCrtc(void)
@@ -1539,22 +1584,22 @@ int cDrmDevice::SetConnectorColorspace(drmModeAtomicReqPtr modeReq, uint32_t id)
 	return SetPropertyRequest(modeReq, m_connectorId, DRM_MODE_OBJECT_CONNECTOR, "Colorspace", id);
 }
 
-/** Add the video plane property "COLOR_ENCODING" (see ::drmColorEncoding) to the request */
+/** Add the video plane property "COLOR_ENCODING" (see ::drmColorEncoding) to the request, if the plane supports the value */
 int cDrmDevice::SetVideoPlaneColorEncoding(drmModeAtomicReqPtr modeReq, uint32_t id)
 {
+	if (!HasPropertyValue(m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_ENCODING", id))
+		return -EINVAL;
+
 	return SetPropertyRequest(modeReq, m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_ENCODING", id);
 }
 
-/** Add the video plane property "COLOR_RANGE" (see ::drmColorRange) to the request */
+/** Add the video plane property "COLOR_RANGE" (see ::drmColorRange) to the request, if the plane supports the value */
 int cDrmDevice::SetVideoPlaneColorRange(drmModeAtomicReqPtr modeReq, uint32_t id)
 {
-	return SetPropertyRequest(modeReq, m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_RANGE", id);
-}
+	if (!HasPropertyValue(m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_RANGE", id))
+		return -EINVAL;
 
-/** Get the current value of the video plane property "COLOR_RANGE", returns 0 on success */
-int cDrmDevice::GetVideoPlaneColorRange(uint64_t *value)
-{
-	return GetPropertyValue(m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_RANGE", value);
+	return SetPropertyRequest(modeReq, m_videoPlane.GetId(), DRM_MODE_OBJECT_PLANE, "COLOR_RANGE", id);
 }
 
 /** Add the crtc property "MODE_ID" (blob id of the mode) to the request */
