@@ -426,8 +426,7 @@ private:
 	bool IsFrameTick(AVFrame *);
 	void SetVblankReference(void);
 	void UpdateFieldCounter(void);
-	void SetHdrBlob(struct hdr_output_metadata);
-	void SetColorSpace(void);
+	void SetColorSpace(struct hdr_output_metadata);
 	void RestoreColorSpace(void);
 	void SetVideoPlaneColor(drmModeAtomicReqPtr, const AVFrame *);
 #ifdef USE_GLES

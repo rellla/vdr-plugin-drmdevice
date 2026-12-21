@@ -1636,17 +1636,6 @@ int cDrmDevice::CreateHdrBlob(struct hdr_output_metadata *data, size_t size, uin
 	return ret;
 }
 
-/** Set the connector property "HDR_OUTPUT_METADATA" directly (without atomic request), returns 0 on success */
-int cDrmDevice::SetConnectorHdrBlobProperty(uint32_t blobID)
-{
-	int ret = drmModeConnectorSetProperty(m_fdDrm, m_connectorId, m_hdrMetadata, blobID);
-	if (ret)
-		LOGDEBUG2(L_DRM, "drmdevice: %s: failed to set hdr property blob: blob id %d connector_id %d, m_hdrMetadata %d ret %d",
-			__FUNCTION__, blobID, m_connectorId, m_hdrMetadata, ret);
-
-	return ret;
-}
-
 /** Destroy a HDR metadata property blob, returns 0 on success */
 int cDrmDevice::DestroyHdrBlob(uint32_t blobID)
 {
