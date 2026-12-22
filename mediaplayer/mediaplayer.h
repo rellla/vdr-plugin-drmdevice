@@ -61,6 +61,7 @@ public:
 	cPlaylistEntry* GetNextEntry(void) { return m_pNextEntry; }        ///< get the next entry (nullptr at the end)
 	void SetNextEntry(cPlaylistEntry *entry) { m_pNextEntry = entry; } ///< set the next entry
 	std::string GetPath(void) { return m_path; }                       ///< get the full path of the file
+	std::string GetName(void) { return m_file.substr(0, m_file.find_last_of('.')); } ///< get the file name without extension
 private:
 	std::string m_path;                                 ///< full path of the file
 	std::string m_file;                                 ///< file name
@@ -143,6 +144,9 @@ public:
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
+	int GetEntryNumber(int &);
+	cPlaylistEntry *GetPrevPlaylistEntry(void);
+	cPlaylistEntry *GetNextPlaylistEntry(void);
 	int GetFile(std::string &, std::string &);
 	std::vector<int64_t> GetChapters(void);
 
@@ -305,6 +309,7 @@ private:
 	void TimeSearchProcess(eKeys);
 	void TimeSearch(void);
 	void CheckNewFile(void);
+	void ShowPrevNext(void);
 	void StopReplaying(void);
 
 	static cDrmDeviceControl *m_pControl;               ///< the current control
@@ -333,6 +338,7 @@ private:
 
 	int m_fileNumber = 0;                               ///< number of the file, which is shown
 	std::string m_title;                                ///< title of the current file
+	std::string m_displayTitle;                         ///< title in the replay display (with the number of the playlist entry)
 	std::string m_path;                                 ///< path of the current file
 	cMarks m_marks;                                     ///< the chapters of the current file (shown as marks)
 };

@@ -915,7 +915,10 @@ the file shows its title, artist and album.
 
 Playlists are m3u or m3u8 files, which list one file or url per line. Lines starting with '#'
 are ignored, relative paths are relative to the folder of the playlist. A file, which can't
-be played, is skipped with a message (one for several files in a row). An HLS stream (an
+be played, is skipped with a message (one for several files in a row). The replay display
+shows the number of the entry in front of the title, e.g. "[3/12] Artist - Title". When a
+file starts, a message shows the previous and the next entry (in random play in the play
+order), but not for the pictures. An HLS stream (an
 m3u8 url or a local m3u8 file with HLS tags like `#EXT-X-...`) is played by FFmpeg instead.
 FFmpeg only loads the segments of the played audio and video variants. An HLS stream with a
 duration can be positioned, a live stream can't.
