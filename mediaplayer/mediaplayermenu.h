@@ -51,6 +51,7 @@ public:
 
 	static bool OpensAtOnce(void);
 	static void OpenMediaMenu(const char *);
+	static void OpenPlaylist(void);
 
 private:
 	static constexpr int FILES_ITEM = 0;                ///< index of the item "Files"
@@ -68,6 +69,8 @@ private:
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
 	static std::string s_mediaSource;                   ///< file or playlist of the stopped mediaplayer
+	static bool s_openPlaylist;                         ///< true, if the next menu shows the playlist for the key 0 of the replay
+	bool m_backToReplay = false;                        ///< true, if Back returns to the replay (playlist opened with 0)
 
 	void MainMenu(int = -1);
 	void MediaMenu(const std::string &);

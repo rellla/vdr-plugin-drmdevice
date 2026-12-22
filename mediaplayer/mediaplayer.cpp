@@ -92,6 +92,26 @@ std::string cPlaylistEntry::OsdItemString(void)
 	return (m_folder + " - " + m_subFolder + " - " + m_file);
 }
 
+/**
+ * Get the text of a repeat mode (help button of the playlist, message)
+ *
+ * @param mode       the repeat mode
+ * @return           the text
+ *
+ * @ingroup mediaplayer
+ */
+const char *RepeatModeText(RepeatMode mode)
+{
+	switch (mode) {
+		case RepeatMode::Playlist:
+			return tr("Repeat: all");
+		case RepeatMode::File:
+			return tr("Repeat: file");
+		default:
+			return tr("Repeat: off");
+	}
+}
+
 /*****************************************************************************
  * cDrmDevicePlayer (cPlayer mediaplayer)
  ****************************************************************************/
@@ -1026,9 +1046,11 @@ void cDrmDevicePlayer::GotoChapter(int64_t startMs)
 }
 
 /**
- * Go to the start of the chapter or file, at the start to the previous chapter or entry of the playlist (like a CD player)
+ * Go to the start of the chapter or file, at the start to the previous chapter
+ *
+ * @retval false      at the start of the file or of the first chapter
  */
-void cDrmDevicePlayer::StartOrPrevEntry(void)
+bool cDrmDevicePlayer::PrevChapter(void)
 {
 	std::vector<int64_t> chapters = GetChapters();
 	int64_t positionMs = ChapterPositionMs();
@@ -1041,7 +1063,40 @@ void cDrmDevicePlayer::StartOrPrevEntry(void)
 		GotoChapter(startMs);
 	else if (next - chapters.begin() >= 2)
 		GotoChapter(*(next - 2));
-	else if (m_pCurrentEntry)
+	else
+		return false;
+
+	return true;
+}
+
+/**
+ * Go to the next chapter
+ *
+ * @retval false      after the last chapter
+ */
+bool cDrmDevicePlayer::NextChapter(void)
+{
+	if (!m_seekable)
+		return false;
+
+	std::vector<int64_t> chapters = GetChapters();
+	auto next = std::upper_bound(chapters.begin(), chapters.end(), ChapterPositionMs());
+	if (next == chapters.end())
+		return false;
+
+	GotoChapter(*next);
+	return true;
+}
+
+/**
+ * Go to the start of the chapter or file, at the start to the previous chapter or entry of the playlist (like a CD player)
+ */
+void cDrmDevicePlayer::StartOrPrevEntry(void)
+{
+	if (PrevChapter())
+		return;
+
+	if (m_pCurrentEntry)
 		PrevEntry();
 	else
 		Goto(0);
@@ -1052,14 +1107,8 @@ void cDrmDevicePlayer::StartOrPrevEntry(void)
  */
 void cDrmDevicePlayer::NextEntryOrEnd(void)
 {
-	std::vector<int64_t> chapters = GetChapters();
-	if (m_seekable) {
-		auto next = std::upper_bound(chapters.begin(), chapters.end(), ChapterPositionMs());
-		if (next != chapters.end()) {
-			GotoChapter(*next);
-			return;
-		}
-	}
+	if (NextChapter())
+		return;
 
 	if (HasNextEntry() || !m_seekable || m_durationMs <= 0)
 		NextEntry();
@@ -2562,6 +2611,66 @@ void cDrmDeviceControl::CheckNewFile(void)
 }
 
 /**
+ * Handle a digit key
+ *
+ * 1/3: previous/next entry, 2: random play, 5: repeat mode, 4/6: previous/next
+ * chapter, 7/9: rotate the picture, 8: slideshow (0 shows the playlist)
+ *
+ * @param key         the key (k1 - k9)
+ */
+void cDrmDeviceControl::DigitKey(eKeys key)
+{
+	bool playlist = m_pPlayer->GetCurrentPlaylistEntry();
+	const char *message = nullptr;
+
+	switch (key) {
+		case k1:
+			if (m_pPlayer->HasPrevEntry())
+				m_pPlayer->PrevEntry();
+			break;
+		case k3:
+			if (m_pPlayer->HasNextEntry())
+				m_pPlayer->NextEntry();
+			break;
+		case k2:
+			if (playlist) {
+				m_pPlayer->ToggleRandomPlay();
+				message = m_pPlayer->IsRandomPlayActive() ? tr("Random: on") : tr("Random: off");
+			}
+			break;
+		case k5:
+			if (playlist) {
+				m_pPlayer->NextRepeatMode();
+				message = RepeatModeText(m_pPlayer->GetRepeatMode());
+			}
+			break;
+		case k4:
+			if (!m_pPlayer->IsPicture())
+				m_pPlayer->PrevChapter();
+			break;
+		case k6:
+			if (!m_pPlayer->IsPicture())
+				m_pPlayer->NextChapter();
+			break;
+		case k7:
+		case k9:
+			m_pPlayer->RotatePicture(key == k9);
+			break;
+		case k8:
+			if (m_pPlayer->IsPicture() && playlist) {
+				m_pPlayer->SetSlideshow(!m_pPlayer->IsSlideshow());
+				message = m_pPlayer->IsSlideshow() ? tr("Slideshow on") : tr("Slideshow off");
+			}
+			break;
+		default:
+			break;
+	}
+
+	if (message)
+		m_message.Show(message, m_visible ? m_pDisplayReplay : nullptr);
+}
+
+/**
  * Show the previous and the next entry of the playlist as message
  */
 void cDrmDeviceControl::ShowPrevNext(void)
@@ -2881,6 +2990,11 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 		return osContinue;
 	}
 
+	if (key >= k1 && key <= k9) {
+		DigitKey(key);
+		return osContinue;
+	}
+
 	// a picture can't be played or positioned, the keys would clear it
 	if (m_pPlayer->IsPicture()) {
 		switch (int(RAWKEY(key))) {
@@ -2987,6 +3101,13 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 					break;
 				case kNext:
 					m_pPlayer->NextEntryOrEnd();
+					break;
+				case k0:
+					// the playlist in the mediaplayer menu
+					if (m_pPlayer->GetFirstPlaylistEntry()) {
+						Hide();
+						cMediaplayerMenu::OpenPlaylist();
+					}
 					break;
 				// menu control
 				case kOk:
