@@ -876,8 +876,9 @@ The plugin has an integrated mediaplayer for audio and video files, pictures, pl
 and VDR's recordings. Playback can be started with SVDRP PLAY or via the mediaplayer menu,
 which the main menu entry of the plugin opens (see MainMenuEntry): "Files" shows the files
 of the video directory (see below), "Playlists" shows the playlists to play, to edit or to
-delete them. While a playlist runs, the playlist opens at once, and Back during a replay
-returns to the played file.
+delete them. While a playlist runs, the playlist opens at once. Back during a replay
+returns to the played file, also Stop and the end of a replay, which was started in the
+mediaplayer menu.
 
 Further folders (e.g. for music and pictures) are listed in folders.conf in the config
 directory of the plugin (e.g. /etc/vdr/plugins/drmdevice/folders.conf), one per line:
@@ -976,7 +977,7 @@ are used. In replay mode, you can control playback with the following keys:
 	               Left/Right: skip the time backward/ forward)
 	Green:         Skip backward (skip distance, the repeat distance if held)
 	Yellow:        Skip forward (skip distance, the repeat distance if held)
-	Stop:          Stop replay and end player
+	Stop:          Stop replay and end player (a replay of the mediaplayer menu returns to it)
 	Blue:          Next zoom level (see drmdevice.ZoomLevel1-5)
 	Back:          Stop replay and open the file or playlist menu
 	Prev:          Start of the chapter or file, at the start the previous chapter or

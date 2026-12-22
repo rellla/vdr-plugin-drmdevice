@@ -81,7 +81,7 @@ bool cMediaplayerMenu::OpensAtOnce(void)
  *
  * Used by the mediaplayer's Back key, which stops the replay and returns
  * to the mediaplayer's file or playlist menu (like VDR's replay returns to the
- * recordings menu).
+ * recordings menu), and at the end of a replay, which was started in the menu.
  *
  * @param source     played file or playlist
  */
@@ -382,7 +382,9 @@ void cMediaplayerMenu::PlayMedia(const char *name, bool fromStart)
 {
 	std::string aim = m_path + "/" + name;
 	if (!cDrmDeviceControl::Control()) {
-		cControl::Launch(new cDrmDeviceControl(aim.c_str(), m_pDevice, fromStart));
+		cDrmDeviceControl *control = new cDrmDeviceControl(aim.c_str(), m_pDevice, fromStart);
+		control->ReturnToMenu();
+		cControl::Launch(control);
 	} else {
 		LOGERROR("mediaplayer: %s: can't start %s", __FUNCTION__, aim.c_str());
 	}

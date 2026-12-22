@@ -475,7 +475,11 @@ eOSState cPlaylistEditMenu::ProcessKey(eKeys key)
 				Skins.Message(mtError, tr("The mediaplayer is running!"));
 				return osContinue;
 			}
-			cControl::Launch(new cDrmDeviceControl(m_path.c_str(), m_pDevice));
+			{
+				cDrmDeviceControl *control = new cDrmDeviceControl(m_path.c_str(), m_pDevice);
+				control->ReturnToMenu();
+				cControl::Launch(control);
+			}
 			cDrmDeviceControl::Player()->SetEntry(current);
 			return osEnd;
 		case kYellow:
