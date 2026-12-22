@@ -778,6 +778,51 @@ int cDrmDevicePlayer::PlaylistIndex(cPlaylistEntry *entry)
 }
 
 /**
+ * Get the number of the current entry of the playlist
+ *
+ * @param[out] count  number of entries
+ * @return            number of the current entry, starting with 1 (0, if there is no playlist)
+ */
+int cDrmDevicePlayer::GetEntryNumber(int &count)
+{
+	cPlaylistEntry *entry = m_pCurrentEntry;
+	count = m_entries;
+
+	return entry ? PlaylistIndex(entry) + 1 : 0;
+}
+
+/**
+ * Get the entry, which was played before the current one
+ *
+ * @return            the entry (nullptr, if there is none)
+ */
+cPlaylistEntry *cDrmDevicePlayer::GetPrevPlaylistEntry(void)
+{
+	return m_pCurrentEntry ? OrderEntry(-1) : nullptr;
+}
+
+/**
+ * Get the entry, which is played after the current one
+ *
+ * @return            the entry (nullptr at the end and before a new random order)
+ */
+cPlaylistEntry *cDrmDevicePlayer::GetNextPlaylistEntry(void)
+{
+	if (!m_pCurrentEntry)
+		return nullptr;
+	if (m_repeat == RepeatMode::File)
+		return m_pCurrentEntry;
+
+	{
+		std::lock_guard<std::mutex> lock(m_orderMutex);
+		if (m_random && m_repeat == RepeatMode::Playlist && m_orderPos + 1 >= static_cast<int>(m_order.size()))
+			return nullptr;    // shuffled again (see NextOrderEntry())
+	}
+
+	return OrderEntry(1);
+}
+
+/**
  * Set the play order of the playlist
  *
  * In random play, the entries are shuffled and the current entry comes first.
@@ -2492,6 +2537,9 @@ void cDrmDeviceControl::CheckNewFile(void)
 
 	m_fileNumber = fileNumber;
 	m_title = title;
+	int count;
+	int number = m_pPlayer->GetEntryNumber(count);
+	m_displayTitle = number ? *cString::sprintf("[%d/%d] %s", number, count, title.c_str()) : title;
 	m_path = path;
 
 	// the chapters are shown as marks
@@ -2507,6 +2555,28 @@ void cDrmDeviceControl::CheckNewFile(void)
 		m_shown = ShowProgress(true);
 	else if (Setup.ProgressDisplayTime)
 		ShowTimed(Setup.ProgressDisplayTime);
+
+	// not in a slideshow, it would cover the pictures
+	if (!IsPictureFile(m_path.c_str()))
+		ShowPrevNext();
+}
+
+/**
+ * Show the previous and the next entry of the playlist as message
+ */
+void cDrmDeviceControl::ShowPrevNext(void)
+{
+	cPlaylistEntry *prev = m_pPlayer->GetPrevPlaylistEntry();
+	cPlaylistEntry *next = m_pPlayer->GetNextPlaylistEntry();
+	std::string text;
+
+	if (prev)
+		text = *cString::sprintf(tr("Previous: %s"), prev->GetName().c_str());
+	if (next)
+		text += (text.empty() ? "" : "  |  ") + std::string(*cString::sprintf(tr("Next: %s"), next->GetName().c_str()));
+
+	if (!text.empty())
+		m_message.Show(text.c_str(), m_visible ? m_pDisplayReplay : nullptr);
 }
 
 /**
@@ -2617,7 +2687,7 @@ bool cDrmDeviceControl::ShowProgress(bool initial)
 	}
 
 	if (initial) {
-		m_pDisplayReplay->SetTitle(m_title.c_str());
+		m_pDisplayReplay->SetTitle(m_displayTitle.c_str());
 		m_pDisplayReplay->SetMarks(&m_marks);
 		m_lastCurrent = m_lastTotal = -1;
 	}

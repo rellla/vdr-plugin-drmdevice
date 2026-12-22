@@ -633,6 +633,14 @@ msgstr "Eintrag aus der Playliste entfernen?"
 msgid "Can't play %s"
 msgstr "%s kann nicht abgespielt werden"
 
+#, c-format
+msgid "Previous: %s"
+msgstr "Davor: %s"
+
+#, c-format
+msgid "Next: %s"
+msgstr "Danach: %s"
+
 #. TRANSLATORS: note the trailing blank!
 msgid "Jump: "
 msgstr "Springen: "
