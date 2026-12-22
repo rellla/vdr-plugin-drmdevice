@@ -378,6 +378,24 @@ bool IsPictureFile(const char *name)
 }
 
 /**
+ * Check, if a file is a music file (by its extension)
+ *
+ * A music file plays the music files of its folder.
+ *
+ * @param name        file name
+ *
+ * @ingroup mediaplayer
+ */
+bool IsAudioFile(const char *name)
+{
+	static const char *const extensions[] = {
+		"aac", "ac3", "dts", "flac", "m4a", "mka", "mp2", "mp3", "oga", "ogg", "opus", "wav", "wma",
+	};
+
+	return HasExtension(name, extensions);
+}
+
+/**
  * Check, if a file is a media file (by its extension)
  *
  * @param name        file name
@@ -389,13 +407,11 @@ bool IsMediaFile(const char *name)
 	static const char *const extensions[] = {
 		// video
 		"avi", "flv", "m2ts", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "mts", "ts", "vob", "webm", "wmv",
-		// audio
-		"aac", "ac3", "dts", "flac", "m4a", "mka", "mp2", "mp3", "oga", "ogg", "opus", "wav", "wma",
 		// playlists
 		"m3u", "m3u8",
 	};
 
-	return IsRecordingPart(name) || HasExtension(name, extensions) || IsPictureFile(name);
+	return IsRecordingPart(name) || HasExtension(name, extensions) || IsAudioFile(name) || IsPictureFile(name);
 }
 
 /**
@@ -552,7 +568,9 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 		if (m_resumePlaylist && !fromStart)
 			m_pCurrentEntry = PlaylistEntry(cMediaResume(m_resumeFile).Get(m_pSource) - 1);
 	} else if (IsPictureFile(m_pSource) && m_pSource[0] == '/')
-		ReadPictureFolder(m_pSource);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
+		ReadFolder(m_pSource, IsPictureFile);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
+	else if (IsAudioFile(m_pSource) && m_pSource[0] == '/')
+		ReadFolder(m_pSource, IsAudioFile);
 	else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
 	SetOrder();
@@ -660,34 +678,44 @@ void cDrmDevicePlayer::ReadPlaylist(const char *playlist)
 }
 
 /**
- * Play the pictures of the folder of a picture like a playlist (slideshow)
+ * Play the files of the folder of a file like a playlist
  *
- * The playlist starts with the given picture. A single picture isn't a playlist.
+ * The pictures of a folder are a slideshow, the music files are played one
+ * after the other. The files are sorted like in the file menu and the
+ * playlist starts with the given file. A single file isn't a playlist.
  *
- * @param picture        full path to the picture
+ * @param file           full path to the file
+ * @param isType         checks, if a file of the folder belongs to the playlist
  */
-void cDrmDevicePlayer::ReadPictureFolder(const char *picture)
+void cDrmDevicePlayer::ReadFolder(const char *file, bool (*isType)(const char *))
 {
-	std::string path = picture;
+	std::string path = file;
 	std::string folder = path.substr(0, path.find_last_of('/'));
-	std::vector<std::string> pictures;
+	std::vector<std::pair<std::string, time_t>> files;
 	struct dirent **dirList;
 
 	int n = scandir(folder.c_str(), &dirList, NULL, alphasort);
 	for (int i = 0; i < n; i++) {
-		std::string file = folder + "/" + dirList[i]->d_name;
+		std::string name = folder + "/" + dirList[i]->d_name;
 		struct stat sb;
-		if (dirList[i]->d_name[0] != '.' && IsPictureFile(dirList[i]->d_name) && stat(file.c_str(), &sb) == 0 && S_ISREG(sb.st_mode))
-			pictures.push_back(file);
+		if (dirList[i]->d_name[0] != '.' && isType(dirList[i]->d_name) && stat(name.c_str(), &sb) == 0 && S_ISREG(sb.st_mode))
+			files.emplace_back(name, sb.st_mtime);
 		free(dirList[i]);
 	}
 	if (n >= 0)
 		free(dirList);
 
-	if (pictures.size() < 2 || std::find(pictures.begin(), pictures.end(), path) == pictures.end())
+	if (m_pDevice->Config()->ConfigMediaplayerSortByDate)
+		std::stable_sort(files.begin(), files.end(), [](const auto &a, const auto &b) { return a.second > b.second; });
+
+	std::vector<std::string> paths;
+	for (const auto &entry : files)
+		paths.push_back(entry.first);
+
+	if (paths.size() < 2 || std::find(paths.begin(), paths.end(), path) == paths.end())
 		return;
 
-	SetEntries(pictures);
+	SetEntries(paths);
 	m_isPlaylist = true;
 	m_pCurrentEntry = m_pFirstEntry;
 	while (m_pCurrentEntry.load()->GetPath() != path)

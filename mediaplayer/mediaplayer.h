@@ -42,6 +42,7 @@ class cOutputDevice;
 bool IsRecordingPart(const char *);
 bool IsMediaFile(const char *);
 bool IsPictureFile(const char *);
+bool IsAudioFile(const char *);
 const char *MediaTag(const AVFormatContext *, const char *);
 std::string RecordingUrl(const std::string &);
 
@@ -181,7 +182,7 @@ private:
 	void AddExternalSubtitles(void);
 	void CloseFile(void);
 	void ReadPlaylist(const char *);
-	void ReadPictureFolder(const char *);
+	void ReadFolder(const char *, bool (*)(const char *));
 	void SetEntries(const std::vector<std::string> &);
 	cPlaylistEntry *PlaylistEntry(int);
 	int PlaylistIndex(cPlaylistEntry *);
@@ -210,7 +211,7 @@ private:
 
 	char *m_pSource;                                    ///< played file or playlist
 	bool m_resumePlaylist = false;                      ///< true, if the entry of a stopped playlist is stored
-	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture of a folder
+	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture or music file of a folder
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
