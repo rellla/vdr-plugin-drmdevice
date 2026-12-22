@@ -956,7 +956,9 @@ The playlist menu has these keys:
 	Blue:          Info: number of entries and the entry, where the replay continues
 	Back:          Show the plugin menu
 
-The playlist of the running mediaplayer has these keys:
+The playlist of the running mediaplayer also opens with 0 during the replay, then 0 and
+Back return to the replay. The played entry is selected and marked with ">", it has these
+keys:
 
 	Ok:            Play the entry
 	Red:           Random play on/off: every entry is played once in a random order
@@ -965,6 +967,7 @@ The playlist of the running mediaplayer has these keys:
 	Blue:          Repeat: off, all (the playlist starts again, in random play with a
 	               new order) or file (the entry is played again)
 	Next:          Play the next entry
+	0:             Close the playlist
 
 The replay works like the replay of a VDR recording, the keys and the replay display
 behave like in VDR. The settings "Multi speed mode", "Show replay mode", "Show remaining time",
@@ -992,6 +995,13 @@ are used. In replay mode, you can control playback with the following keys:
 	Audio:         Select the audio track
 	Subtitles:     Select the subtitle track
 	Info:          Info of the played file (like Blue in the file menu)
+	0:             Show the playlist
+	1/3:           Previous/next file of the playlist
+	2:             Random play on/off
+	5:             Repeat: off, all or file
+	4/6:           Start of the chapter or file, previous chapter/next chapter
+	7/9:           Rotate the picture counterclockwise/clockwise
+	8:             Slideshow on/off
 
 The chapters of a file (e.g. mkv or mp4) are shown as marks in the replay display.
 

@@ -82,6 +82,8 @@ enum class RepeatMode {
 	File,          ///< the current entry is played again
 };
 
+const char *RepeatModeText(RepeatMode);
+
 /**
  * Media Player
  *
@@ -127,6 +129,8 @@ public:
 	void PrevEntry(void);
 	bool HasNextEntry(void);
 	bool HasPrevEntry(void);
+	bool PrevChapter(void);
+	bool NextChapter(void);
 	void StartOrPrevEntry(void);
 	void NextEntryOrEnd(void);
 	int64_t ChapterPositionMs(void);
@@ -310,6 +314,7 @@ private:
 	void TimeSearch(void);
 	void CheckNewFile(void);
 	void ShowPrevNext(void);
+	void DigitKey(eKeys);
 	void StopReplaying(void);
 
 	static cDrmDeviceControl *m_pControl;               ///< the current control

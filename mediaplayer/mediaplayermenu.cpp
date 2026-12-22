@@ -38,6 +38,7 @@
 
 bool cMediaplayerMenu::s_openMediaMenu = false;          ///< open the file menu of the stopped mediaplayer
 std::string cMediaplayerMenu::s_mediaSource;             ///< file or playlist of the stopped mediaplayer
+bool cMediaplayerMenu::s_openPlaylist = false;           ///< open the playlist for the key 0 of the replay
 
 /**
  * Create the mediaplayer menu
@@ -57,6 +58,7 @@ cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
 		MainMenu();
 	} else if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry()) {
 		LOGDEBUG2(L_MEDIA, "mediaplayer: %s: pointer to cDrmDeviceControl exist.", __FUNCTION__);
+		m_backToReplay = s_openPlaylist;
 		PlayListMenu();		// Test if PL!!!
 	} else if (s_openMediaMenu) {
 		s_openMediaMenu = false;
@@ -64,6 +66,7 @@ cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
 	} else {
 		MainMenu();
 	}
+	s_openPlaylist = false;
 }
 
 /**
@@ -89,6 +92,17 @@ void cMediaplayerMenu::OpenMediaMenu(const char *source)
 {
 	s_mediaSource = source ? source : "";
 	s_openMediaMenu = true;
+	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Open the playlist of the running mediaplayer (key 0 of the replay)
+ *
+ * Back and 0 close it again and return to the replay.
+ */
+void cMediaplayerMenu::OpenPlaylist(void)
+{
+	s_openPlaylist = true;
 	cRemote::CallPlugin(PLUGIN_NAME_I18N);
 }
 
@@ -194,26 +208,6 @@ void cMediaplayerMenu::UpdatePlayListMenu(void)
 }
 
 /**
- * Get the text of a repeat mode for the help button
- *
- * @param mode       the repeat mode
- * @return           the text
- *
- * @ingroup menu
- */
-static const char *RepeatModeText(RepeatMode mode)
-{
-	switch (mode) {
-		case RepeatMode::Playlist:
-			return tr("Repeat: all");
-		case RepeatMode::File:
-			return tr("Repeat: file");
-		default:
-			return tr("Repeat: off");
-	}
-}
-
-/**
  * Create mediaplayer playlist menu
  */
 void cMediaplayerMenu::PlayListMenu(void)
@@ -222,8 +216,10 @@ void cMediaplayerMenu::PlayListMenu(void)
 	m_pShownEntry = cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry();
 	m_shownMenu = ShownMediaMenu::Playlist;
 	Clear();
+	SetCols(2);
 	while (entry) {
-		std::string p_string = entry->OsdItemString();
+		// the played entry is marked
+		std::string p_string = std::string(entry == m_pShownEntry ? ">" : "") + "\t" + entry->OsdItemString();
 		Add(new cOsdItem(p_string.c_str()), entry == m_pShownEntry);
 
 		if (!entry->GetNextEntry())
@@ -617,6 +613,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		ParentFolder();
 		return osContinue;
 	}
+	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlist && m_backToReplay)
+		return osEnd;
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlists) {
 		MainMenu(PLAYLISTS_ITEM);
 		return osContinue;
@@ -719,6 +717,9 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			}
 			break;
 		case k0:
+			// closes the playlist, which was opened with 0 in the replay
+			if (m_shownMenu == ShownMediaMenu::Playlist)
+				return osEnd;
 			// sort by name or by date (like VDR's recordings menu)
 			if (m_shownMenu == ShownMediaMenu::Files) {
 				cDeviceConfig *config = m_pDevice->Config();

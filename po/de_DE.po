@@ -629,9 +629,30 @@ msgstr "Der Mediaplayer läuft bereits!"
 msgid "Remove the entry from the playlist?"
 msgstr "Eintrag aus der Playliste entfernen?"
 
+msgid "Repeat: all"
+msgstr "Wiederholen: alle"
+
+msgid "Repeat: file"
+msgstr "Wiederholen: Datei"
+
+msgid "Repeat: off"
+msgstr "Wiederholen: aus"
+
 #, c-format
 msgid "Can't play %s"
 msgstr "%s kann nicht abgespielt werden"
+
+msgid "Random: on"
+msgstr "Zufall: an"
+
+msgid "Random: off"
+msgstr "Zufall: aus"
+
+msgid "Slideshow on"
+msgstr "Diashow an"
+
+msgid "Slideshow off"
+msgstr "Diashow aus"
 
 #, c-format
 msgid "Previous: %s"
@@ -645,32 +666,11 @@ msgstr "Danach: %s"
 msgid "Jump: "
 msgstr "Springen: "
 
-msgid "Slideshow on"
-msgstr "Diashow an"
-
-msgid "Slideshow off"
-msgstr "Diashow aus"
-
 msgid " Files"
 msgstr " Dateien"
 
 msgid " Playlists"
 msgstr " Playlisten"
-
-msgid "Repeat: all"
-msgstr "Wiederholen: alle"
-
-msgid "Repeat: file"
-msgstr "Wiederholen: Datei"
-
-msgid "Repeat: off"
-msgstr "Wiederholen: aus"
-
-msgid "Random: on"
-msgstr "Zufall: an"
-
-msgid "Random: off"
-msgstr "Zufall: aus"
 
 msgid "Delete playlist?"
 msgstr "Playliste löschen?"
