@@ -2756,6 +2756,8 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 {
 	if (m_closing || !m_pPlayer->IsActive()) {
 		Hide();
+		if (m_returnToMenu)
+			cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
 		return osEnd;
 	}
 
@@ -2869,6 +2871,8 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			break;
 		case kStop:
 			Hide();
+			if (m_returnToMenu)
+				cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
 			return osEnd;
 		case kBlue:
 			m_pDevice->NextZoomLevel();

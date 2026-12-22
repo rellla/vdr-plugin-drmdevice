@@ -294,6 +294,7 @@ public:
 	static cDrmDeviceControl *Control() { return m_pControl; } ///< get the current control (nullptr, if none)
 	static cDrmDevicePlayer *Player() { return m_pPlayer; }    ///< get the current player (nullptr, if none)
 	void Close(void) { m_closing = true; }                     ///< close the control (end of playback)
+	void ReturnToMenu(void) { m_returnToMenu = true; }         ///< show the mediaplayer menu at the started file after the replay
 
 private:
 	void ShowTimed(int = 0);
@@ -310,6 +311,7 @@ private:
 	cSkinDisplayReplay *m_pDisplayReplay = nullptr;     ///< replay display
 	cOutputDevice *m_pDevice;                           ///< pointer to the device (zoom)
 	std::atomic<bool> m_closing = false;                ///< true, if the control shall be closed
+	bool m_returnToMenu = false;                        ///< true, if the replay was started in the mediaplayer menu
 
 	// replay display (like cReplayControl)
 	bool m_visible = false;                             ///< true, if the replay display is shown
