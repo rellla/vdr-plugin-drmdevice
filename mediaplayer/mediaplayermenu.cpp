@@ -678,6 +678,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		case kRed:
 			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
 				cDrmDeviceControl::Control()->Player()->ToggleRandomPlay();
+				cDrmDeviceControl::Control()->Player()->StorePlayMode();
 				PlayListMenu();
 				break;
 			}
@@ -712,6 +713,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			}
 			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
 				cDrmDeviceControl::Control()->Player()->NextRepeatMode();
+				cDrmDeviceControl::Control()->Player()->StorePlayMode();
 				PlayListMenu();
 			}
 			break;

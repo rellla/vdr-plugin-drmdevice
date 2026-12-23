@@ -175,6 +175,8 @@ public:
 	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
 	int ConfigSlideshowSeconds = 5;             ///< time of a picture in a slideshow in s
 	int ConfigMediaplayerSortByDate = 0;        ///< the file menu of the mediaplayer is sorted by date (newest first), not by name (key 0)
+	int ConfigMediaplayerRandom = 0;            ///< random play of the playlists of the mediaplayer (key 2)
+	int ConfigMediaplayerRepeat = 0;            ///< repeat mode of the playlists of the mediaplayer (0: off, 1: all, 2: file, key 5)
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)

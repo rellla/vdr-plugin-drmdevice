@@ -54,6 +54,8 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "ReplaySpeed"))           { ConfigReplaySpeed = std::clamp(atoi(value), REPLAY_SPEED_MIN, REPLAY_SPEED_MAX);
 	} else if (!strcasecmp(name, "SlideshowSeconds"))      { ConfigSlideshowSeconds = std::clamp(atoi(value), 1, SLIDESHOW_MAX_SECONDS);
 	} else if (!strcasecmp(name, "MediaplayerSortByDate")) { ConfigMediaplayerSortByDate = atoi(value) ? 1 : 0;
+	} else if (!strcasecmp(name, "MediaplayerRandom"))     { ConfigMediaplayerRandom = atoi(value) ? 1 : 0;
+	} else if (!strcasecmp(name, "MediaplayerRepeat"))     { ConfigMediaplayerRepeat = std::clamp(atoi(value), 0, 2);
 
 	// Video
 	} else if (!strcasecmp(name, "VideoEnableHDR"))        { ConfigVideoEnableHDR = std::clamp(atoi(value), static_cast<int>(HDR_OFF), static_cast<int>(HDR_AUTO));

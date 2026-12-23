@@ -243,6 +243,14 @@ The values are grouped like the sections of the setup menu.
 		0 = the file menu of the mediaplayer is sorted by name, 1 = by date,
 		newest first (switched with the key 0 in the file menu)
 
+	drmdevice.MediaplayerRandom = 0
+		1 = the playlists of the mediaplayer are played in random order
+		(switched with the key 2 or Red in the playlist)
+
+	drmdevice.MediaplayerRepeat = 0
+		0 = off, 1 = the playlists of the mediaplayer start again, 2 = the
+		entry is played again (switched with the key 5 or Blue in the playlist)
+
 ### Video
 
 	drmdevice.VideoEnableHDR = 2
@@ -970,6 +978,9 @@ keys:
 	               new order) or file (the entry is played again)
 	Next:          Play the next entry
 	0:             Close the playlist
+
+The random play and the repeat mode are kept for the next playlists (not for the
+pictures of a folder).
 
 The replay works like the replay of a VDR recording, the keys and the replay display
 behave like in VDR. The settings "Multi speed mode", "Show replay mode", "Show remaining time",
