@@ -2751,6 +2751,28 @@ std::string cDrmDeviceControl::DisplayTitle(void)
 }
 
 /**
+ * Start a replay in the mediaplayer menu
+ *
+ * A running replay is stopped (like VDR's recordings menu). At the end of the
+ * replay, the menu shows the started file or playlist again.
+ *
+ * @param url         file, playlist or folder
+ * @param device      the device
+ * @param fromStart   true: play the file from the start, false: continue at the stored position
+ *
+ * @return            the player of the replay
+ */
+cDrmDevicePlayer *cDrmDeviceControl::StartFromMenu(const char *url, cOutputDevice *device, bool fromStart)
+{
+	cControl::Shutdown();
+	cDrmDeviceControl *control = new cDrmDeviceControl(url, device, fromStart);
+	control->m_returnToMenu = true;
+	cControl::Launch(control);
+
+	return m_pPlayer;
+}
+
+/**
  * End the replay
  *
  * @param menu        true: the mediaplayer menu shows the played file or playlist

@@ -341,12 +341,7 @@ void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 void cMediaplayerMenu::PlayMedia(const char *name, bool fromStart)
 {
 	std::string aim = m_path + "/" + name;
-
-	// a running replay is stopped (like VDR's recordings menu)
-	cControl::Shutdown();
-	cDrmDeviceControl *control = new cDrmDeviceControl(aim.c_str(), m_pDevice, fromStart);
-	control->ReturnToMenu();
-	cControl::Launch(control);
+	cDrmDeviceControl::StartFromMenu(aim.c_str(), m_pDevice, fromStart);
 }
 
 /**
