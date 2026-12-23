@@ -593,6 +593,12 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 		ReadFolder(m_pSource, IsAudioFile);
 	else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
+
+	// the last random play and repeat mode (not for the pictures of a folder, a repeated picture would stop the slideshow)
+	if (!IsPictureFile(m_pSource)) {
+		m_random = m_pDevice->Config()->ConfigMediaplayerRandom;
+		m_repeat = static_cast<RepeatMode>(m_pDevice->Config()->ConfigMediaplayerRepeat);
+	}
 	SetOrder();
 
 	LOGDEBUG2(L_MEDIA, "mediaplayer: %s: player started", __FUNCTION__);
@@ -909,6 +915,23 @@ cPlaylistEntry *cDrmDevicePlayer::NextOrderEntry(void)
 	}
 
 	return OrderEntry(1);
+}
+
+/**
+ * Store the random play and the repeat mode for the next playlists
+ *
+ * Only in the main thread (setup.conf).
+ */
+void cDrmDevicePlayer::StorePlayMode(void)
+{
+	cDeviceConfig *config = m_pDevice->Config();
+	config->ConfigMediaplayerRandom = m_random;
+	config->ConfigMediaplayerRepeat = static_cast<int>(m_repeat.load());
+
+	if (cPlugin *plugin = cPluginManager::GetPlugin(PLUGIN_NAME_I18N)) {
+		plugin->SetupStore("MediaplayerRandom", config->ConfigMediaplayerRandom);
+		plugin->SetupStore("MediaplayerRepeat", config->ConfigMediaplayerRepeat);
+	}
 }
 
 /**
@@ -2632,12 +2655,14 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 		case k2:
 			if (playlist) {
 				m_pPlayer->ToggleRandomPlay();
+				m_pPlayer->StorePlayMode();
 				message = m_pPlayer->IsRandomPlayActive() ? tr("Random: on") : tr("Random: off");
 			}
 			break;
 		case k5:
 			if (playlist) {
 				m_pPlayer->NextRepeatMode();
+				m_pPlayer->StorePlayMode();
 				message = RepeatModeText(m_pPlayer->GetRepeatMode());
 			}
 			break;

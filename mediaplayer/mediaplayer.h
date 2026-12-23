@@ -146,6 +146,7 @@ public:
 	void NextRepeatMode(void);
 	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
+	void StorePlayMode(void);
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
 	int GetEntryNumber(int &);
