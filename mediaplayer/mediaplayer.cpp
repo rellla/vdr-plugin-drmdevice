@@ -1986,6 +1986,13 @@ AVPacket *cDrmDevicePlayer::ReadPacket(void)
 
 		if (pkt->stream_index == m_audioIdx || pkt->stream_index == m_videoIdx || pkt->stream_index == m_subtitleIdx) {
 			RescaleToPesTimebase(pkt, m_pFormat->streams[pkt->stream_index]->time_base, m_startTime);
+
+			// avi has no pts for the video: without reordered frames it is the dts, else
+			// a key frame takes it and the following frames continue from it (see RenderFrame())
+			if (pkt->stream_index == m_videoIdx && pkt->pts == AV_NOPTS_VALUE &&
+			    (pkt->flags & AV_PKT_FLAG_KEY || !m_pFormat->streams[m_videoIdx]->codecpar->video_delay))
+				pkt->pts = pkt->dts;
+
 			return pkt;
 		}
 
