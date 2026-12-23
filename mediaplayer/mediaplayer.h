@@ -139,14 +139,13 @@ public:
 	bool IsPicture(void) { return m_picture; }                                ///< true, if the current file is a picture
 	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
 	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
-	void PrevPicture(void);
+	void SkipToPrevEntry(void);
 	void RotatePicture(bool);
-	void NextPicture(void);
+	void SkipToNextEntry(void);
 	void ToggleRandomPlay(void);
 	void NextRepeatMode(void);
 	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
-	void StorePlayMode(void);
 	void SetRandomPlay(bool);
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
@@ -200,6 +199,7 @@ private:
 	cPlaylistEntry *OrderEntry(int);
 	cPlaylistEntry *NextOrderEntry(void);
 	void SetCurrentEntry(cPlaylistEntry *);
+	void StorePlayMode(void);
 
 	void TrickSpeed(int);
 	void Empty(void);
@@ -315,6 +315,8 @@ private:
 	void TimeSearchProcess(eKeys);
 	void TimeSearch(void);
 	void CheckNewFile(void);
+	eOSState EndReplay(bool);
+	void ShowMessage(const char *);
 	void ShowPrevNext(void);
 	void DigitKey(eKeys);
 	std::string DisplayTitle(void);
