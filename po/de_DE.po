@@ -672,6 +672,12 @@ msgstr " Dateien"
 msgid " Playlists"
 msgstr " Playlisten"
 
+msgid "Jump -1 min"
+msgstr "-1 Min."
+
+msgid "Jump +1 min"
+msgstr "+1 Min."
+
 msgid "Delete playlist?"
 msgstr "Playliste löschen?"
 
