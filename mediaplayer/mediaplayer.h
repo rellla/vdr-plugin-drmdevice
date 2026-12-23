@@ -315,6 +315,7 @@ private:
 	void CheckNewFile(void);
 	void ShowPrevNext(void);
 	void DigitKey(eKeys);
+	std::string DisplayTitle(void);
 	void StopReplaying(void);
 
 	static cDrmDeviceControl *m_pControl;               ///< the current control
@@ -343,7 +344,6 @@ private:
 
 	int m_fileNumber = 0;                               ///< number of the file, which is shown
 	std::string m_title;                                ///< title of the current file
-	std::string m_displayTitle;                         ///< title in the replay display (with the number of the playlist entry)
 	std::string m_path;                                 ///< path of the current file
 	cMarks m_marks;                                     ///< the chapters of the current file (shown as marks)
 };

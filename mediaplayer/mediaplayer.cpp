@@ -2586,9 +2586,6 @@ void cDrmDeviceControl::CheckNewFile(void)
 
 	m_fileNumber = fileNumber;
 	m_title = title;
-	int count;
-	int number = m_pPlayer->GetEntryNumber(count);
-	m_displayTitle = number ? *cString::sprintf("[%d/%d] %s", number, count, title.c_str()) : title;
 	m_path = path;
 
 	// the chapters are shown as marks
@@ -2666,8 +2663,37 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 			break;
 	}
 
-	if (message)
+	if (message) {
+		if (m_visible && m_pDisplayReplay)
+			m_pDisplayReplay->SetTitle(DisplayTitle().c_str());
 		m_message.Show(message, m_visible ? m_pDisplayReplay : nullptr);
+	}
+}
+
+/**
+ * Get the title for the replay display
+ *
+ * A playlist shows the number of the entry, the random play (S) and the
+ * repeat mode (R: all, R1: file) in front of the title, e.g. "[3/12 S R] Title".
+ *
+ * @return            the title
+ */
+std::string cDrmDeviceControl::DisplayTitle(void)
+{
+	int count;
+	int number = m_pPlayer->GetEntryNumber(count);
+	if (!number)
+		return m_title;
+
+	std::string state = *cString::sprintf("%d/%d", number, count);
+	if (m_pPlayer->IsRandomPlayActive())
+		state += std::string(" ") + tr("Title$S");
+	if (m_pPlayer->GetRepeatMode() == RepeatMode::Playlist)
+		state += std::string(" ") + tr("Title$R");
+	else if (m_pPlayer->GetRepeatMode() == RepeatMode::File)
+		state += std::string(" ") + tr("Title$R1");
+
+	return "[" + state + "] " + m_title;
 }
 
 /**
@@ -2796,7 +2822,7 @@ bool cDrmDeviceControl::ShowProgress(bool initial)
 	}
 
 	if (initial) {
-		m_pDisplayReplay->SetTitle(m_displayTitle.c_str());
+		m_pDisplayReplay->SetTitle(DisplayTitle().c_str());
 		m_pDisplayReplay->SetMarks(&m_marks);
 		m_lastCurrent = m_lastTotal = -1;
 	}
