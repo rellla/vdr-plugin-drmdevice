@@ -651,6 +651,15 @@ msgstr "Diashow an"
 msgid "Slideshow off"
 msgstr "Diashow aus"
 
+msgid "Title$S"
+msgstr "Z"
+
+msgid "Title$R"
+msgstr "W"
+
+msgid "Title$R1"
+msgstr "W1"
+
 #, c-format
 msgid "Previous: %s"
 msgstr "Davor: %s"
