@@ -398,6 +398,25 @@ bool IsPictureFile(const char *name)
 }
 
 /**
+ * Get the media files of a local folder and its sub folders
+ *
+ * @param path        full path
+ * @return            the media files (empty, if the path isn't a folder)
+ *
+ * @ingroup mediaplayer
+ */
+static std::vector<std::string> FolderMediaFiles(const char *path)
+{
+	std::vector<std::string> files;
+	struct stat sb;
+
+	if (path[0] == '/' && stat(path, &sb) == 0 && S_ISDIR(sb.st_mode))
+		CollectMediaFiles(path, files);
+
+	return files;
+}
+
+/**
  * Check, if a file is a music file (by its extension)
  *
  * A music file plays the music files of its folder.
@@ -591,7 +610,12 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 		ReadFolder(m_pSource, IsPictureFile);    // sets m_isPlaylist and m_pCurrentEntry, if the folder has more pictures
 	else if (IsAudioFile(m_pSource) && m_pSource[0] == '/')
 		ReadFolder(m_pSource, IsAudioFile);
-	else
+	else if (std::vector<std::string> files = FolderMediaFiles(m_pSource); !files.empty()) {
+		// a folder plays its media files and the ones of its sub folders
+		SetEntries(files);
+		m_isPlaylist = true;
+		m_pCurrentEntry = m_pFirstEntry;
+	} else
 		m_pFirstEntry = m_pCurrentEntry = nullptr;
 
 	// the last random play and repeat mode (not for the pictures of a folder, a repeated picture would stop the slideshow)
@@ -915,6 +939,23 @@ cPlaylistEntry *cDrmDevicePlayer::NextOrderEntry(void)
 	}
 
 	return OrderEntry(1);
+}
+
+/**
+ * Set the random play before the replay starts
+ *
+ * The random play starts with a random entry.
+ *
+ * @param random      true: random play, false: the order of the playlist
+ */
+void cDrmDevicePlayer::SetRandomPlay(bool random)
+{
+	m_random = random;
+	if (random && m_entries > 1) {
+		std::uniform_int_distribution<int> dist(0, m_entries - 1);
+		m_pCurrentEntry = PlaylistEntry(dist(m_randomGenerator));
+	}
+	SetOrder();
 }
 
 /**

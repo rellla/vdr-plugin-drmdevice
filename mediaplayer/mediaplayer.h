@@ -147,6 +147,7 @@ public:
 	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
 	bool IsRandomPlayActive(void) { return m_random; }                        ///< true, if random play is active
 	void StorePlayMode(void);
+	void SetRandomPlay(bool);
 	cPlaylistEntry *GetFirstPlaylistEntry(void) { return m_pFirstEntry; }     ///< get the first playlist entry
 	cPlaylistEntry *GetCurrentPlaylistEntry(void) { return m_pCurrentEntry; } ///< get the currently played playlist entry
 	int GetEntryNumber(int &);
@@ -220,7 +221,7 @@ private:
 
 	char *m_pSource;                                    ///< played file or playlist
 	bool m_resumePlaylist = false;                      ///< true, if the entry of a stopped playlist is stored
-	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream) or a picture or music file of a folder
+	bool m_isPlaylist = false;                          ///< true, if the source is a m3u playlist (not a HLS stream), a folder or a picture or music file of a folder
 	int m_entries = 0;                                  ///< number of playlist entries
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
