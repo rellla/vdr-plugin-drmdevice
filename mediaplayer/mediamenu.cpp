@@ -471,10 +471,7 @@ eOSState cPlaylistEditMenu::ProcessKey(eKeys key)
 	switch (key) {
 		case kOk:
 		case kGreen:
-			if (cDrmDeviceControl::Control()) {
-				Skins.Message(mtError, tr("The mediaplayer is running!"));
-				return osContinue;
-			}
+			cControl::Shutdown();
 			{
 				cDrmDeviceControl *control = new cDrmDeviceControl(m_path.c_str(), m_pDevice);
 				control->ReturnToMenu();
