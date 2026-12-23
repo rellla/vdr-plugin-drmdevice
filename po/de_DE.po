@@ -623,9 +623,6 @@ msgstr "Ungültiger Name!"
 msgid "The playlist exists already!"
 msgstr "Die Playliste existiert bereits!"
 
-msgid "The mediaplayer is running!"
-msgstr "Der Mediaplayer läuft bereits!"
-
 msgid "Remove the entry from the playlist?"
 msgstr "Eintrag aus der Playliste entfernen?"
 

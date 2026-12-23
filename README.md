@@ -925,7 +925,8 @@ duration can be positioned, a live stream can't.
 
 The file menu has these keys:
 
-	Ok/Play:       Play the file (continue at the stored position) or open the folder
+	Ok/Play:       Play the file (continue at the stored position, a running replay is
+	               stopped) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
 	               playlist with it
 	Green:         Play the file from the start
