@@ -29,6 +29,7 @@ extern "C" {
 #include <vdr/recording.h>
 #include <vdr/skins.h>
 
+#include "../logger.h"
 #include "mediamenu.h"
 #include "mediaplayer.h"
 #include "mediaresume.h"
@@ -75,6 +76,51 @@ static bool IsFollowingRecordingPart(const std::string &path)
 }
 
 /**
+ * Read the entries of a folder
+ *
+ * Hidden entries are skipped. The folders come first, then the files, sorted
+ * by name or by date (newest first) like the file menu.
+ *
+ * @param folder   the folder
+ * @param byDate   true: sorted by date, false: by name
+ * @return         the folders and files
+ *
+ * @ingroup menu
+ */
+std::vector<sFolderEntry> ReadFolderEntries(const std::string &folder, bool byDate)
+{
+	std::vector<sFolderEntry> entries;
+	struct dirent **dirList;
+
+	int n = scandir(folder.c_str(), &dirList, nullptr, alphasort);
+	if (n == -1)
+		LOGERROR("mediaplayer: %s: scanning directory %s failed (%d): %m", __FUNCTION__, folder.c_str(), errno);
+
+	for (int i = 0; i < n; i++) {
+		std::string path = folder + "/" + dirList[i]->d_name;
+		struct stat sb;
+		if (dirList[i]->d_name[0] == '.') {
+			// hidden
+		} else if (stat(path.c_str(), &sb) == -1) {
+			LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, path.c_str(), errno);
+		} else if (S_ISDIR(sb.st_mode) || S_ISREG(sb.st_mode)) {
+			entries.push_back({dirList[i]->d_name, S_ISDIR(sb.st_mode), sb.st_mtime});
+		}
+		free(dirList[i]);
+	}
+	if (n >= 0)
+		free(dirList);
+
+	std::stable_sort(entries.begin(), entries.end(), [byDate](const sFolderEntry &a, const sFolderEntry &b) {
+		if (a.isFolder != b.isFolder)
+			return a.isFolder;
+		return byDate && a.mtime > b.mtime;
+	});
+
+	return entries;
+}
+
+/**
  * Collect the media files of a folder and its sub folders
  *
  * The sub folders come first, the files are sorted by their names. Pictures
@@ -87,28 +133,13 @@ static bool IsFollowingRecordingPart(const std::string &path)
  */
 void CollectMediaFiles(const std::string &folder, std::vector<std::string> &files)
 {
-	struct dirent **entries;
-	int n = scandir(folder.c_str(), &entries, nullptr, alphasort);
-	if (n < 0)
-		return;
-
-	std::vector<std::string> mediaFiles;
-	for (int i = 0; i < n; i++) {
-		std::string path = folder + "/" + entries[i]->d_name;
-		struct stat sb;
-
-		if (entries[i]->d_name[0] != '.' && stat(path.c_str(), &sb) == 0) {
-			if (S_ISDIR(sb.st_mode))
-				CollectMediaFiles(path, files);
-			else if (S_ISREG(sb.st_mode) && IsMediaFile(entries[i]->d_name) && !IsPictureFile(entries[i]->d_name) &&
-			         !IsFollowingRecordingPart(path))
-				mediaFiles.push_back(path);
-		}
-		free(entries[i]);
+	for (const sFolderEntry &entry : ReadFolderEntries(folder, false)) {
+		std::string path = folder + "/" + entry.name;
+		if (entry.isFolder)
+			CollectMediaFiles(path, files);
+		else if (IsMediaFile(entry.name.c_str()) && !IsPictureFile(entry.name.c_str()) && !IsFollowingRecordingPart(path))
+			files.push_back(path);
 	}
-	free(entries);
-
-	files.insert(files.end(), mediaFiles.begin(), mediaFiles.end());
 }
 
 /**

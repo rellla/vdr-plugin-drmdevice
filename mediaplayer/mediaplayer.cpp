@@ -25,7 +25,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -741,26 +740,12 @@ void cDrmDevicePlayer::ReadFolder(const char *file, bool (*isType)(const char *)
 {
 	std::string path = file;
 	std::string folder = path.substr(0, path.find_last_of('/'));
-	std::vector<std::pair<std::string, time_t>> files;
-	struct dirent **dirList;
-
-	int n = scandir(folder.c_str(), &dirList, NULL, alphasort);
-	for (int i = 0; i < n; i++) {
-		std::string name = folder + "/" + dirList[i]->d_name;
-		struct stat sb;
-		if (dirList[i]->d_name[0] != '.' && isType(dirList[i]->d_name) && stat(name.c_str(), &sb) == 0 && S_ISREG(sb.st_mode))
-			files.emplace_back(name, sb.st_mtime);
-		free(dirList[i]);
-	}
-	if (n >= 0)
-		free(dirList);
-
-	if (m_pDevice->Config()->ConfigMediaplayerSortByDate)
-		std::stable_sort(files.begin(), files.end(), [](const auto &a, const auto &b) { return a.second > b.second; });
-
 	std::vector<std::string> paths;
-	for (const auto &entry : files)
-		paths.push_back(entry.first);
+
+	for (const sFolderEntry &entry : ReadFolderEntries(folder, m_pDevice->Config()->ConfigMediaplayerSortByDate)) {
+		if (!entry.isFolder && isType(entry.name.c_str()))
+			paths.push_back(folder + "/" + entry.name);
+	}
 
 	if (paths.size() < 2 || std::find(paths.begin(), paths.end(), path) == paths.end())
 		return;
