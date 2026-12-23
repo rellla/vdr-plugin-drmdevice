@@ -271,7 +271,7 @@ std::string MediaInfo(const std::string &path)
 		double size = sb.st_size / (1024.0 * 1024.0);
 		info += *cString::sprintf("%s: %.1f %s\n", trVDR("Size"), size >= 1024 ? size / 1024 : size, size >= 1024 ? "GB" : "MB");
 	}
-	info += *cString::sprintf("%s: %s\n", tr("Date"), *DayDateTime(sb.st_mtime));
+	info += *cString::sprintf("%s: %s %s\n", tr("Date"), *DateString(sb.st_mtime), *TimeString(sb.st_mtime));
 
 	// a recording: the folder or a part of it
 	std::string recordingFolder = isFolder ? path : path.substr(0, slash);
