@@ -1863,7 +1863,7 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 	while (Running() && !m_stopFile) {
 		if (picture && m_isPlaylist && m_slideshow) {
 			if (!slideshowRunning)
-				slideshowTimer.Set(m_pDevice->Config()->ConfigSlideshowSeconds * 1000);
+				slideshowTimer.Set(m_pDevice->Config()->ConfigMediaplayerSlideshowSeconds * 1000);
 			else if (slideshowTimer.TimedOut())
 				break;
 		}

@@ -51,7 +51,6 @@ protected:
 	// General
 	int m_cMainMenuEntry;
 	int m_cReplaySpeed;
-	int m_cSlideshowSeconds;
 
 	// Video
 	int m_cVideoEnableHDR;
@@ -85,6 +84,12 @@ protected:
 	// Audio equalizer
 	int m_cAudioEq;
 	int m_cAudioEqBand[18];
+
+	// Mediaplayer
+	int m_cMediaplayerSlideshowSeconds;
+	int m_cMediaplayerSortByDate;
+	int m_cMediaplayerRandom;
+	int m_cMediaplayerRepeat;
 
 	// Picture-in-Picture
 	int m_cPipScalePercent;
@@ -139,6 +144,7 @@ private:
 		SECTION_GENERAL,                           ///< general settings
 		SECTION_VIDEO,                             ///< video settings
 		SECTION_AUDIO,                             ///< audio settings
+		SECTION_MEDIAPLAYER,                       ///< mediaplayer settings
 		SECTION_PIP,                               ///< picture-in-picture (only, if pip can be used)
 		SECTION_LOGGING,                           ///< logging
 		SECTION_STATISTICS,                        ///< statistics (nothing to store)
@@ -156,6 +162,7 @@ private:
 	const char *m_passthroughModes[3];                 ///< texts of the passthrough mode selection
 	const char *m_hdrModes[3];                         ///< texts of the HDR mode selection
 	const char *m_mainMenuEntries[4];                  ///< texts of the main menu entry selection
+	const char *m_repeatModes[3];                      ///< texts of the repeat mode selection of the mediaplayer
 	const char *m_dropDamagedVideoModes[3];            ///< texts of the drop damaged video selection
 	const char *m_pipChannelSwitchModes[3];            ///< texts of the pip channel switch mode selection
 	std::vector<std::string> m_channelSwitchMode;      ///< texts of the channel switch mode selection

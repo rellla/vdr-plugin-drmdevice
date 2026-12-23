@@ -52,10 +52,6 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	if        (!strcasecmp(name, "HideMainMenuEntry"))     { ConfigMainMenuEntry = atoi(value) ? MAIN_MENU_HIDDEN : MAIN_MENU_BOTH;  // former setting
 	} else if (!strcasecmp(name, "MainMenuEntry"))         { ConfigMainMenuEntry = std::clamp(atoi(value), static_cast<int>(MAIN_MENU_BOTH), static_cast<int>(MAIN_MENU_HIDDEN));
 	} else if (!strcasecmp(name, "ReplaySpeed"))           { ConfigReplaySpeed = std::clamp(atoi(value), REPLAY_SPEED_MIN, REPLAY_SPEED_MAX);
-	} else if (!strcasecmp(name, "SlideshowSeconds"))      { ConfigSlideshowSeconds = std::clamp(atoi(value), 1, SLIDESHOW_MAX_SECONDS);
-	} else if (!strcasecmp(name, "MediaplayerSortByDate")) { ConfigMediaplayerSortByDate = atoi(value) ? 1 : 0;
-	} else if (!strcasecmp(name, "MediaplayerRandom"))     { ConfigMediaplayerRandom = atoi(value) ? 1 : 0;
-	} else if (!strcasecmp(name, "MediaplayerRepeat"))     { ConfigMediaplayerRepeat = std::clamp(atoi(value), 0, 2);
 
 	// Video
 	} else if (!strcasecmp(name, "VideoEnableHDR"))        { ConfigVideoEnableHDR = std::clamp(atoi(value), static_cast<int>(HDR_OFF), static_cast<int>(HDR_AUTO));
@@ -109,6 +105,12 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "AudioEqBand16b"))        { ConfigAudioEqBand[15] = atoi(value);
 	} else if (!strcasecmp(name, "AudioEqBand17b"))        { ConfigAudioEqBand[16] = atoi(value);
 	} else if (!strcasecmp(name, "AudioEqBand18b"))        { ConfigAudioEqBand[17] = atoi(value);
+
+	// Mediaplayer
+	} else if (!strcasecmp(name, "MediaplayerSlideshowSeconds")) { ConfigMediaplayerSlideshowSeconds = std::clamp(atoi(value), 1, SLIDESHOW_MAX_SECONDS);
+	} else if (!strcasecmp(name, "MediaplayerSortByDate")) { ConfigMediaplayerSortByDate = atoi(value) ? 1 : 0;
+	} else if (!strcasecmp(name, "MediaplayerRandom"))     { ConfigMediaplayerRandom = atoi(value) ? 1 : 0;
+	} else if (!strcasecmp(name, "MediaplayerRepeat"))     { ConfigMediaplayerRepeat = std::clamp(atoi(value), 0, 2);
 
 	// PiP
 	} else if (!strcasecmp(name, "PipScalePercent"))       { ConfigPipScalePercent = atoi(value);

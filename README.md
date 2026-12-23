@@ -235,22 +235,6 @@ The values are grouped like the sections of the setup menu.
 		again at the current position (like a short jump), so the new tempo
 		applies at once.
 
-	drmdevice.SlideshowSeconds = 5
-		1 - 300 = time in s, after which the slideshow of the mediaplayer shows
-		the next picture
-
-	drmdevice.MediaplayerSortByDate = 0
-		0 = the file menu of the mediaplayer is sorted by name, 1 = by date,
-		newest first (switched with the key 0 in the file menu)
-
-	drmdevice.MediaplayerRandom = 0
-		1 = the playlists of the mediaplayer are played in random order
-		(switched with the key 2 or Red in the playlist)
-
-	drmdevice.MediaplayerRepeat = 0
-		0 = off, 1 = the playlists of the mediaplayer start again, 2 = the
-		entry is played again (switched with the key 5 or Blue in the playlist)
-
 ### Video
 
 	drmdevice.VideoEnableHDR = 2
@@ -437,6 +421,23 @@ The values are grouped like the sections of the setup menu.
 	drmdevice.AudioEqBand[01b..18b] = 0
 		-15 - 1 = gain of the band (see Setup menu): 0 = unchanged, every step
 		below lowers it by 5% (-15 = 25%), 1 = 150%
+
+### Mediaplayer
+
+	drmdevice.MediaplayerSlideshowSeconds = 5
+		1 - 300 = time in s, after which the slideshow shows the next picture
+
+	drmdevice.MediaplayerSortByDate = 0
+		0 = the file menu is sorted by name, 1 = by date, newest first
+		(switched with the key 0 in the file menu)
+
+	drmdevice.MediaplayerRandom = 0
+		1 = the playlists are played in random order
+		(switched with the key 2 or Red in the playlist)
+
+	drmdevice.MediaplayerRepeat = 0
+		0 = off, 1 = the playlists start again, 2 = the entry is played again
+		(switched with the key 5 or Blue in the playlist)
 
 ### Picture-in-picture
 
@@ -910,9 +911,10 @@ selected (Next key). A photo is turned upright (EXIF orientation), a large pictu
 reduced to 3840x2160. A picture of the file menu is shown with the other pictures of its
 folder (sorted like the file menu): Left/Right show the previous/next picture. Play/Up starts
 and Pause/Down stops the slideshow, which shows the next picture after a time (see
-drmdevice.SlideshowSeconds). The pictures of a playlist start as slideshow. Green/Yellow
-rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of the last 1000
-local pictures are stored in the file "rotation" in the plugin's cache directory.
+drmdevice.MediaplayerSlideshowSeconds). The pictures of a playlist start as slideshow.
+Green/Yellow rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of
+the last 1000 local pictures are stored in the file "rotation" in the plugin's cache
+directory.
 
 A music file of the file menu is played with the other music files of its folder (sorted
 like the file menu), starting with the selected file. A music file shows its cover as still

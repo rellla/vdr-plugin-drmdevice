@@ -173,10 +173,6 @@ public:
 	// General
 	int ConfigMainMenuEntry = MAIN_MENU_BOTH;   ///< entry in VDR's main menu (enum MainMenuEntry)
 	int ConfigReplaySpeed = 100;                ///< tempo of a replay in % (100: normal)
-	int ConfigSlideshowSeconds = 5;             ///< time of a picture in a slideshow in s
-	int ConfigMediaplayerSortByDate = 0;        ///< the file menu of the mediaplayer is sorted by date (newest first), not by name (key 0)
-	int ConfigMediaplayerRandom = 0;            ///< random play of the playlists of the mediaplayer (key 2)
-	int ConfigMediaplayerRepeat = 0;            ///< repeat mode of the playlists of the mediaplayer (0: off, 1: all, 2: file, key 5)
 
 	// Video
 	int ConfigVideoEnableHDR = HDR_AUTO;                      ///< HDR output (::HdrMode)
@@ -210,6 +206,12 @@ public:
 	int ConfigAudioEqBand[18] =
 		{ 0, 0, 0, 0, 0, 0, 0, 0, 0,
 		  0, 0, 0, 0, 0, 0, 0, 0, 0 };          ///< config equalizer filter bands
+
+	// Mediaplayer
+	int ConfigMediaplayerSlideshowSeconds = 5;  ///< time of a picture in a slideshow in s
+	int ConfigMediaplayerSortByDate = 0;        ///< the file menu is sorted by date (newest first), not by name (key 0)
+	int ConfigMediaplayerRandom = 0;            ///< random play of the playlists (key 2)
+	int ConfigMediaplayerRepeat = 0;            ///< repeat mode of the playlists (0: off, 1: all, 2: file, key 5)
 
 	// PiP
 	// default position at right top, 25% scaled
