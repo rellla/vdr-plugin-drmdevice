@@ -12,6 +12,7 @@
 #ifndef __DRMDEVICE_MEDIAMENU_H
 #define __DRMDEVICE_MEDIAMENU_H
 
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,19 @@ class cOutputDevice;
  */
 static constexpr eOSState osMediaMenuDone = osUser10;
 
+/**
+ * Entry of a folder
+ *
+ * @ingroup menu
+ */
+struct sFolderEntry {
+	std::string name;                                   ///< file or folder name
+	bool isFolder;                                      ///< true, if the entry is a folder
+	time_t mtime;                                       ///< time of the last modification
+};
+
 std::string MediaInfo(const std::string &);
+std::vector<sFolderEntry> ReadFolderEntries(const std::string &, bool);
 void CollectMediaFiles(const std::string &, std::vector<std::string> &);
 
 /**

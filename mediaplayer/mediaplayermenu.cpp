@@ -320,49 +320,13 @@ void cMediaplayerMenu::ParentFolder(void)
  */
 void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 {
-	struct sEntry {
-		std::string name;
-		bool isFolder;
-		time_t mtime;
-	};
-	std::vector<sEntry> entries;
-	struct dirent **dirList;
-	const char *sp = searchPath.empty() ? "/" : searchPath.c_str();
-
 	m_shownMenu = ShownMediaMenu::Files;
 	Clear();
 	if (searchPath.size())
 		Add(new cOsdItem("[..]"));
 
-	int n = scandir(sp, &dirList, NULL, alphasort);
-	if (n == -1)
-		LOGERROR("mediaplayer: %s: scanning directory %s failed (%d): %m", __FUNCTION__, sp, errno);
-
-	for (int i = 0; i < n; i++) {
-		std::string str = searchPath + "/" + dirList[i]->d_name;
-		struct stat sb;
-		if (dirList[i]->d_name[0] == '.') {
-			// hidden
-		} else if (stat(str.c_str(), &sb) == -1) {
-			LOGERROR("mediaplayer: %s: stat on %s failed (%d): %m", __FUNCTION__, str.c_str(), errno);
-		} else if (S_ISDIR(sb.st_mode) || S_ISREG(sb.st_mode)) {
-			entries.push_back({dirList[i]->d_name, S_ISDIR(sb.st_mode), sb.st_mtime});
-		}
-		free(dirList[i]);
-	}
-	if (n >= 0)
-		free(dirList);
-
-	bool byDate = m_pDevice->Config()->ConfigMediaplayerSortByDate;
-	std::stable_sort(entries.begin(), entries.end(), [byDate](const sEntry &a, const sEntry &b) {
-		if (a.isFolder != b.isFolder)
-			return a.isFolder;
-		return byDate && a.mtime > b.mtime;
-	});
-
-	for (const sEntry &entry : entries) {
+	for (const sFolderEntry &entry : ReadFolderEntries(searchPath.empty() ? "/" : searchPath, m_pDevice->Config()->ConfigMediaplayerSortByDate))
 		Add(new cOsdItem(entry.name.c_str()), m_lastItem == entry.name);
-	}
 
 	SetHelp(trVDR("Button$Commands"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
 	Display();
