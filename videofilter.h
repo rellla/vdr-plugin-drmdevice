@@ -61,6 +61,7 @@ private:
 	std::function<void(AVFrame *)> m_frameOutput;     ///< function to output the frame
 	cQueue<cDrmBuffer> *m_pDrmBufferQueue;            ///< pointer to renderer's DRM buffer queue
 	int m_numFramesToFilter = 0;                      ///< number of frames to be filtered
+	bool m_filterKeepsPts = false;                    ///< true, if the filter outputs the pts in the timebase of its input
 
 	void Action(void);
 	void SetFilterOutputPixFormat(AVPixelFormat);

@@ -84,6 +84,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 		LOGFATAL("video filter: %s: Cannot alloc filter graph", __FUNCTION__);
 
 	m_numFramesToFilter = 0;
+	m_filterKeepsPts = false;
 
 	const AVFilter *buffersrc  = avfilter_get_by_name("buffer");
 	const AVFilter *buffersink = avfilter_get_by_name("buffersink");
@@ -235,6 +236,9 @@ void cVideoFilter::Action(void)
 		if (isInterlacedFrame(frame))
 			m_numFramesToFilter++;
 
+		const int64_t inputPts = frame->pts;
+		int numOutputFrames = 0;
+
 		// add frame to filter
 		int ret;
 		if ((ret = av_buffersrc_add_frame_flags(m_pBuffersrcCtx, frame, AV_BUFFERSRC_FLAG_KEEP_REF)) < 0)
@@ -269,7 +273,12 @@ void cVideoFilter::Action(void)
 				constexpr AVRational timebase { .num = 1, .den = PTSTICKS };
 				const AVRational sinkTimebase = av_buffersink_get_time_base(m_pBuffersinkCtx);
 
-				if (filtFrame->pts != AV_NOPTS_VALUE)
+				// The hardware deinterlacer outputs two fields per frame, the second one has the pts of
+				// the frame. Some versions of the filter halve the timebase, but don't convert the pts.
+				if (filtFrame->format == AV_PIX_FMT_DRM_PRIME && ++numOutputFrames == 2 && inputPts != 0 && inputPts != AV_NOPTS_VALUE)
+					m_filterKeepsPts = filtFrame->pts == inputPts;
+
+				if (filtFrame->pts != AV_NOPTS_VALUE && !m_filterKeepsPts)
 					filtFrame->pts = av_rescale_q(filtFrame->pts, sinkTimebase, timebase);
 				if (filtFrame->duration > 0)
 					filtFrame->duration = av_rescale_q(filtFrame->duration, sinkTimebase, timebase);
