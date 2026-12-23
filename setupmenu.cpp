@@ -60,14 +60,15 @@ static inline cOsdItem *SeparatorName(const char *label)
 const char *cDeviceSetupMenu::SectionName(int section)
 {
 	switch (section) {
-	case SECTION_GENERAL:    return tr("General");
-	case SECTION_VIDEO:      return tr("Video");
-	case SECTION_AUDIO:      return tr("Audio");
-	case SECTION_PIP:        return tr("Picture-in-picture");
-	case SECTION_LOGGING:    return tr("Logging");
-	case SECTION_STATISTICS: return tr("Statistics");
-	case SECTION_EXPERT:     return tr("Expert settings");
-	default:                 return "";
+	case SECTION_GENERAL:     return tr("General");
+	case SECTION_VIDEO:       return tr("Video");
+	case SECTION_AUDIO:       return tr("Audio");
+	case SECTION_MEDIAPLAYER: return tr("Mediaplayer");
+	case SECTION_PIP:         return tr("Picture-in-picture");
+	case SECTION_LOGGING:     return tr("Logging");
+	case SECTION_STATISTICS:  return tr("Statistics");
+	case SECTION_EXPERT:      return tr("Expert settings");
+	default:                  return "";
 	}
 }
 
@@ -183,7 +184,6 @@ void cDeviceSetupMenu::Create(int current)
 	if (m_section == SECTION_GENERAL) {
 		Add(new cMenuEditStraItem(tr("Main menu entry"), &m_cMainMenuEntry, 4, m_mainMenuEntries));
 		Add(new cMenuEditIntItem(tr("Replay speed (%)"), &m_cReplaySpeed, cDeviceConfig::REPLAY_SPEED_MIN, cDeviceConfig::REPLAY_SPEED_MAX));
-		Add(new cMenuEditIntItem(tr("Slideshow: time of a picture (s)"), &m_cSlideshowSeconds, 1, cDeviceConfig::SLIDESHOW_MAX_SECONDS));
 	}
 
 	//
@@ -257,6 +257,16 @@ void cDeviceSetupMenu::Create(int current)
 			Add(new cMenuEditIntItem(tr(" 13500 Hz band gain"), &m_cAudioEqBand[16], -15, 1));
 			Add(new cMenuEditIntItem(tr(" 17200 Hz band gain"), &m_cAudioEqBand[17], -15, 1));
 		}
+	}
+
+	//
+	// Mediaplayer
+	//
+	if (m_section == SECTION_MEDIAPLAYER) {
+		Add(new cMenuEditIntItem(tr("Slideshow: time of a picture (s)"), &m_cMediaplayerSlideshowSeconds, 1, cDeviceConfig::SLIDESHOW_MAX_SECONDS));
+		Add(new cMenuEditBoolItem(tr("Sort the files"), &m_cMediaplayerSortByDate, tr("by name"), tr("by date")));
+		Add(new cMenuEditBoolItem(tr("Random play"), &m_cMediaplayerRandom, trVDR("no"), trVDR("yes")));
+		Add(new cMenuEditStraItem(tr("Repeat"), &m_cMediaplayerRepeat, 3, m_repeatModes));
 	}
 
 	//
@@ -501,6 +511,9 @@ cDeviceSetupMenu::cDeviceSetupMenu(cOutputDevice *device)
 	m_mainMenuEntries[MAIN_MENU_MEDIAPLAYER] = tr("mediaplayer");
 	m_mainMenuEntries[MAIN_MENU_FUNCTIONS] = tr("functions");
 	m_mainMenuEntries[MAIN_MENU_HIDDEN] = tr("hidden");
+	m_repeatModes[0] = trVDR("no");
+	m_repeatModes[1] = tr("playlist");
+	m_repeatModes[2] = tr("file");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_OFF] = trVDR("no");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_ON] = trVDR("yes");
 	m_dropDamagedVideoModes[DROP_DAMAGED_VIDEO_AUTO] = tr("automatic");
@@ -524,7 +537,6 @@ void cDeviceSetupMenu::LoadValues(void)
 	//
 	m_cMainMenuEntry = m_pConfig->ConfigMainMenuEntry;
 	m_cReplaySpeed = m_pConfig->ConfigReplaySpeed;
-	m_cSlideshowSeconds = m_pConfig->ConfigSlideshowSeconds;
 
 	//
 	// Video
@@ -569,6 +581,14 @@ void cDeviceSetupMenu::LoadValues(void)
 	for (int i = 0; i < 18; i++) {
 		m_cAudioEqBand[i] = m_pConfig->ConfigAudioEqBand[i];
 	}
+
+	//
+	// Mediaplayer
+	//
+	m_cMediaplayerSlideshowSeconds = m_pConfig->ConfigMediaplayerSlideshowSeconds;
+	m_cMediaplayerSortByDate = m_pConfig->ConfigMediaplayerSortByDate;
+	m_cMediaplayerRandom = m_pConfig->ConfigMediaplayerRandom;
+	m_cMediaplayerRepeat = m_pConfig->ConfigMediaplayerRepeat;
 
 	//
 	// Picture-in-picture
@@ -749,7 +769,6 @@ void cDeviceSetupMenu::Store(void)
 		SetupStore("HideMainMenuEntry");  // remove the former setting
 	if (StoreChanged("ReplaySpeed", m_pConfig->ConfigReplaySpeed, m_cReplaySpeed))
 		m_pDevice->SetReplaySpeed(m_pConfig->ConfigReplaySpeed);
-	StoreChanged("SlideshowSeconds", m_pConfig->ConfigSlideshowSeconds, m_cSlideshowSeconds);
 
 	//
 	// Video
@@ -836,6 +855,14 @@ void cDeviceSetupMenu::Store(void)
 	bool equalizerChanged = StoreChanged("AudioEq", m_pConfig->ConfigAudioEq, m_cAudioEq);
 	for (int i = 0; i < 18; i++)
 		equalizerChanged |= StoreChanged(cString::sprintf("AudioEqBand%02db", i + 1), m_pConfig->ConfigAudioEqBand[i], m_cAudioEqBand[i]);
+
+	//
+	// Mediaplayer
+	//
+	StoreChanged("MediaplayerSlideshowSeconds", m_pConfig->ConfigMediaplayerSlideshowSeconds, m_cMediaplayerSlideshowSeconds);
+	StoreChanged("MediaplayerSortByDate", m_pConfig->ConfigMediaplayerSortByDate, m_cMediaplayerSortByDate);
+	StoreChanged("MediaplayerRandom", m_pConfig->ConfigMediaplayerRandom, m_cMediaplayerRandom);
+	StoreChanged("MediaplayerRepeat", m_pConfig->ConfigMediaplayerRepeat, m_cMediaplayerRepeat);
 
 	//
 	// Picture-in-picture

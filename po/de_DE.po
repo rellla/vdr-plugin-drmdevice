@@ -133,9 +133,6 @@ msgstr "Hauptmenüeintrag"
 msgid "Replay speed (%)"
 msgstr "Wiedergabegeschwindigkeit (%)"
 
-msgid "Slideshow: time of a picture (s)"
-msgstr "Diashow: Anzeigedauer eines Bildes (s)"
-
 msgid "Enable HDR"
 msgstr "Aktiviere HDR"
 
@@ -280,6 +277,24 @@ msgstr " 13500 Hz Frequenzverstärkung"
 
 msgid " 17200 Hz band gain"
 msgstr " 17200 Hz Frequenzverstärkung"
+
+msgid "Slideshow: time of a picture (s)"
+msgstr "Diashow: Anzeigedauer eines Bildes (s)"
+
+msgid "Sort the files"
+msgstr "Dateien sortieren"
+
+msgid "by name"
+msgstr "nach Name"
+
+msgid "by date"
+msgstr "nach Datum"
+
+msgid "Random play"
+msgstr "Zufallswiedergabe"
+
+msgid "Repeat"
+msgstr "Wiederholen"
 
 msgid "Video scaling factor (%)"
 msgstr "Skalierung (%)"
@@ -437,6 +452,12 @@ msgstr "Funktionen"
 
 msgid "hidden"
 msgstr "ausgeblendet"
+
+msgid "playlist"
+msgstr "Playliste"
+
+msgid "file"
+msgstr "Datei"
 
 msgid "closed"
 msgstr "geschlossen"
