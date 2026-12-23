@@ -305,7 +305,7 @@ public:
 	static cDrmDeviceControl *Control() { return m_pControl; } ///< get the current control (nullptr, if none)
 	static cDrmDevicePlayer *Player() { return m_pPlayer; }    ///< get the current player (nullptr, if none)
 	void Close(void) { m_closing = true; }                     ///< close the control (end of playback)
-	void ReturnToMenu(void) { m_returnToMenu = true; }         ///< show the mediaplayer menu at the started file after the replay
+	static cDrmDevicePlayer *StartFromMenu(const char *, cOutputDevice *, bool = false);
 
 private:
 	void ShowTimed(int = 0);

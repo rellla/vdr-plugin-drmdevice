@@ -356,11 +356,7 @@ eOSState cMediaCommandMenu::PlayFolder(bool random)
 		return osContinue;
 	}
 
-	cControl::Shutdown();
-	cDrmDeviceControl *control = new cDrmDeviceControl(m_path.c_str(), m_pDevice, true);
-	control->ReturnToMenu();
-	control->Player()->SetRandomPlay(random);
-	cControl::Launch(control);
+	cDrmDeviceControl::StartFromMenu(m_path.c_str(), m_pDevice, true)->SetRandomPlay(random);
 
 	return osEnd;
 }
@@ -539,13 +535,7 @@ eOSState cPlaylistEditMenu::ProcessKey(eKeys key)
 	switch (key) {
 		case kOk:
 		case kGreen:
-			cControl::Shutdown();
-			{
-				cDrmDeviceControl *control = new cDrmDeviceControl(m_path.c_str(), m_pDevice);
-				control->ReturnToMenu();
-				cControl::Launch(control);
-			}
-			cDrmDeviceControl::Player()->SetEntry(current);
+			cDrmDeviceControl::StartFromMenu(m_path.c_str(), m_pDevice)->SetEntry(current);
 			return osEnd;
 		case kYellow:
 			if (Interface->Confirm(tr("Remove the entry from the playlist?"))) {
