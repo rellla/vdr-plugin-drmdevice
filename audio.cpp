@@ -173,6 +173,12 @@ std::string cAudioStream::BuildChannelMapFilter(const AVChannelLayout &layout)
 		return "";
 	}
 
+	// e.g. a stream without channel positions ("NONE"), the channels keep their order
+	if (!LayoutIsValid(ff)) {
+		LOGDEBUG2(L_SOUND, "audio: %s: Skip channelmap filter, FFmpeg channel layout isn't valid: %s", __FUNCTION__, ffString.c_str());
+		return "";
+	}
+
 	if (LayoutsMatch(ff, alsa)) {
 		LOGDEBUG2(L_SOUND, "audio: %s: Skip channelmap filter, FFmpeg and Alsa channel layouts match: %s", __FUNCTION__, ffString.c_str());
 		return "";
