@@ -884,7 +884,7 @@ Mediaplayer
 The plugin has an integrated mediaplayer for audio and video files, pictures, playlists
 and VDR's recordings. Playback can be started with SVDRP PLAY or via the mediaplayer menu,
 which the main menu entry of the plugin opens (see MainMenuEntry): "Files" shows the files
-of the video directory (see below), "Playlists" shows the playlists to play, to edit or to
+of the video directory (or the folders of folders.conf, see below), "Playlists" shows the playlists to play, to edit or to
 delete them. While a playlist runs, the playlist opens at once. Back during a replay
 returns to the played file, also Stop and the end of a replay, which was started in the
 mediaplayer menu.
@@ -896,8 +896,8 @@ directory of the plugin (e.g. /etc/vdr/plugins/drmdevice/folders.conf), one per 
 	Music = /storage/music
 	/storage/pictures
 
-They follow "Playlists" in the mediaplayer menu, Back in their top folder returns to it.
-Only files of the video directory can be deleted.
+They replace "Files" in the mediaplayer menu, Back in their top folder returns to it. The
+video directory can be added as a folder, only its files can be deleted.
 
 The mediaplayer shows these files (by their extension): video files (avi, flv, m2ts, m4v,
 mkv, mov, mp4, mpeg, mpg, mts, ts, vob, webm, wmv), audio files (aac, ac3, dts, flac, m4a,
