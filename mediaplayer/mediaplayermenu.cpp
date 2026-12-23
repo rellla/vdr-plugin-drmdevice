@@ -683,7 +683,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				break;
 			}
 			if (m_shownMenu == ShownMediaMenu::Files && item && strcmp(item->Text(), "[..]"))
-				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text()));
+				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text(), m_pDevice));
 			break;
 		case kGreen:
 			if (m_shownMenu == ShownMediaMenu::Files) {

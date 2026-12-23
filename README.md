@@ -937,7 +937,7 @@ The file menu has these keys:
 	Ok/Play:       Play the file (continue at the stored position, a running replay is
 	               stopped) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
-	               playlist with it
+	               playlist with it, play the folder (in random order)
 	Green:         Play the file from the start
 	Yellow:        Delete the file or folder
 	Blue:          Info: size, date, duration, chapters, streams, the position, where the
@@ -951,7 +951,8 @@ deleted itself (not its target), and the files of a mounted file system in the f
 kept. A recording, which VDR records or replays at the moment, isn't deleted (also not as
 part of a folder). The deletion of a large folder may take some time.
 
-A folder adds its media files and the media files of its sub folders to a playlist (a
+A folder adds its media files and the media files of its sub folders to a playlist or
+plays them without a playlist (a
 recording only with its first part, which plays the following parts, and without the
 pictures, e.g. the cover of an album). The playlists are
 stored in the plugin's config directory.

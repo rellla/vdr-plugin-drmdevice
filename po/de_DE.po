@@ -614,6 +614,12 @@ msgstr "Zu einer Playliste hinzufügen"
 msgid "New playlist"
 msgstr "Neue Playliste"
 
+msgid "Play the folder"
+msgstr "Ordner abspielen"
+
+msgid "Play the folder in random order"
+msgstr "Ordner zufällig abspielen"
+
 msgid "No playlists"
 msgstr "Keine Playlisten vorhanden"
 

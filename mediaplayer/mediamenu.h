@@ -27,22 +27,25 @@ class cOutputDevice;
 static constexpr eOSState osMediaMenuDone = osUser10;
 
 std::string MediaInfo(const std::string &);
+void CollectMediaFiles(const std::string &, std::vector<std::string> &);
 
 /**
  * Commands of a File
  *
  * Adds the file or the media files of the folder to a playlist or creates a
- * new playlist with them.
+ * new playlist with them. A folder is also played with its sub folders.
  *
  * @ingroup menu
  */
 class cMediaCommandMenu : public cOsdMenu {
 public:
-	explicit cMediaCommandMenu(const std::string &);
+	cMediaCommandMenu(const std::string &, cOutputDevice *);
 	virtual eOSState ProcessKey(eKeys);
 
 private:
 	std::string m_path;                                 ///< the file or folder
+	cOutputDevice *m_pDevice;                           ///< the device, which plays the folder
+	eOSState PlayFolder(bool);
 };
 
 /**

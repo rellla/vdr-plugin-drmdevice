@@ -85,7 +85,7 @@ static bool IsFollowingRecordingPart(const std::string &path)
  *
  * @ingroup menu
  */
-static void CollectMediaFiles(const std::string &folder, std::vector<std::string> &files)
+void CollectMediaFiles(const std::string &folder, std::vector<std::string> &files)
 {
 	struct dirent **entries;
 	int n = scandir(folder.c_str(), &entries, nullptr, alphasort);
@@ -292,13 +292,46 @@ std::string MediaInfo(const std::string &path)
  * Create the commands of a file or folder
  *
  * @param path       the file or folder
+ * @param device     the device, which plays a folder
  */
-cMediaCommandMenu::cMediaCommandMenu(const std::string &path)
+cMediaCommandMenu::cMediaCommandMenu(const std::string &path, cOutputDevice *device)
 	: cOsdMenu(trVDR("Commands")),
-	  m_path(path)
+	  m_path(path),
+	  m_pDevice(device)
 {
 	Add(new cOsdItem(hk(tr("Add to a playlist")), osUser1));
 	Add(new cOsdItem(hk(tr("New playlist")), osUser2));
+
+	struct stat sb;
+	if (stat(m_path.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
+		Add(new cOsdItem(hk(tr("Play the folder")), osUser3));
+		Add(new cOsdItem(hk(tr("Play the folder in random order")), osUser4));
+	}
+}
+
+/**
+ * Play the media files of the folder and its sub folders (a running replay is stopped)
+ *
+ * @param random     true: in random order, false: in the order of the folders
+ *
+ * @return           the state of the menu
+ */
+eOSState cMediaCommandMenu::PlayFolder(bool random)
+{
+	std::vector<std::string> files;
+	CollectMediaFiles(m_path, files);
+	if (files.empty()) {
+		Skins.Message(mtError, tr("No media files found!"));
+		return osContinue;
+	}
+
+	cControl::Shutdown();
+	cDrmDeviceControl *control = new cDrmDeviceControl(m_path.c_str(), m_pDevice, true);
+	control->ReturnToMenu();
+	control->Player()->SetRandomPlay(random);
+	cControl::Launch(control);
+
+	return osEnd;
 }
 
 /**
@@ -321,6 +354,10 @@ eOSState cMediaCommandMenu::ProcessKey(eKeys key)
 			return AddSubMenu(new cPlaylistSelectMenu(m_path));
 		case osUser2:
 			return AddSubMenu(new cPlaylistNameMenu(m_path));
+		case osUser3:
+			return PlayFolder(false);
+		case osUser4:
+			return PlayFolder(true);
 		default:
 			return state;
 	}
