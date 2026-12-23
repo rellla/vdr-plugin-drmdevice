@@ -962,6 +962,8 @@ void cDrmDevicePlayer::StorePlayMode(void)
 
 /**
  * Switch to the next repeat mode: off, playlist, file
+ *
+ * The mode is kept for the next playlists (only in the main thread).
  */
 void cDrmDevicePlayer::NextRepeatMode(void)
 {
@@ -976,6 +978,7 @@ void cDrmDevicePlayer::NextRepeatMode(void)
 			m_repeat = RepeatMode::Off;
 			break;
 	}
+	StorePlayMode();
 }
 
 /**
@@ -1008,11 +1011,14 @@ void cDrmDevicePlayer::SetEntry(int index)
 
 /**
  * Toggle the random play of the playlist
+ *
+ * The random play is kept for the next playlists (only in the main thread).
  */
 void cDrmDevicePlayer::ToggleRandomPlay(void)
 {
 	m_random = !m_random;
 	SetOrder();
+	StorePlayMode();
 }
 
 /**
@@ -1166,18 +1172,18 @@ void cDrmDevicePlayer::NextEntryOrEnd(void)
 }
 
 /**
- * Show the previous picture of the playlist or folder
+ * Continue with the previous entry of the playlist, if there is one
  */
-void cDrmDevicePlayer::PrevPicture(void)
+void cDrmDevicePlayer::SkipToPrevEntry(void)
 {
 	if (HasPrevEntry())
 		PrevEntry();
 }
 
 /**
- * Show the next picture of the playlist or folder
+ * Continue with the next entry of the playlist, if there is one
  */
-void cDrmDevicePlayer::NextPicture(void)
+void cDrmDevicePlayer::SkipToNextEntry(void)
 {
 	if (HasNextEntry())
 		NextEntry();
@@ -1813,16 +1819,17 @@ void cDrmDevicePlayer::CloseFile(void)
  */
 bool cDrmDevicePlayer::PlayFile(const char *url)
 {
+	bool picture = IsPictureFile(url);
+
 	m_stopFile = false;
-	if (IsPictureFile(url) && url[0] == '/')
+	if (picture && url[0] == '/')
 		m_rotation = std::max<int64_t>(cMediaResume(m_rotationFile, MAX_ROTATIONS).Get(url), 0);
-	m_pDevice->SetPictureRotation(IsPictureFile(url) ? m_rotation.load() : 0);
+	m_pDevice->SetPictureRotation(picture ? m_rotation.load() : 0);
 
 	if (!OpenFile(url))
 		return false;
 
 	// resume the replay of local files (like cDvbPlayer)
-	bool picture = IsPictureFile(url);
 	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/' && !picture;
 	cMediaResume resume(m_resumeFile);
 
@@ -2671,24 +2678,20 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 
 	switch (key) {
 		case k1:
-			if (m_pPlayer->HasPrevEntry())
-				m_pPlayer->PrevEntry();
+			m_pPlayer->SkipToPrevEntry();
 			break;
 		case k3:
-			if (m_pPlayer->HasNextEntry())
-				m_pPlayer->NextEntry();
+			m_pPlayer->SkipToNextEntry();
 			break;
 		case k2:
 			if (playlist) {
 				m_pPlayer->ToggleRandomPlay();
-				m_pPlayer->StorePlayMode();
 				message = m_pPlayer->IsRandomPlayActive() ? tr("Random: on") : tr("Random: off");
 			}
 			break;
 		case k5:
 			if (playlist) {
 				m_pPlayer->NextRepeatMode();
-				m_pPlayer->StorePlayMode();
 				message = RepeatModeText(m_pPlayer->GetRepeatMode());
 			}
 			break;
@@ -2717,7 +2720,7 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 	if (message) {
 		if (m_visible && m_pDisplayReplay)
 			m_pDisplayReplay->SetTitle(DisplayTitle().c_str());
-		m_message.Show(message, m_visible ? m_pDisplayReplay : nullptr);
+		ShowMessage(message);
 	}
 }
 
@@ -2748,6 +2751,32 @@ std::string cDrmDeviceControl::DisplayTitle(void)
 }
 
 /**
+ * End the replay
+ *
+ * @param menu        true: the mediaplayer menu shows the played file or playlist
+ *
+ * @return            osEnd
+ */
+eOSState cDrmDeviceControl::EndReplay(bool menu)
+{
+	Hide();
+	if (menu)
+		cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
+
+	return osEnd;
+}
+
+/**
+ * Show a message in the replay display or, if it is hidden, alone
+ *
+ * @param text        the message
+ */
+void cDrmDeviceControl::ShowMessage(const char *text)
+{
+	m_message.Show(text, m_visible ? m_pDisplayReplay : nullptr);
+}
+
+/**
  * Show the previous and the next entry of the playlist as message
  */
 void cDrmDeviceControl::ShowPrevNext(void)
@@ -2762,7 +2791,7 @@ void cDrmDeviceControl::ShowPrevNext(void)
 		text += (text.empty() ? "" : "  |  ") + std::string(*cString::sprintf(tr("Next: %s"), next->GetName().c_str()));
 
 	if (!text.empty())
-		m_message.Show(text.c_str(), m_visible ? m_pDisplayReplay : nullptr);
+		ShowMessage(text.c_str());
 }
 
 /**
@@ -3038,12 +3067,8 @@ cOsdObject *cDrmDeviceControl::GetInfo(void)
  */
 eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 {
-	if (m_closing || !m_pPlayer->IsActive()) {
-		Hide();
-		if (m_returnToMenu)
-			cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
-		return osEnd;
-	}
+	if (m_closing || !m_pPlayer->IsActive())
+		return EndReplay(m_returnToMenu);
 
 	CheckNewFile();
 
@@ -3080,16 +3105,16 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 				if (!(key & k_Release) && m_pPlayer->GetCurrentPlaylistEntry()) {
 					bool on = RAWKEY(key) == kPlayPause ? !m_pPlayer->IsSlideshow() : RAWKEY(key) == kPlay || RAWKEY(key) == kUp;
 					m_pPlayer->SetSlideshow(on);
-					m_message.Show(on ? tr("Slideshow on") : tr("Slideshow off"), m_visible ? m_pDisplayReplay : nullptr);
+					ShowMessage(on ? tr("Slideshow on") : tr("Slideshow off"));
 				}
 				return osContinue;
 			case kLeft:
 				if (!(key & k_Release))
-					m_pPlayer->PrevPicture();
+					m_pPlayer->SkipToPrevEntry();
 				return osContinue;
 			case kRight:
 				if (!(key & k_Release))
-					m_pPlayer->NextPicture();
+					m_pPlayer->SkipToNextEntry();
 				return osContinue;
 			case kGreen:
 			case kYellow:
@@ -3159,14 +3184,11 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			m_pPlayer->SkipSeconds(Setup.SkipSeconds);
 			break;
 		case kStop:
-			Hide();
-			if (m_returnToMenu)
-				cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
-			return osEnd;
+			return EndReplay(m_returnToMenu);
 		case kBlue:
 			m_pDevice->NextZoomLevel();
 			// unlike a queued message, it doesn't wait for a key (shown in the visible replay display)
-			m_message.Show(m_pDevice->ZoomLevelString(), m_visible ? m_pDisplayReplay : nullptr);
+			ShowMessage(m_pDevice->ZoomLevelString());
 			doShowMode = false;
 			break;
 		default:
@@ -3195,9 +3217,7 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 						Show();
 					break;
 				case kBack:
-					Hide();
-					cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
-					return osEnd;
+					return EndReplay(true);
 				default:
 					return osUnknown;
 			}

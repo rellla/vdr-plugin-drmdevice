@@ -613,6 +613,9 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		return osContinue;
 	}
 
+	// the playlist of the running mediaplayer
+	cDrmDevicePlayer *player = m_shownMenu == ShownMediaMenu::Playlist ? cDrmDeviceControl::Player() : nullptr;
+
 	switch (key) {
 		case kOk:
 			if (!item)                      // empty menu
@@ -621,8 +624,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				ParentFolder();
 				break;
 			}
-			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
-				cDrmDeviceControl::Control()->Player()->SetEntry(Current());
+			if (player) {
+				player->SetEntry(Current());
 //				PlayListMenu();
 				break;
 			}
@@ -640,9 +643,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			}
 			break;
 		case kRed:
-			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
-				cDrmDeviceControl::Control()->Player()->ToggleRandomPlay();
-				cDrmDeviceControl::Control()->Player()->StorePlayMode();
+			if (player) {
+				player->ToggleRandomPlay();
 				PlayListMenu();
 				break;
 			}
@@ -657,8 +659,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				}
 				break;
 			}
-			if (cDrmDeviceControl::Control())
-				cDrmDeviceControl::Control()->Player()->SkipSeconds(-60);
+			if (player)
+				player->SkipSeconds(-60);
 			break;
 		case kYellow:
 			if (m_shownMenu == ShownMediaMenu::Files) {
@@ -666,8 +668,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 					DeleteItem(item->Text());
 				return osContinue;
 			}
-			if (cDrmDeviceControl::Control())
-				cDrmDeviceControl::Control()->Player()->SkipSeconds(60);
+			if (player)
+				player->SkipSeconds(60);
 			break;
 		case kBlue:
 			if (m_shownMenu == ShownMediaMenu::Files) {
@@ -675,9 +677,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + item->Text()).c_str()));
 				return osContinue;
 			}
-			if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetCurrentPlaylistEntry()) {
-				cDrmDeviceControl::Control()->Player()->NextRepeatMode();
-				cDrmDeviceControl::Control()->Player()->StorePlayMode();
+			if (player) {
+				player->NextRepeatMode();
 				PlayListMenu();
 			}
 			break;
