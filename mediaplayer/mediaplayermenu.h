@@ -54,9 +54,6 @@ public:
 	static void OpenPlaylist(void);
 
 private:
-	static constexpr int FILES_ITEM = 0;                ///< index of the item "Files"
-	static constexpr int PLAYLISTS_ITEM = 1;            ///< index of the item "Playlists"
-	static constexpr int FOLDERS_ITEM = 2;              ///< index of the item of the first folder of folders.conf
 
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
@@ -64,7 +61,7 @@ private:
 	std::string m_lastItem;                             ///< last selected item (to select it again)
 	std::vector<sMediaFolder> m_folders;                ///< folders of folders.conf
 	std::string m_rootPath;                             ///< folder of the file menu, where Back returns to the menu with the files and the playlists
-	int m_rootItem = FILES_ITEM;                        ///< item of the root folder in the menu with the files and the playlists
+	int m_rootItem = 0;                                 ///< item of the root folder in the menu with the files and the playlists
 	ShownMediaMenu m_shownMenu = ShownMediaMenu::Main;  ///< the shown menu
 	cPlaylistEntry *m_pShownEntry = nullptr;            ///< playlist entry, which is selected in the playlist menu
 	static bool s_openMediaMenu;                        ///< true, if the next menu shall show the file of the stopped mediaplayer
@@ -81,6 +78,7 @@ private:
 	void FindFileMenu(const std::string &);
 	void ParentFolder(void);
 	void SetRoot(const std::string &);
+	int PlaylistsItem(void) { return m_folders.empty() ? 1 : static_cast<int>(m_folders.size()); } ///< index of the item "Playlists"
 	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);
 };

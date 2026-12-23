@@ -151,20 +151,22 @@ void cMediaplayerMenu::MediaMenu(const std::string &source)
 void cMediaplayerMenu::SetRoot(const std::string &path)
 {
 	m_rootPath = cVideoDirectory::Name();
-	m_rootItem = FILES_ITEM;
+	m_rootItem = 0;
 
 	for (size_t i = 0; i < m_folders.size(); i++) {
 		const std::string &folder = m_folders[i].path;
 		bool contains = path == folder || !path.compare(0, folder.size() + 1, folder + "/");
 		if (contains && folder.size() >= m_rootPath.size()) {
 			m_rootPath = folder;
-			m_rootItem = FOLDERS_ITEM + i;
+			m_rootItem = i;
 		}
 	}
 }
 
 /**
  * Create the menu with the files and the playlists
+ *
+ * The folders of folders.conf replace "Files" (the video directory).
  *
  * @param current    index of the selected item (-1: keep the selection)
  */
@@ -177,10 +179,11 @@ void cMediaplayerMenu::MainMenu(int current)
 	Clear();
 	SetHelp(nullptr);
 
-	Add(new cOsdItem(hk(tr(" Files")), osUser8));      // FILES_ITEM
-	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));  // PLAYLISTS_ITEM
-	for (const sMediaFolder &folder : m_folders)        // FOLDERS_ITEM
+	if (m_folders.empty())
+		Add(new cOsdItem(hk(tr(" Files")), osUser8));
+	for (const sMediaFolder &folder : m_folders)
 		Add(new cOsdItem(hk((" " + folder.name).c_str())));
+	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));
 
 	SetCurrent(Get(current));
 	Display();
@@ -574,7 +577,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlist && m_backToReplay)
 		return osEnd;
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Playlists) {
-		MainMenu(PLAYLISTS_ITEM);
+		MainMenu(PlaylistsItem());
 		return osContinue;
 	}
 
@@ -599,7 +602,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		return PlaylistsKey(key, item, state);
 
 	// a folder of folders.conf
-	int folder = Current() - FOLDERS_ITEM;
+	int folder = Current();
 	if (key == kOk && m_shownMenu == ShownMediaMenu::Main && folder >= 0 && folder < static_cast<int>(m_folders.size())) {
 		m_path = m_folders[folder].path;
 		m_lastItem.clear();
