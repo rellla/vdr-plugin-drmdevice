@@ -109,6 +109,7 @@ public:
 	uint64_t OsdWidth(void) { return m_userReqOsdWidth ? m_userReqOsdWidth : DisplayWidth(); }
 	/** get the osd height (user requested or display height) */
 	uint64_t OsdHeight(void) { return m_userReqOsdWidth ? m_userReqOsdHeight : DisplayHeight(); }
+	void ResetUserOsdSize(void) { m_userReqOsdWidth = m_userReqOsdHeight = 0; } ///< the osd gets the size of the display mode
 
 	uint32_t CrtcId(void) { return m_crtcId; }           ///< get the crtc id
 	int UseZpos(void) { return m_useZpos; }              ///< true, if the planes have a zpos property

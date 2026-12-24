@@ -262,7 +262,9 @@ The values are grouped like the sections of the setup menu.
 		     mode of 0 is used, e.g. 1920x1080i@25 for 1080i and the default
 		     3840x2160@50 for 720p, 1080p and 2160p
 		The setup menu also offers the modes of the display for a manual selection,
-		which isn't stored.
+		which isn't stored. If the osd plane can't scale (e.g. on some windows of
+		a rockchip display controller), the osd is created anew in the size of a
+		new display mode, a fixed osd resolution (-g) is replaced by it.
 
 	drmdevice.VideoSdAs1080i = 0
 		1 = 576i MPEG-2 is output as 1080i, if the display mode follows

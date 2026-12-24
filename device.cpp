@@ -163,6 +163,10 @@ void cOutputDevice::MainThreadHook(void)
 
 	UpdateReplayTempo();
 	m_statistics.Update();
+
+	// VDR shows an open menu again in the new osd size
+	if (m_osdSizeChanged.exchange(false))
+		cOsdProvider::UpdateOsdSize(true);
 }
 
 /**
@@ -1771,6 +1775,8 @@ void cOutputDevice::OsdDraw(int xi, int yi, int width, int height, int pitch,
 void cOutputDevice::SetOsdSize(int width, int height)
 {
 	std::lock_guard<std::mutex> lock(m_sizeMutex);
+	if (width != m_osdWidth || height != m_osdHeight)
+		m_osdSizeChanged = true;
 	m_osdWidth = width;
 	m_osdHeight = height;
 }
@@ -2306,6 +2312,16 @@ void cOutputDevice::HandleDisplayModeChange(const sDrmMode &mode)
 
 	m_pConfig->RequestedDrmMode = mode;
 	m_pRender->ReInitDisplayMode();
+
+	// create the osd in the size of the new display mode (see ReInitDisplayMode()): like at the detach,
+	// the state machine locked the OpenGL thread, which is stopped first (started again with the next osd)
+	if (m_pRender->OsdResizePending()) {
+#ifdef USE_GLES
+		if (m_pOsdProvider)
+			m_pOsdProvider->StopLockedOpenGlThread();
+#endif
+		m_pRender->ResizeOsd();
+	}
 }
 
 /**
