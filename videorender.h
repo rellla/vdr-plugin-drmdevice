@@ -186,6 +186,8 @@ public:
 	void Stop(void);
 	void Halt(void) { m_mutex.lock(); }                 ///< halt the display thread
 	void Resume(void) { m_mutex.unlock(); }             ///< resume the halted display thread
+	bool OsdResizePending(void) { return m_osdResizePending; } ///< true, if the osd has to be created in the size of the display mode
+	void ResizeOsd(void);
 
 	void SetVideoOutputPosition(const cRect &);
 	void SetOsdSize(int, int);
@@ -356,6 +358,10 @@ private:
 	cDrmBuffer *m_pCurrentlyDisplayed = nullptr;    ///< pointer to currently displayed DRM buffer
 	cDrmBuffer *m_pCurrentlyPipDisplayed = nullptr; ///< pointer to currently displayed DRM buffer
 	bool m_osdShown = false;            ///< set, if osd is shown currently
+	bool m_osdPlaneCanScale = true;     ///< false, if the osd plane can't scale the osd to the display mode
+	int m_osdWidth = 0;                 ///< width of the osd in the device
+	int m_osdHeight = 0;                ///< height of the osd in the device
+	bool m_osdResizePending = false;    ///< the osd plane can't show the osd in the display mode, it is created anew
 
 	std::atomic<bool> m_lastFrameHeld = false;             ///< the last frame of the previous stream stays on the screen (see HoldLastFrame())
 	std::atomic<bool> m_heldFrameReleaseRequested = false; ///< the decoder thread requests to release the held frame
@@ -415,6 +421,8 @@ private:
 	int SetPipBuffer(cDrmBuffer *);
 	int CommitBuffer(cDrmBuffer *, cDrmBuffer *);
 	void InitBuffers(void);
+	bool TestOsdPlaneScaling(void);
+	void SetSoftOsdPlane(drmModeAtomicReqPtr);
 	void DeleteBuffers(void);
 	void CreateGrabBuffers(bool);
 	bool FrameDropNecessary(int64_t, int64_t);

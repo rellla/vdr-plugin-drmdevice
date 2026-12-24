@@ -575,7 +575,7 @@ int cVideoRender::CommitBuffer(cDrmBuffer *buf, cDrmBuffer *pip)
 		modeSet |= MODESET_PIP;
 	}
 
-	// handle the osd plane
+	// handle the osd plane (not, while it can't be shown in the display mode)
 	if (!SetOsdBuffer(modeReq)) {
 		osdPlane->SetPlane(modeReq);
 		modeSet |= MODESET_OSD;
@@ -1621,6 +1621,8 @@ void cVideoRender::GetStats(int *duped, int *dropped, int *counter)
  */
 void cVideoRender::SetOsdSize(int width, int height)
 {
+	m_osdWidth = width;
+	m_osdHeight = height;
 	m_pDevice->SetOsdSize(width, height);
 }
 
@@ -1658,6 +1660,96 @@ void cVideoRender::SetDisplayMode(int idx)
 bool cVideoRender::CanHandleMode(sDrmMode *mode)
 {
 	return m_pDrmDevice->CanHandleMode(mode);
+}
+
+/**
+ * Set the osd plane with the buffer of the software osd at the start
+ *
+ * A scaled osd is set with the first drawing (see SetOsdBuffer()), the osd plane
+ * may not scale (see TestOsdPlaneScaling()).
+ *
+ * @param modeReq    atomic mode request
+ */
+void cVideoRender::SetSoftOsdPlane(drmModeAtomicReqPtr modeReq)
+{
+	cDrmPlane *osdPlane = m_pDrmDevice->OsdPlane();
+	osdPlane->SetParams(m_pDrmDevice->CrtcId(), m_pBufOsd->Id(),
+		0, 0, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight(),
+		0, 0, m_pBufOsd->Width(), m_pBufOsd->Height());
+
+	if (m_pBufOsd->Width() == m_pDrmDevice->DisplayWidth() && m_pBufOsd->Height() == m_pDrmDevice->DisplayHeight())
+		osdPlane->SetPlane(modeReq);
+	else
+		osdPlane->ClearPlane(modeReq);
+}
+
+/**
+ * Test, if the osd plane can scale the osd (e.g. not on all windows of a rockchip vop)
+ *
+ * @return true, if a scaled osd plane passes the atomic check (also, if the test can't be done)
+ */
+bool cVideoRender::TestOsdPlaneScaling(void)
+{
+	cDrmBuffer buf;
+	buf.Setup(m_pDrmDevice->Fd(), m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight(), DRM_FORMAT_ARGB8888, nullptr, false);
+	if (!buf.Id())
+		return true;
+
+	drmModeAtomicReqPtr modeReq = m_pDrmDevice->ModeAtomicAlloc();
+	if (!modeReq) {
+		buf.Destroy();
+		return true;
+	}
+
+	// half the size
+	cDrmPlane plane;
+	plane.SetId(m_pDrmDevice->OsdPlane()->GetId());
+	plane.FillProperties(m_pDrmDevice->Fd());
+	plane.SetParams(m_pDrmDevice->CrtcId(), buf.Id(),
+		0, 0, m_pDrmDevice->DisplayWidth() / 2, m_pDrmDevice->DisplayHeight() / 2,
+		0, 0, buf.Width(), buf.Height());
+	plane.SetPlane(modeReq);
+
+	bool canScale = m_pDrmDevice->ModeAtomicCommit(modeReq, DRM_MODE_ATOMIC_TEST_ONLY, nullptr) == 0;
+	LOGDEBUG2(L_DRM, "videorender: %s: osd plane %d %s", __FUNCTION__, plane.GetId(), canScale ? "can scale" : "can't scale");
+
+	m_pDrmDevice->ModeAtomicFree(modeReq);
+	plane.FreeProperties();
+	buf.Destroy();
+
+	return canScale;
+}
+
+/**
+ * Create the osd in the size of the display mode
+ *
+ * For an osd plane, which can't scale (see ReInitDisplayMode()). Only while
+ * the display thread is halted or not started and the OpenGL thread is
+ * stopped. The main thread tells VDR the new osd size.
+ */
+void cVideoRender::ResizeOsd(void)
+{
+#ifdef USE_GLES
+	if (!m_disableOglOsd) {
+		if (m_bo)
+			gbm_surface_release_buffer(m_pDrmDevice->GbmSurface(), m_bo);
+		m_bo = m_pNextBo = m_pOldBo = nullptr;
+		m_pBufOsd = nullptr;     // the drm buffer belongs to the buffer object
+
+		m_pDrmDevice->ExitEGL();
+		m_pDrmDevice->ExitGbm();
+		if (m_pDrmDevice->InitGbm() || m_pDrmDevice->InitEGL())
+			LOGERROR("videorender: %s: the osd can't be created in the new size", __FUNCTION__);
+	} else
+#endif
+	{
+		m_pBufOsd->Destroy();
+		m_pBufOsd->Setup(m_pDrmDevice->Fd(), m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight(), DRM_FORMAT_ARGB8888, nullptr, false);
+	}
+
+	SetOsdSize(m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight());
+	m_osdShown = false;
+	m_osdResizePending = false;
 }
 
 /**
@@ -1721,6 +1813,14 @@ void cVideoRender::ReInitDisplayMode(void)
 	videoPlane->SetPlane(modeReq);
 	if (m_pDrmDevice->HasPipPlane())
 		m_pDrmDevice->PipPlane()->ClearPlane(modeReq);
+
+	// an osd plane, which can't scale, needs an osd in the size of the display mode (see ResizeOsd())
+	// not GetOsdSize() of the device, it locks the state machine, which calls this
+	if (!m_osdPlaneCanScale && (m_osdWidth != static_cast<int>(m_pDrmDevice->OsdWidth()) || m_osdHeight != static_cast<int>(m_pDrmDevice->OsdHeight()))) {
+		m_pDrmDevice->OsdPlane()->ClearPlane(modeReq);
+		m_osdResizePending = true;
+		LOGINFO("videorender: the osd plane can't scale, the osd is created in %" PRIu64 "x%" PRIu64, m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight());
+	}
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
@@ -1787,19 +1887,11 @@ int cVideoRender::Init(void)
 	// We don't have the m_pBufOsd for OpenGL yet, so we can't set anything. Set src and FbId later when osd was drawn,
 	// but initially move the OSD behind the VIDEO
 #ifndef USE_GLES
-	osdPlane->SetParams(m_pDrmDevice->CrtcId(), m_pBufOsd->Id(),
-		0, 0, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight(),
-		0, 0, m_pBufOsd->Width(), m_pBufOsd->Height());
-
-	osdPlane->SetPlane(modeReq);
+	SetSoftOsdPlane(modeReq);
 #else
-	if (m_disableOglOsd) {
-		osdPlane->SetParams(m_pDrmDevice->CrtcId(), m_pBufOsd->Id(),
-			0, 0, m_pDrmDevice->DisplayWidth(), m_pDrmDevice->DisplayHeight(),
-			0, 0, m_pBufOsd->Width(), m_pBufOsd->Height());
-
-		osdPlane->SetPlane(modeReq);
-	} else
+	if (m_disableOglOsd)
+		SetSoftOsdPlane(modeReq);
+	else
 		osdPlane->ClearPlane(modeReq);
 #endif
 	if (m_pDrmDevice->UseZpos()) {
@@ -1834,6 +1926,15 @@ int cVideoRender::Init(void)
 	SetVblankReference();
 
 	m_osdShown = false;
+	m_osdPlaneCanScale = TestOsdPlaneScaling();
+
+	// a fixed osd resolution (-g) needs an osd plane, which can scale
+	if (!m_osdPlaneCanScale && (m_pDrmDevice->OsdWidth() != m_pDrmDevice->DisplayWidth() || m_pDrmDevice->OsdHeight() != m_pDrmDevice->DisplayHeight())) {
+		LOGWARNING("videorender: the osd plane can't scale, the osd resolution %" PRIu64 "x%" PRIu64 " is replaced by the display mode",
+			m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight());
+		m_pDrmDevice->ResetUserOsdSize();
+		ResizeOsd();
+	}
 
 	// init variables page flip
 	m_pDrmDevice->InitEvent();

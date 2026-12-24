@@ -341,6 +341,7 @@ private:
 
 	std::mutex m_sizeMutex;          ///< mutex to lock screen size (which is accessed by different threads)
 	std::mutex m_grabMutex;          ///< protects the grabber against a detach
+	std::atomic<bool> m_osdSizeChanged = false; ///< the main thread tells VDR the new osd size
 	std::atomic<bool> m_receivedAudio = false; ///< flag if audio packets have been received
 	std::atomic<bool> m_receivedVideo = false; ///< flag if video packets have been received
 	std::atomic<bool> m_receivedValidAudio = false; ///< flag if valid audio packets have been received
