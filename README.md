@@ -274,6 +274,14 @@ The values are grouped like the sections of the setup menu.
 		0 = 576i is deinterlaced (default)
 		The setup menu shows the setting only with such a display mode.
 
+	drmdevice.VideoOsdFollowsDisplayMode = 0
+		1 = the osd is created anew in the size of a new display mode, if the
+		    display mode follows the video (1, 2 or 3, see above), so it stays
+		    sharp, e.g. in a 1280x720 display mode (not with a fixed osd
+		    resolution -g)
+		0 = the osd keeps its size and is scaled to the display mode (default)
+		The setup menu shows the setting only with such a display mode.
+
 	drmdevice.ZoomLevel1 = 344
 	drmdevice.ZoomLevel2 = 125
 	drmdevice.ZoomLevel3 = 333

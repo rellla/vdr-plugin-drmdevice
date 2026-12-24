@@ -225,6 +225,9 @@ msgstr "Anzeigemodus Mediaplayer"
 msgid " Output 576i as 1080i"
 msgstr " 576i als 1080i ausgeben"
 
+msgid " OSD follows the display mode"
+msgstr " OSD folgt dem Bildschirmmodus"
+
 msgid "Enable fast channel switch"
 msgstr "Aktiviere schnelles Umschalten"
 
