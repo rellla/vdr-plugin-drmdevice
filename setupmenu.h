@@ -56,6 +56,7 @@ protected:
 	int m_cVideoEnableHDR;
 	int m_cVideoDisplayMode[DISPLAY_MODE_PLAYBACKS];
 	int m_cVideoSdAs1080i;
+	int m_cVideoOsdFollowsDisplayMode;
 	int m_cVideoChannelSwitchMode;
 	int m_cVideoKeepLastFrame;
 	int m_cZoomLevel[cDeviceConfig::ZOOM_LEVELS];
@@ -183,6 +184,7 @@ private:
 	void Create(int = KEEP_CURRENT);
 	void BuildDisplayModeList(void);                    ///< fill the display mode selection
 	bool FollowsInterlacedVideo(void);
+	bool FollowsVideo(void);
 	void BuildChannelSwitchModeList(void);              ///< fill the channel switch mode selection
 	bool StoreChanged(const char *, int &, int);
 	bool StoreChanged(const char *, bool &, int);

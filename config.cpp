@@ -59,6 +59,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "VideoDisplayModeReplay")){ ConfigVideoDisplayMode[DISPLAY_MODE_REPLAY] = DisplayModeValue(value);
 	} else if (!strcasecmp(name, "VideoDisplayModeMediaplayer")) { ConfigVideoDisplayMode[DISPLAY_MODE_MEDIAPLAYER] = DisplayModeValue(value);
 	} else if (!strcasecmp(name, "VideoSdAs1080i"))        { ConfigVideoSdAs1080i = atoi(value) ? 1 : 0;
+	} else if (!strcasecmp(name, "VideoOsdFollowsDisplayMode")) { ConfigVideoOsdFollowsDisplayMode = atoi(value) ? 1 : 0;
 	} else if (!strcasecmp(name, "VideoChannelSwitchMode")){ ConfigVideoChannelSwitchMode = atoi(value);
 	} else if (!strcasecmp(name, "VideoKeepLastFrame"))    { ConfigVideoKeepLastFrame = atoi(value) ? 1 : 0;
 	} else if (!strncasecmp(name, "ZoomLevel", 9) && name[9] >= '1' && name[9] < '1' + ZOOM_LEVELS && !name[10]) {

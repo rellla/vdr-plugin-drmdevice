@@ -1856,12 +1856,14 @@ void cVideoRender::ReInitDisplayMode(void)
 	if (m_pDrmDevice->HasPipPlane())
 		m_pDrmDevice->PipPlane()->ClearPlane(modeReq);
 
-	// an osd plane, which can't scale, needs an osd in the size of the display mode (see ResizeOsd())
+	// an osd plane, which can't scale, or the setup needs an osd in the size of the display mode (see ResizeOsd())
 	// not GetOsdSize() of the device, it locks the state machine, which calls this
-	if (!m_osdPlaneCanScale && (m_osdWidth != static_cast<int>(m_pDrmDevice->OsdWidth()) || m_osdHeight != static_cast<int>(m_pDrmDevice->OsdHeight()))) {
+	if ((!m_osdPlaneCanScale || m_pConfig->ConfigVideoOsdFollowsDisplayMode) &&
+	    (m_osdWidth != static_cast<int>(m_pDrmDevice->OsdWidth()) || m_osdHeight != static_cast<int>(m_pDrmDevice->OsdHeight()))) {
 		m_pDrmDevice->OsdPlane()->ClearPlane(modeReq);
 		m_osdResizePending = true;
-		LOGINFO("videorender: the osd plane can't scale, the osd is created in %" PRIu64 "x%" PRIu64, m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight());
+		LOGINFO("videorender: the osd is created in %" PRIu64 "x%" PRIu64 " (%s)", m_pDrmDevice->OsdWidth(), m_pDrmDevice->OsdHeight(),
+			m_osdPlaneCanScale ? "follows the display mode" : "the osd plane can't scale");
 	}
 
 	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {

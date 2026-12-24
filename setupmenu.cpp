@@ -198,6 +198,8 @@ void cDeviceSetupMenu::Create(int current)
 			m_displayModePtrs[DISPLAY_MODE_MEDIAPLAYER].size(), m_displayModePtrs[DISPLAY_MODE_MEDIAPLAYER].data()));
 		if (FollowsInterlacedVideo())
 			Add(new cMenuEditBoolItem(tr(" Output 576i as 1080i"), &m_cVideoSdAs1080i));
+		if (FollowsVideo())
+			Add(new cMenuEditBoolItem(tr(" OSD follows the display mode"), &m_cVideoOsdFollowsDisplayMode));
 		Add(new cMenuEditStraItem(tr("Enable fast channel switch"), &m_cVideoChannelSwitchMode, m_channelSwitchModePtrs.size(), m_channelSwitchModePtrs.data()));
 		Add(new cMenuEditBoolItem(tr("Keep the last picture at a channel switch"), &m_cVideoKeepLastFrame));
 		for (int i = 0; i < cDeviceConfig::ZOOM_LEVELS; i++)
@@ -368,6 +370,7 @@ eOSState cDeviceSetupMenu::ProcessKey(eKeys key)
 	int old_cLogFFmpeg = m_cLogFFmpeg;
 	int old_cDecoderFallbackToSw = m_cDecoderFallbackToSw;
 	bool oldFollowsInterlacedVideo = FollowsInterlacedVideo();
+	bool oldFollowsVideo = FollowsVideo();
 
 	if (m_section == SECTION_OVERVIEW) {
 		// cMenuSetupPage would store the settings and close the menu with OK
@@ -420,7 +423,8 @@ eOSState cDeviceSetupMenu::ProcessKey(eKeys key)
 		    old_cLogDefault              != m_cLogDefault ||
 		    old_cLogFFmpeg               != m_cLogFFmpeg ||
 		    old_cDecoderFallbackToSw     != m_cDecoderFallbackToSw ||
-		    oldFollowsInterlacedVideo    != FollowsInterlacedVideo()) {
+		    oldFollowsInterlacedVideo    != FollowsInterlacedVideo() ||
+		    oldFollowsVideo              != FollowsVideo()) {
 
 			Create();	// update menu
 		}
@@ -438,6 +442,21 @@ bool cDeviceSetupMenu::FollowsInterlacedVideo(void)
 {
 	for (int mode : m_cVideoDisplayMode) {
 		if (mode == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED || mode == CONFIG_DISPLAY_MODE_INTERLACED_ONLY)
+			return true;
+	}
+
+	return false;
+}
+
+/**
+ * Check, if a display mode of the menu follows the video
+ *
+ * @return true, if a playback follows the video (then the osd can follow the display mode)
+ */
+bool cDeviceSetupMenu::FollowsVideo(void)
+{
+	for (int mode : m_cVideoDisplayMode) {
+		if (mode >= CONFIG_DISPLAY_MODE_FOLLOW_VIDEO && mode <= CONFIG_DISPLAY_MODE_INTERLACED_ONLY)
 			return true;
 	}
 
@@ -508,6 +527,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	for (int i = 0; i < DISPLAY_MODE_PLAYBACKS; i++)
 		m_cVideoDisplayMode[i] = m_pConfig->ConfigVideoDisplayMode[i];
 	m_cVideoSdAs1080i          = m_pConfig->ConfigVideoSdAs1080i;
+	m_cVideoOsdFollowsDisplayMode = m_pConfig->ConfigVideoOsdFollowsDisplayMode;
 	m_cVideoChannelSwitchMode  = m_pConfig->ConfigVideoChannelSwitchMode;
 	m_cVideoKeepLastFrame      = m_pConfig->ConfigVideoKeepLastFrame;
 	for (int i = 0; i < cDeviceConfig::ZOOM_LEVELS; i++)
@@ -752,6 +772,7 @@ void cDeviceSetupMenu::Store(void)
 			SetupStore("VideoDisplayMode");
 	}
 	StoreChanged("VideoSdAs1080i", m_pConfig->ConfigVideoSdAs1080i, m_cVideoSdAs1080i);
+	StoreChanged("VideoOsdFollowsDisplayMode", m_pConfig->ConfigVideoOsdFollowsDisplayMode, m_cVideoOsdFollowsDisplayMode);
 	if (StoreChanged("VideoChannelSwitchMode", m_pConfig->ConfigVideoChannelSwitchMode, m_cVideoChannelSwitchMode))
 		m_pDevice->SetChannelSwitchMode(static_cast<ChannelSwitchMode>(m_pConfig->ConfigVideoChannelSwitchMode));
 	StoreChanged("VideoKeepLastFrame", m_pConfig->ConfigVideoKeepLastFrame, m_cVideoKeepLastFrame);
