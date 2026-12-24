@@ -716,13 +716,8 @@ void cVideoRender::LogDroppedDuped(int64_t audioPtsMs, int64_t videoPtsMs, int a
  */
 bool cVideoRender::PageFlip(cDrmBuffer *buf, cDrmBuffer *pipBuf)
 {
+	// without a page flip, the caller finishes the buffers (see DisplayFrame())
 	if (CommitBuffer(buf, pipBuf) < 0) {
-		// no modesetting was done
-		if (buf && buf->frame)
-			av_frame_free(&buf->frame);
-		if (pipBuf && pipBuf->frame)
-			av_frame_free(&pipBuf->frame);
-
 		return false;
 	} else {
 		if (m_pDrmDevice->HandleEvent() != 0)
@@ -910,7 +905,6 @@ bool cVideoRender::DisplayFrame(void)
 	bool pageFlipDone = false;
 	if (drmBuffer) {
 		if (m_framePresentationCounter == 0) {
-			// the frame of the current buffer is already freed, if its page flip failed,
 			// a held frame belongs to the previous stream
 			if (!m_lastFrameHeld && m_pCurrentlyDisplayed && m_pCurrentlyDisplayed->frame) {
 				int64_t interFrameGapMs = std::abs(PtsToMs(drmBuffer->frame->pts - m_pCurrentlyDisplayed->frame->pts));
@@ -998,13 +992,18 @@ bool cVideoRender::DisplayFrame(void)
 			m_displayOneFrameThenPause = false;
 		}
 
-		if (m_pCurrentlyDisplayed)
-			m_pCurrentlyDisplayed->PresentationFinished();
+		// The current buffer stays on the screen, if the page flip failed. Its frame
+		// keeps the DMA-BUF, which the decoder would reuse for a buffer in the queue.
+		if (pageFlipDone) {
+			if (m_pCurrentlyDisplayed)
+				m_pCurrentlyDisplayed->PresentationFinished();
 
-		m_lastFrameHeld = false;    // the held frame was destroyed after use
+			m_lastFrameHeld = false;    // the held frame was destroyed after use
+			m_pCurrentlyDisplayed = drmBuffer;
+		} else
+			drmBuffer->PresentationFinished();
+
 		m_lastFrameWasDropped = false;
-		m_pCurrentlyDisplayed = drmBuffer;
-
 		m_drmBufferQueue.Pop();
 	} else if (m_pCurrentlyDisplayed && !m_videoPlaybackPaused && !m_lastFrameHeld) {
 		// display the current frame again in trick speed mode or for A/V syncing
@@ -1014,7 +1013,9 @@ bool cVideoRender::DisplayFrame(void)
 		pageFlipDone = PageFlip(NULL, pipBuffer);
 	}
 
-	if (pipBuffer) {
+	if (pipBuffer && !pageFlipDone) {
+		pipBuffer->PresentationFinished();
+	} else if (pipBuffer) {
 		if (m_pCurrentlyPipDisplayed && m_pCurrentlyPipDisplayed != pipBuffer)
 			m_pCurrentlyPipDisplayed->PresentationFinished();
 
