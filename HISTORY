@@ -424,3 +424,67 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
 - The video is paused in the stop state: a channel switch before the first
   frame of a fast channel switch sent a buffer underrun event with every
   vblank.
+
+2026-12-24: Version 2.6.0
+
+- New setting VideoSdAs1080i: 576i MPEG-2 is output as 1080i, if the
+  display mode follows interlaced video, so the display deinterlaces it and
+  the mode stays at 1920x1080i like with the HD channels.
+- The color encoding (BT.601/BT.709) and the range of the video plane are
+  taken from the frame, SD video and pictures got BT.709 and the limited
+  range before.
+- The HDR metadata is set together with the color space, so the display
+  switches only once.
+- The connector gets the SDR defaults at the start, it kept the HDR
+  metadata and the color space of another program.
+- The max bpc of the connector is set to 12 for HDR and 8 for SDR, some
+  drivers output HDR with 8 bit only otherwise.
+- Fixed silent audio for a stream without channel positions (e.g. "2
+  channels"), the channel map is skipped for it.
+- Fixed a crash after a failed page flip: the frame of the current buffer
+  was freed twice.
+- Fixed races with a detach: the output objects could be deleted, while
+  another thread used them (osd, grab, video size, volume, passthrough,
+  statistics, setup), and an OpenGL thread could be started, while the
+  detach stopped it.
+- The plugin stop stops the replay before the detach, a running
+  mediaplayer crashed at the exit of VDR.
+- The trace times count from a discontinuity of the video pts.
+- An OSD plane, which can't scale (e.g. on a rockchip vop), gets an OSD in
+  the size of a new display mode, also instead of a fixed OSD resolution
+  (-g). The OSD stayed away and the video stuttered before.
+- New setting VideoOsdFollowsDisplayMode: the OSD is created in the size
+  of a new display mode, if the display mode follows the video.
+- The main menu entry opens the mediaplayer, the functions of the plugin
+  or a selection of both (setup "Main menu entry", HideMainMenuEntry is
+  read as hidden).
+- The mediaplayer moved into its own directory and menu class.
+- Mediaplayer:
+  - Prev/Next jump to the start or the end of the file and to the chapters
+    (shown as marks in the replay display).
+  - Pictures are shown as a slideshow of their folder, Left/Right show the
+    previous/next picture, Play/Pause starts and stops the slideshow.
+  - Photos are turned upright by their EXIF orientation, Green/Yellow
+    rotate a picture, the rotation is stored.
+  - Random play shuffles the playlist, Blue switches the repeat mode
+    (off, all, file). Both are stored in setup.conf.
+  - A stopped playlist continues with its entry, Green plays it from the
+    start.
+  - A music file plays its folder, the commands (Red) of a folder play it
+    with its sub folders. The cover and the tags of a music file are shown.
+  - The replay display shows the position in the playlist, the random
+    play and the repeat mode, e.g. "[3/12 S R] Artist - Title". A message
+    shows the previous and the next entry.
+  - Digit keys: 0 shows the playlist, 1/3 previous/next entry, 2 random
+    play, 5 repeat mode, 4/6 chapters, 7/9 rotation, 8 slideshow.
+  - The Info key shows the info of the played file, with the year in the
+    date.
+  - The key 0 sorts the file menu by date.
+  - Further folders are listed in folders.conf and replace "Files".
+  - SubRip subtitles (srt) next to the file are offered as subtitle track.
+  - A replay of the menu returns to the menu at its end, a selected file
+    replaces a running replay.
+  - A file, which can't be played, is reported.
+  - A ts file starts faster, the video of an avi file isn't black anymore.
+  - The mediaplayer has its own setup section, SlideshowSeconds is renamed
+    to MediaplayerSlideshowSeconds.
