@@ -164,9 +164,10 @@ void cOutputDevice::MainThreadHook(void)
 	UpdateReplayTempo();
 	m_statistics.Update();
 
-	// VDR shows an open menu again in the new osd size
+	// VDR shows an open menu again in the new osd size (not forced: it creates the fonts
+	// anew, while a skin may draw with them, e.g. the channel display at the start)
 	if (m_osdSizeChanged.exchange(false))
-		cOsdProvider::UpdateOsdSize(true);
+		cOsdProvider::UpdateOsdSize();
 }
 
 /**
@@ -1775,7 +1776,8 @@ void cOutputDevice::OsdDraw(int xi, int yi, int width, int height, int pitch,
 void cOutputDevice::SetOsdSize(int width, int height)
 {
 	std::lock_guard<std::mutex> lock(m_sizeMutex);
-	if (width != m_osdWidth || height != m_osdHeight)
+	// not the first size at the start, VDR gets it anyway
+	if (m_osdWidth && (width != m_osdWidth || height != m_osdHeight))
 		m_osdSizeChanged = true;
 	m_osdWidth = width;
 	m_osdHeight = height;
