@@ -78,10 +78,15 @@ cOsd *cDeviceOsdProvider::CreateOsd(int left, int top, uint level)
 		return m_pOsd = new cSoftOsd(left, top, level, m_pDevice);
 	}
 
-	if (StartOpenGlThread()) {
+	std::shared_ptr<cOglThread> oglThread = StartOpenGlThread();
+	if (oglThread) {
 		LOGDEBUG2(L_OSD, "osdprovider: %s: %d, %d, %d, using OpenGL OSD support", __FUNCTION__, left, top, level);
-		return m_pOsd = new cOglOsd(left, top, level, m_pOglThread, m_pDevice);
+		return m_pOsd = new cOglOsd(left, top, level, oglThread, m_pDevice);
 	}
+
+	// detached meanwhile
+	if (m_pDevice->IsDetached())
+		return m_pOsd = new cDummyOsd(left, top, level);
 
 	LOGDEBUG("osdprovider: %s: %d, %d, %d, OpenGL failed, using software rendering", __FUNCTION__, left, top, level);
 	m_pDevice->SetDisableOglOsd();
@@ -111,17 +116,25 @@ void cDeviceOsdProvider::OsdSizeChanged(void) {
 /**
  * Start the OpenGL thread
  *
- * @return true, if the thread runs
+ * A state change can't stop the thread meanwhile (see LockOpenGlThread()).
+ *
+ * @return the running thread (nullptr, if it can't be started or the device is detached)
  */
-bool cDeviceOsdProvider::StartOpenGlThread(void) {
+std::shared_ptr<cOglThread> cDeviceOsdProvider::StartOpenGlThread(void) {
 	if (m_pDevice->OglOsdIsDisabled()) {
 		LOGDEBUG2(L_OPENGL, "osdprovider: %s: OpenGL OSD disabled, OpenGL worker thread NOT started", __FUNCTION__);
-		return false;
+		return nullptr;
 	}
+
+	std::lock_guard<std::mutex> lock(m_oglMutex);
+
+	// there is no renderer to start the OpenGL thread, if the device is detached
+	if (m_pDevice->IsDetached())
+		return nullptr;
 
 	if (m_pOglThread.get()) {
 		if (m_pOglThread->Active()) {
-			return true;
+			return m_pOglThread;
 		}
 		m_pOglThread.reset();
 	}
@@ -132,27 +145,19 @@ bool cDeviceOsdProvider::StartOpenGlThread(void) {
 
 	if (m_pOglThread->Active()) {
 		LOGINFO("OpenGL worker thread started");
-		return true;
+		return m_pOglThread;
 	}
 
 	LOGDEBUG2(L_OPENGL, "osdprovider: %s: OpenGL worker thread NOT started", __FUNCTION__);
-	return false;
-}
-
-/**
- * Initiate a stop of the OpenGL thread without waiting
- */
-void cDeviceOsdProvider::RequestStopOpenGlThread(void) {
-	if (m_pOglThread) {
-		LOGDEBUG2(L_OPENGL, "osdprovider: %s: request stopping OpenGL worker thread", __FUNCTION__);
-		m_pOglThread->RequestStop();
-	}
+	return nullptr;
 }
 
 /**
  * Stop the OpenGL thread and cancel it if necessary
  */
 void cDeviceOsdProvider::StopOpenGlThread(void) {
+	std::lock_guard<std::mutex> lock(m_oglMutex);
+
 	if (m_pOglThread) {
 		LOGDEBUG2(L_OPENGL, "osdprovider: %s: stop OpenGL worker thread", __FUNCTION__);
 		m_pOglThread->Stop();
@@ -161,28 +166,52 @@ void cDeviceOsdProvider::StopOpenGlThread(void) {
 }
 
 /**
- * Lock the OpenGL thread
+ * Lock the OpenGL thread for a state change
  *
- * @return true, if the thread was locked (it has to be unlocked)
+ * The thread can't be started or stopped by others until UnlockOpenGlThread().
+ * A running thread waits before its next command, which calls OsdDraw().
  */
-bool cDeviceOsdProvider::LockOpenGlThread(void) {
-	if (m_pOglThread) {
-		LOGDEBUG2(L_OPENGL, "osdprovider: %s: lock OpenGL worker thread", __FUNCTION__);
-		m_pOglThread->LockOutputFb();
-		return true;
-	}
+void cDeviceOsdProvider::LockOpenGlThread(void) {
+	m_oglMutex.lock();
 
-	return false;
+	m_pLockedOglThread = m_pOglThread;
+	if (m_pLockedOglThread) {
+		LOGDEBUG2(L_OPENGL, "osdprovider: %s: lock OpenGL worker thread", __FUNCTION__);
+		m_pLockedOglThread->LockOutputFb();
+	}
 }
 
 /**
- * Unlock the OpenGL thread
+ * Stop the OpenGL thread, which is locked by LockOpenGlThread()
+ *
+ * The thread is stopped first and continued then, so it skips its waiting
+ * command. We need to keep this order to prevent a deadlock!
+ */
+void cDeviceOsdProvider::StopLockedOpenGlThread(void) {
+	if (!m_pOglThread)
+		return;
+
+	LOGDEBUG2(L_OPENGL, "osdprovider: %s: stop OpenGL worker thread", __FUNCTION__);
+	m_pOglThread->RequestStop();
+	if (m_pLockedOglThread) {
+		m_pLockedOglThread->UnlockOutputFb();
+		m_pLockedOglThread.reset();
+	}
+	m_pOglThread->Stop();
+	m_pOglThread.reset();
+}
+
+/**
+ * Unlock the OpenGL thread after a state change
  */
 void cDeviceOsdProvider::UnlockOpenGlThread(void) {
-	if (m_pOglThread) {
+	if (m_pLockedOglThread) {
 		LOGDEBUG2(L_OPENGL, "osdprovider: %s: unlock OpenGL worker thread", __FUNCTION__);
-		m_pOglThread->UnlockOutputFb();
+		m_pLockedOglThread->UnlockOutputFb();
+		m_pLockedOglThread.reset();
 	}
+
+	m_oglMutex.unlock();
 }
 
 /**
@@ -198,9 +227,9 @@ void cDeviceOsdProvider::UnlockOpenGlThread(void) {
  */
 int cDeviceOsdProvider::StoreImageData(const cImage &Image)
 {
-	// there is no renderer to start the OpenGL thread, if the device is detached
-	if (!m_pDevice->IsDetached() && StartOpenGlThread()) {
-		int imgHandle = m_pOglThread->StoreImage(Image);
+	std::shared_ptr<cOglThread> oglThread = StartOpenGlThread();
+	if (oglThread) {
+		int imgHandle = oglThread->StoreImage(Image);
 		if (imgHandle)
 			return imgHandle;
 	}
@@ -232,8 +261,14 @@ void cDeviceOsdProvider::DropImageData(int imgHandle)
 		return;
 	}
 
+	std::shared_ptr<cOglThread> oglThread;
+	{
+		std::lock_guard<std::mutex> lock(m_oglMutex);
+		oglThread = m_pOglThread;
+	}
+
 	// the images of a stopped OpenGL thread are already deleted
-	if (m_pOglThread)
-		m_pOglThread->DropImageData(imgHandle);
+	if (oglThread)
+		oglThread->DropImageData(imgHandle);
 }
 #endif
