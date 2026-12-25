@@ -352,13 +352,15 @@ uchar *cOutputDevice::GrabImage(int &size, bool jpeg, int quality, int width, in
 		return nullptr;
 	}
 
-	if (IsDetached())
-		return nullptr;
-
-	if (m_pGrab->IsActive()) {
-		LOGWARNING("device: %s: wait for the last grab to be finished - skip!", __FUNCTION__);
+	// a detach waits for the grab, before it deletes the grabber and the renderer
+	std::unique_lock<std::mutex> lock(m_grabMutex, std::try_to_lock);
+	if (!lock.owns_lock() || (m_pGrab && m_pGrab->IsActive())) {
+		LOGWARNING("device: %s: wait for the last grab or the detach to be finished - skip!", __FUNCTION__);
 		return nullptr;
 	}
+
+	if (!m_pGrab)
+		return nullptr;
 
 	LOGDEBUG2(L_GRAB, "device: %s: %d, %d, %d, %dx%d", __FUNCTION__, size, jpeg, quality, width, height);
 

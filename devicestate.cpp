@@ -102,7 +102,6 @@ void cOutputDevice::LeaveState(State state)
 			m_pAudio = new cAudioStream(this);
 			m_pAudio->SetPassthroughMask(GetPassthroughSetting());  // the passthrough may have been toggled
 			m_pRender = new cVideoRender(this);
-			m_pGrab = new cGrabber(m_pRender);
 			m_pVideoStream = new cMainVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetMainOutputBuffer(), m_pConfig, std::bind(&cVideoRender::PushMainFrame, m_pRender, std::placeholders::_1));
 			m_pAudioDecoder = new cAudioDecoder(m_pAudio);
 			int err = m_pRender->Init(); // starts display thread
@@ -113,6 +112,10 @@ void cOutputDevice::LeaveState(State state)
 				break;
 			}
 			m_pVideoStream->StartDecoder(); // starts decoding thread
+			{
+				std::lock_guard<std::mutex> lock(m_grabMutex);
+				m_pGrab = new cGrabber(m_pRender);
+			}
 			m_pPipStream = new cPipVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetPipOutputBuffer(), m_pConfig, std::bind(&cVideoRender::PushPipFrame, m_pRender, std::placeholders::_1));
 			m_pPipStream->StartDecoder(); // starts decoding thread
 			// Audio is init lazily (includes starting thread)
@@ -202,6 +205,9 @@ void cOutputDevice::EnterState(State state)
 			// resume the previously stopped threads
 			m_pVideoStream->Resume();
 			m_pRender->Resume();
+
+			// wait for a running grab (see GrabImage())
+			std::lock_guard<std::mutex> grabLock(m_grabMutex);
 
 			// now do the detach
 			m_pPipStream->Exit();
