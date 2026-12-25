@@ -209,17 +209,10 @@ void cOutputDevice::EnterState(State state)
 			m_pPipStream = nullptr;
 
 #ifdef USE_GLES
-			// The opengl thread was probably locked before cOglCmdCopyBufferToOutputFb::Execute().
-			// 1) set running to false
-			// 2) continue the thread (which will skip the waiting cmd->Execute())
-			// 3) do the real thread cancel and cleanup
-			// We need to keep this order to prevent a deadlock!
+			// The opengl thread was locked before cOglCmdCopyBufferToOutputFb::Execute() (see HaltOpenGlThread()).
 			// (There is no osd provider, if we are not the primary device.)
-			if (m_pOsdProvider) {
-				m_pOsdProvider->RequestStopOpenGlThread();
-				m_pOsdProvider->UnlockOpenGlThread();
-				m_pOsdProvider->StopOpenGlThread();
-			}
+			if (m_pOsdProvider)
+				m_pOsdProvider->StopLockedOpenGlThread();
 #endif
 			m_pRender->Exit(); // render must be stopped before videostream!
 			m_pVideoStream->Exit();
@@ -278,7 +271,11 @@ void cOutputDevice::ResumeVideoThreads(void)
  */
 bool cOutputDevice::HaltOpenGlThread(void)
 {
-	return m_pOsdProvider && m_pOsdProvider->LockOpenGlThread();
+	if (!m_pOsdProvider)
+		return false;
+
+	m_pOsdProvider->LockOpenGlThread();
+	return true;
 }
 
 /**

@@ -16,6 +16,7 @@
 
 #ifdef USE_GLES
 #include <memory>
+#include <mutex>
 #endif
 
 #include <vdr/osd.h>
@@ -38,20 +39,22 @@ public:
 	virtual cOsd * CreateOsd(int, int, uint);
 	virtual bool ProvidesTrueColor(void) { return true; }  ///< the osd supports true color
 #ifdef USE_GLES
-	void RequestStopOpenGlThread(void);
 	void StopOpenGlThread(void);
-	bool LockOpenGlThread(void);
+	void LockOpenGlThread(void);
+	void StopLockedOpenGlThread(void);
 	void UnlockOpenGlThread(void);
 	static const cImage *GetImageData(int ImageHandle);
 	void OsdSizeChanged(void);
 #endif
 
 private:
-	cOsd *m_pOsd = nullptr;                    ///< pointer to single OSD (currently not really used in cDeviceOsdProvider?)
-	cOutputDevice *m_pDevice;                  ///< pointer to the cOutputDevice object
+	cOsd *m_pOsd = nullptr;                          ///< pointer to single OSD (currently not really used in cDeviceOsdProvider?)
+	cOutputDevice *m_pDevice;                        ///< pointer to the cOutputDevice object
 #ifdef USE_GLES
-	std::shared_ptr<cOglThread> m_pOglThread;  ///< OpenGL OSD thread
-	bool StartOpenGlThread(void);
+	std::shared_ptr<cOglThread> m_pOglThread;        ///< OpenGL OSD thread
+	std::shared_ptr<cOglThread> m_pLockedOglThread;  ///< OpenGL OSD thread, which is locked by LockOpenGlThread()
+	std::mutex m_oglMutex;                           ///< protects m_pOglThread, locked by a state change (see LockOpenGlThread())
+	std::shared_ptr<cOglThread> StartOpenGlThread(void);
 #endif
 
 protected:
