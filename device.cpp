@@ -143,6 +143,10 @@ void cOutputDevice::Stop(void)
 {
 	LOGDEBUG("device: %s", __FUNCTION__);
 	m_statistics.Close();
+
+	// VDR stops the replay or the live tv (transfer) after the plugins
+	if (cDevice::Replaying())
+		StopReplay();
 	TriggerDetachEvent();
 }
 
