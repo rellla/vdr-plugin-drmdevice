@@ -481,6 +481,14 @@ int cVideoStream::SendPacket(AVPacket *avpkt)
 		LOGDEBUG2(L_CODEC, "videostream: %s: discontinuity detected in video PTS %s -> %s, force decoder flush", __FUNCTION__,
 			Timestamp2StringPts(m_lastDecodedPts), Timestamp2StringPts(avpkt->pts));
 
+		// the following trace times count from here, not from the last channel switch
+		if (!m_isPipStream) {
+			auto now = std::chrono::steady_clock::now();
+			LOGGER->SetChannelSwitchStartTime(now);
+			LOGGER->SetChannelSwitchDataReceivedTime(now);
+			LOGDEBUG2(L_AV_SYNC, "TRACE: discontinuity");
+		}
+
 		m_pDecoder->SendPacket(NULL);
 		m_lastDecodedPts = avpkt->pts;
 
