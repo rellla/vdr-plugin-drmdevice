@@ -1715,7 +1715,9 @@ void cOutputDevice::SetEnableOglOsd(void)
  */
 void cOutputDevice::OsdClose(void)
 {
-	if (IsDetached())
+	// a detach can't delete the renderer meanwhile
+	auto lock = m_pStateMachine->Lock();
+	if (m_pStateMachine->GetState() == State::DETACHED)
 		return;
 
 	m_pRender->OsdClear();
@@ -1736,7 +1738,9 @@ void cOutputDevice::OsdClose(void)
 void cOutputDevice::OsdDraw(int xi, int yi, int width, int height, int pitch,
 	const uint8_t * argb, int x, int y)
 {
-	if (IsDetached())
+	// a detach can't delete the renderer meanwhile
+	auto lock = m_pStateMachine->Lock();
+	if (m_pStateMachine->GetState() == State::DETACHED)
 		return;
 
 	m_pRender->OsdDraw(xi, yi, width, height, pitch, argb, x, y);
