@@ -230,6 +230,7 @@ public:
 	void Detach(void);
 	void Attach(void);
 	bool IsDetached(void) const;
+	std::unique_lock<std::mutex> LockAttached(void) const;
 	void ResetOsdProvider(void) { m_pOsdProvider = nullptr; } ///< forget the osd provider (deleted by VDR)
 	/** true, if the osd provider exists */
 	bool IsOsdProviderSet(void) const { return m_pOsdProvider != nullptr; }

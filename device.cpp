@@ -192,7 +192,8 @@ void cOutputDevice::SetReplaySpeed(int percent)
  */
 int cOutputDevice::GetReplayTempoPercent(void)
 {
-	if (IsDetached() || !m_pAudio)
+	auto attached = LockAttached();
+	if (!attached)
 		return 100;
 
 	return static_cast<int>(std::lround(m_pAudio->GetReplayTempo() * 100));
@@ -208,7 +209,7 @@ int cOutputDevice::GetReplayTempoPercent(void)
  */
 void cOutputDevice::UpdateReplayTempo(void)
 {
-	if (IsDetached() || !m_pAudio || !m_replayTempoTimer.TimedOut())
+	if (IsDetached() || !m_replayTempoTimer.TimedOut())
 		return;
 
 	m_replayTempoTimer.Set(REPLAY_TEMPO_CHECK_MS);
@@ -226,7 +227,13 @@ void cOutputDevice::UpdateReplayTempo(void)
 	    total - current > REPLAY_TEMPO_END_MARGIN_S * control->FramesPerSecond())
 		tempo = m_replaySpeed / 100.0;
 
-	m_pAudio->SetReplayTempo(tempo);
+	// only after the control lock: VDR calls the device, while it holds this lock
+	{
+		auto attached = LockAttached();
+		if (!attached)
+			return;
+		m_pAudio->SetReplayTempo(tempo);
+	}
 
 	// the buffered audio has the old tempo
 	if (m_restartReplay)
@@ -422,7 +429,8 @@ void cOutputDevice::SetVideoFormat(bool videoFormat16_9)
  */
 void cOutputDevice::GetVideoSize(int &width, int &height, double &aspectRatio)
 {
-	if (IsDetached()) { // return default values according to vdr docs
+	auto attached = LockAttached();
+	if (!attached) { // return default values according to vdr docs
 		width = 0;
 		height = 0;
 		aspectRatio = 1.0;
@@ -464,7 +472,8 @@ void cOutputDevice::GetOsdSize(int &width, int &height, double &aspectRatio)
  */
 void cOutputDevice::SetVolumeDevice(int volume)
 {
-	if (IsDetached())
+	auto attached = LockAttached();
+	if (!attached)
 		return;
 
 	LOGDEBUG("device: %s: %d", __FUNCTION__, volume);
@@ -519,7 +528,7 @@ bool cOutputDevice::SetPlayMode(ePlayMode play_mode)
 	case pmVideoOnly:
 		m_logPlaybackStart = true;
 		m_liveTv = Transferring();
-		if (!IsDetached())
+		if (auto attached = LockAttached())
 			SetDisplayModePlayback(m_liveTv ? DISPLAY_MODE_LIVE : m_mediaplayerActive ? DISPLAY_MODE_MEDIAPLAYER : DISPLAY_MODE_REPLAY);
 		LOGDEBUG2(L_AV_SYNC, "TRACE: +%5dms SetPlayMode()", (int)durationSinceChannelSwitchMs);
 		TriggerEvent(PlayEvent{});
@@ -1207,7 +1216,7 @@ void cOutputDevice::ChannelSwitch(const cDevice *device, int channelNum, bool li
 	m_zoomLevel = 0;
 
 	// the receiver may have been switched on meanwhile
-	if (!IsDetached())
+	if (auto attached = LockAttached())
 		m_pAudioDecoder->RetryPassthrough();
 }
 
@@ -1238,7 +1247,7 @@ void cOutputDevice::Replaying([[maybe_unused]]const cControl *control,
 	m_zoomLevel = 0;
 
 	// the receiver may have been switched on meanwhile
-	if (!IsDetached())
+	if (auto attached = LockAttached())
 		m_pAudioDecoder->RetryPassthrough();
 }
 
@@ -1251,7 +1260,7 @@ void cOutputDevice::Replaying([[maybe_unused]]const cControl *control,
  */
 void cOutputDevice::SetDisableDeint(void)
 {
-	if (m_pVideoStream)
+	if (auto attached = LockAttached())
 		m_pVideoStream->DisableDeint(m_pConfig->ConfigDisableDeint);
 }
 
@@ -1264,7 +1273,8 @@ void cOutputDevice::SetDisableDeint(void)
  */
 void cOutputDevice::SetDecoderFallbackToSw(bool enable)
 {
-	if (!m_pVideoStream)
+	auto attached = LockAttached();
+	if (!attached)
 		return;
 
 	if (enable)
@@ -1698,7 +1708,7 @@ int cOutputDevice::OglOsdIsDisabled(void)
 void cOutputDevice::SetDisableOglOsd(void)
 {
 	m_pConfig->ConfigDisableOglOsd = 1;
-	if (m_pRender)
+	if (auto attached = LockAttached())
 		m_pRender->DisableOglOsd();
 }
 
@@ -1708,7 +1718,7 @@ void cOutputDevice::SetDisableOglOsd(void)
 void cOutputDevice::SetEnableOglOsd(void)
 {
 	m_pConfig->ConfigDisableOglOsd = 0;
-	if (m_pRender)
+	if (auto attached = LockAttached())
 		m_pRender->EnableOglOsd();
 }
 #endif
@@ -1811,12 +1821,12 @@ void cOutputDevice::SetPassthroughOn(bool on)
 	LOGDEBUG("device: %s: passthrough %s", __FUNCTION__, on ? "on" : "off");
 
 	// in detached state the setting is applied with the attach
-	if (IsDetached())
+	auto attached = LockAttached();
+	if (!attached)
 		return;
 
 	m_pAudio->SetPassthroughMask(GetPassthroughSetting());
-	if (m_pAudioDecoder)
-		m_pAudioDecoder->UpdatePassthroughMask();
+	m_pAudioDecoder->UpdatePassthroughMask();
 }
 
 /**
@@ -1857,9 +1867,8 @@ void cOutputDevice::GetStats(int *duped, int *dropped, int *counter)
 	*duped = 0;
 	*dropped = 0;
 	*counter = 0;
-	if (m_pRender) {
+	if (auto attached = LockAttached())
 		m_pRender->GetStats(duped, dropped, counter);
-	}
 }
 
 /**
@@ -1877,7 +1886,8 @@ void cOutputDevice::GetStats(int *duped, int *dropped, int *counter)
  */
 bool cOutputDevice::GetAvOffsetMs(int &offsetMs)
 {
-	if (!m_pRender)
+	auto attached = LockAttached();
+	if (!attached)
 		return false;
 
 	int64_t syncOffsetMs = m_pRender->GetSyncOffsetMs();
@@ -2054,6 +2064,24 @@ bool cOutputDevice::IsDetached(void) const
 	auto lock = m_pStateMachine->Lock();
 
 	return m_pStateMachine->GetState() == State::DETACHED;
+}
+
+/**
+ * Lock the state machine, if the device is attached
+ *
+ * A detach can't delete the output objects, while the lock is held. Not for
+ * the state machine and the threads, which it halts (decoder, render), and
+ * not around IsDetached().
+ *
+ * @return the lock (it owns nothing, if the device is detached)
+ */
+std::unique_lock<std::mutex> cOutputDevice::LockAttached(void) const
+{
+	auto lock = m_pStateMachine->Lock();
+	if (m_pStateMachine->GetState() == State::DETACHED)
+		lock.unlock();
+
+	return lock;
 }
 
 /*********************************************************************

@@ -888,7 +888,8 @@ void cDeviceSetupMenu::Store(void)
 	//
 	// They only exist in attached state, the setup menu may still be open after a detach
 	// (e.g. via SVDRP). On the next attach, they are created with the settings of the config.
-	if (m_pDevice->IsDetached())
+	auto attached = m_pDevice->LockAttached();
+	if (!attached)
 		return;
 
 	if (hdrChanged)
