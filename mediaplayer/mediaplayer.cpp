@@ -1870,9 +1870,11 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 		slideshowRunning = m_slideshow;
 
 		bool sleep;
+		bool trickMode;
 		{
 			LOCK_THREAD;
 			sleep = !Feed();
+			trickMode = m_playMode == pmFast || m_playMode == pmSlow;
 
 			if (CheckBeginEnd()) {
 				ended = true;
@@ -1884,6 +1886,8 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 
 		if (sleep)
 			cCondWait::SleepMs(m_playMode == pmPause || m_playMode == pmStill ? 10 : 3);
+		else if (trickMode)
+			cCondWait::SleepMs(1);    // the keys need the thread lock between the trick frames
 	}
 
 	// a file, which was played to the end, starts at the beginning next time
