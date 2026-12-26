@@ -488,3 +488,10 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
   - A ts file starts faster, the video of an avi file isn't black anymore.
   - The mediaplayer has its own setup section, SlideshowSeconds is renamed
     to MediaplayerSlideshowSeconds.
+
+2026-12-26: Version 2.6.1
+
+- The mediaplayer reacts to the keys in fast forward/backward again, a
+  file from a network share blocked them.
+- Fixed a missing text of the channel display after the start: the osd
+  size isn't forced to VDR anymore, which created its fonts anew.
