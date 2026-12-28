@@ -39,6 +39,8 @@
 bool cMediaplayerMenu::s_openMediaMenu = false;          ///< open the file menu of the stopped mediaplayer
 std::string cMediaplayerMenu::s_mediaSource;             ///< file or playlist of the stopped mediaplayer
 bool cMediaplayerMenu::s_openPlaylist = false;           ///< open the playlist for the key 0 of the replay
+bool cMediaplayerMenu::s_openMusicMenu = false;          ///< open the selection of the music to the pictures
+std::string cMediaplayerMenu::s_musicSource;             ///< last selected music to the pictures
 
 /**
  * Create the mediaplayer menu
@@ -56,6 +58,10 @@ cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
 {
 	if (!atOnce) {
 		MainMenu();
+	} else if (s_openMusicMenu && cDrmDeviceControl::Control()) {
+		m_selectMusic = true;
+		SetTitle(tr("Music to the pictures"));
+		MediaMenu(s_musicSource);
 	} else if (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry()) {
 		LOGDEBUG2(L_MEDIA, "mediaplayer: %s: pointer to cDrmDeviceControl exist.", __FUNCTION__);
 		m_backToReplay = s_openPlaylist;
@@ -67,6 +73,7 @@ cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
 		MainMenu();
 	}
 	s_openPlaylist = false;
+	s_openMusicMenu = false;
 }
 
 /**
@@ -76,7 +83,7 @@ cMediaplayerMenu::cMediaplayerMenu(cOutputDevice *device, bool atOnce)
  */
 bool cMediaplayerMenu::OpensAtOnce(void)
 {
-	return s_openMediaMenu || (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry());
+	return s_openMediaMenu || s_openMusicMenu || (cDrmDeviceControl::Control() && cDrmDeviceControl::Control()->Player()->GetFirstPlaylistEntry());
 }
 
 /**
@@ -103,6 +110,17 @@ void cMediaplayerMenu::OpenMediaMenu(const char *source)
 void cMediaplayerMenu::OpenPlaylist(void)
 {
 	s_openPlaylist = true;
+	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Open the selection of the music to the pictures (key Red of the replay)
+ *
+ * Back returns to the replay.
+ */
+void cMediaplayerMenu::OpenMusicMenu(void)
+{
+	s_openMusicMenu = true;
 	cRemote::CallPlugin(PLUGIN_NAME_I18N);
 }
 
@@ -186,6 +204,7 @@ void cMediaplayerMenu::MainMenu(int current)
 	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));
 
 	SetCurrent(Get(current));
+	SetMusicHelp();
 	Display();
 }
 
@@ -249,6 +268,7 @@ void cMediaplayerMenu::SelectPlaylistMenu(int current)
 
 	SetCurrent(Get(std::min(current, Count() - 1)));
 	SetHelp(trVDR("Button$Edit"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
+	SetMusicHelp();
 	Display();
 }
 
@@ -332,6 +352,7 @@ void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 		Add(new cOsdItem(entry.name.c_str()), m_lastItem == entry.name);
 
 	SetHelp(trVDR("Button$Commands"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
+	SetMusicHelp();
 	Display();
 }
 
@@ -528,6 +549,71 @@ void cMediaplayerMenu::DeleteItem(const char *name)
 }
 
 /**
+ * Set the color keys of the selection of the music to the pictures
+ *
+ * Yellow stops the music, Blue shows the info.
+ */
+void cMediaplayerMenu::SetMusicHelp(void)
+{
+	if (!m_selectMusic)
+		return;
+
+	cDrmDevicePlayer *player = cDrmDeviceControl::Player();
+	SetHelp(nullptr, nullptr, player && player->HasMusic() ? tr("Music off") : nullptr,
+		m_shownMenu == ShownMediaMenu::Main ? nullptr : trVDR("Button$Info"));
+}
+
+/**
+ * Handle a key of the selection of the music to the pictures
+ *
+ * Ok plays a music file and the following music files of its folder or the
+ * music files of a playlist to the pictures. Yellow stops the music. The
+ * keys, which would stop the pictures or change files, are ignored.
+ *
+ * @param key        the key
+ * @param item       the selected item (nullptr, if the menu is empty)
+ *
+ * @return           the state of the menu (osUnknown: handle the key as usual)
+ */
+eOSState cMediaplayerMenu::MusicKey(eKeys key, cOsdItem *item)
+{
+	cDrmDevicePlayer *player = cDrmDeviceControl::Player();
+
+	switch (key) {
+		case kOk:
+		case kPlay:
+			if (!item || m_shownMenu == ShownMediaMenu::Main)
+				return osUnknown;
+			if (m_shownMenu == ShownMediaMenu::Playlists || IsAudioFile(item->Text()) || cPlaylist::IsPlaylist(item->Text())) {
+				s_musicSource = m_path + "/" + item->Text();
+				if (player)
+					player->SetMusic(s_musicSource);
+				return osEnd;
+			}
+			if (IsMediaFile(item->Text())) {
+				Skins.Message(mtError, tr("No music file"));
+				return osContinue;
+			}
+			return key == kOk ? osUnknown : osContinue;    // Ok opens a folder
+		case kYellow:
+			if (player && player->HasMusic()) {
+				player->SetMusic("");
+				return osEnd;
+			}
+			return osContinue;
+		case kBlue:
+			return m_shownMenu == ShownMediaMenu::Main ? osContinue : osUnknown;
+		case kRed:
+		case kGreen:
+			return osContinue;
+		case kBack:
+			return m_shownMenu == ShownMediaMenu::Main ? osEnd : osUnknown;
+		default:
+			return osUnknown;
+	}
+}
+
+/**
  * Handle key event
  *
  * @param key       key event
@@ -552,8 +638,16 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	if (key == kNone)
 		UpdatePlayListMenu();
 
+	item = (cOsdItem *) Get(Current());
+
+	if (m_selectMusic) {
+		state = MusicKey(key, item);
+		if (state != osUnknown)
+			return state;
+	}
+
 	// the color keys have other functions in the file and playlist menus
-	if (m_shownMenu == ShownMediaMenu::Main || m_hotkeyState != HotkeyState::Initial) {
+	if (!m_selectMusic && (m_shownMenu == ShownMediaMenu::Main || m_hotkeyState != HotkeyState::Initial)) {
 		int code = cDeviceHotkeys::Code(m_hotkeyState, key, m_pDevice);
 		if (code == cDeviceHotkeys::HOTKEY_PREFIX)
 			return osContinue;
@@ -566,8 +660,6 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			return osEnd;
 		}
 	}
-
-	item = (cOsdItem *) Get(Current());
 
 	// Back returns to the parent folder and to the menu with the files and the playlists (like VDR's recordings menu)
 	if (key == kBack && m_shownMenu == ShownMediaMenu::Files) {

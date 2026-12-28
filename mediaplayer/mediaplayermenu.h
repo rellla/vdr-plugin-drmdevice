@@ -52,6 +52,7 @@ public:
 	static bool OpensAtOnce(void);
 	static void OpenMediaMenu(const char *);
 	static void OpenPlaylist(void);
+	static void OpenMusicMenu(void);
 
 private:
 
@@ -68,6 +69,9 @@ private:
 	static std::string s_mediaSource;                   ///< file or playlist of the stopped mediaplayer
 	static bool s_openPlaylist;                         ///< true, if the next menu shows the playlist for the key 0 of the replay
 	bool m_backToReplay = false;                        ///< true, if Back returns to the replay (playlist opened with 0)
+	static bool s_openMusicMenu;                        ///< true, if the next menu selects the music to the pictures
+	static std::string s_musicSource;                   ///< last selected music to the pictures
+	bool m_selectMusic = false;                         ///< true, if the menu selects the music to the pictures
 
 	void MainMenu(int = -1);
 	void MediaMenu(const std::string &);
@@ -81,6 +85,8 @@ private:
 	int PlaylistsItem(void) { return m_folders.empty() ? 1 : static_cast<int>(m_folders.size()); } ///< index of the item "Playlists"
 	void PlayMedia(const char *, bool = false);
 	void DeleteItem(const char *);
+	void SetMusicHelp(void);
+	eOSState MusicKey(eKeys, cOsdItem *);
 };
 
 #endif

@@ -699,6 +699,9 @@ msgstr "Danach: %s"
 msgid "Jump: "
 msgstr "Springen: "
 
+msgid "Music to the pictures"
+msgstr "Musik zu den Bildern"
+
 msgid " Files"
 msgstr " Dateien"
 
@@ -728,3 +731,9 @@ msgstr "Ordner mit allen Dateien löschen?"
 
 msgid "Delete file?"
 msgstr "Datei löschen?"
+
+msgid "Music off"
+msgstr "Musik aus"
+
+msgid "No music file"
+msgstr "Keine Musikdatei"

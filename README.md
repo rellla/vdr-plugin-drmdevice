@@ -916,6 +916,12 @@ Green/Yellow rotate the picture by 90 degrees counterclockwise/clockwise. The ro
 the last 1000 local pictures are stored in the file "rotation" in the plugin's cache
 directory.
 
+Red selects music to the pictures in the file or playlist menu: Ok plays a music file
+with the following music files of its folder or the music files of a playlist (in random
+order with the random play of the playlists), Yellow stops the music, Back returns to the
+pictures. The music repeats and continues with the next pictures, the pause only stops
+the slideshow. Prev/Next skip to the previous/next music file.
+
 A music file of the file menu is played with the other music files of its folder (sorted
 like the file menu), starting with the selected file. A music file shows its cover as still
 picture: the cover embedded in the file, otherwise
