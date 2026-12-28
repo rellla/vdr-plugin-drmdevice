@@ -184,6 +184,7 @@ public:
 	int NextZoomLevel(void);
 	cString ZoomLevelString(int);
 	cString ZoomLevelString(void) { return ZoomLevelString(GetZoomLevel()); } ///< describe the active zoom level
+	bool ZoomChanged(void) { return m_zoomChanged.exchange(false); } ///< true once, if the zoom changed
 
 	// Osd
 #ifdef USE_GLES
@@ -323,6 +324,7 @@ private:
 	bool m_liveTv = false;                          ///< the playback is the live view (transfer mode), its last picture stays at a channel switch
 	std::atomic<bool> m_mediaplayerActive = false;  ///< the mediaplayer of the plugin plays (see SetMediaplayerActive())
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
+	std::atomic<bool> m_zoomChanged = false;        ///< the zoom changed, the shown frame needs a page flip
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)
 	std::atomic<bool> m_restartReplay = false;      ///< the replay starts again with the new tempo (see RestartReplay())

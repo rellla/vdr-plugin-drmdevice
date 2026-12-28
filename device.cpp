@@ -1329,6 +1329,7 @@ bool cOutputDevice::SetZoomLevel(int level)
 		return false;
 
 	m_zoomLevel = level;
+	m_zoomChanged = true;
 	LOGDEBUG("device: %s: zoom level %d (+%d.%d%%)", __FUNCTION__, level, GetZoom() / 10, GetZoom() % 10);
 
 	return true;
