@@ -25,6 +25,10 @@ extern "C" {
 #include "device.h"
 #include "ambient.h"
 #include "grab.h"
+#ifdef USE_GLES
+#include "drmdevice.h"
+#include "gpurotation.h"
+#endif
 #include "hardwaredevice.h"
 #include "logger.h"
 #include "misc.h"
@@ -103,7 +107,15 @@ void cOutputDevice::LeaveState(State state)
 			m_pAudio = new cAudioStream(this);
 			m_pAudio->SetPassthroughMask(GetPassthroughSetting());  // the passthrough may have been toggled
 			m_pRender = new cVideoRender(this);
+#ifdef USE_GLES
+			// the gpu rotation is created after the drm device is open, before the decoder starts
+			m_pVideoStream = new cMainVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetMainOutputBuffer(), m_pConfig,
+				[this, render = m_pRender](AVFrame *frame) {
+					render->PushMainFrame(m_pGpuRotation ? m_pGpuRotation->Process(frame, render->DrmDevice()->DisplayWidth(), render->DrmDevice()->DisplayHeight()) : frame);
+				});
+#else
 			m_pVideoStream = new cMainVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetMainOutputBuffer(), m_pConfig, std::bind(&cVideoRender::PushMainFrame, m_pRender, std::placeholders::_1));
+#endif
 			m_pAudioDecoder = new cAudioDecoder(m_pAudio);
 			int err = m_pRender->Init(); // starts display thread
 			if (err < 0) { // drm init failed -> force detached mode
@@ -112,6 +124,9 @@ void cOutputDevice::LeaveState(State state)
 				m_forceDetached = true;
 				break;
 			}
+#ifdef USE_GLES
+			m_pGpuRotation = new cGpuRotation(m_pRender->DrmDevice()->Fd(), m_pRender->DrmDevice()->VideoPlane()->GetId());
+#endif
 			m_pVideoStream->StartDecoder(); // starts decoding thread
 			{
 				std::lock_guard<std::mutex> lock(m_grabMutex);
@@ -249,6 +264,11 @@ void cOutputDevice::DeleteDecoderAndOutput(void)
 	m_pGrab = nullptr;
 	delete m_pRender;
 	m_pRender = nullptr;
+#ifdef USE_GLES
+	// after the renderer, which releases the rotated frames
+	delete m_pGpuRotation;
+	m_pGpuRotation = nullptr;
+#endif
 	delete m_pAudio;
 	m_pAudio = nullptr;
 }
