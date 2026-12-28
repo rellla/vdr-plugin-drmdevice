@@ -2095,7 +2095,7 @@ bool cDrmDevicePlayer::FeedPacket(AVPacket *pkt)
 }
 
 /**
- * Display the I-frame at the position m_seekMs as a still picture
+ * Display the I-frame at the position m_seekMs as a still picture (a picture is kept for ShowCover())
  */
 void cDrmDevicePlayer::ShowStillPicture(void)
 {
@@ -2169,7 +2169,7 @@ void cDrmDevicePlayer::OpenCover(AVFormatContext *format, int coverIdx, const ch
 }
 
 /**
- * Display the cover of the music file (again after the device was cleared)
+ * Display the cover of the music file or the picture (again after the device was cleared)
  */
 void cDrmDevicePlayer::ShowCover(void)
 {

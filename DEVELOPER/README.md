@@ -17,7 +17,7 @@ has its own directory. They belong to these parts:
 | Audio | audio, audiodecoder, audiotempo, audioprocessor, ac3encoder, spdif, alsadevice, ringbuffer, filllevel, pidcontroller | audio output stream and filters, decoder, tempo, normalizer/compressor/dialogue boost, AC-3 encoder, passthrough (IEC 61937), ALSA, ring buffer, clock drift compensation |
 | OSD | osdprovider, softosd, openglosd, openglshader, dummyosd | OSD provider, software OSD, OpenGL/ES OSD and its shaders |
 | PiP | pip | PiP receiver and handler (the device part is devicepip) |
-| Mediaplayer | mediaplayer/: mediaplayer, mediaplayermenu, mediamenu, mediaresume, playlist, subtitle, subtitletext | player and control, the mediaplayer menu (files, playlists), sub menus (commands, info, playlists), resume positions, playlists, text subtitles |
+| Mediaplayer | mediaplayer/: mediaplayer, mediaplayermenu, mediamenu, mediaresume, pictureoverview, playlist, subtitle, subtitletext | player and control, the mediaplayer menu (files, playlists), sub menus (commands, info, playlists), resume positions, thumbnails of the pictures, playlists, text subtitles |
 | Images of the video | grab, framesnapshot, mappedframe, framesampler, ambient, testpicture | screenshots (SVDRP GRAB), snapshots and CPU mapping of displayed buffers, ambient image service, test picture |
 | Helpers | logger, misc, pool, queue | logging, helper functions, object pool, thread-safe queue |
 | Services | services/ | headers of the service interfaces for other plugins |
@@ -151,7 +151,7 @@ Some events are handled without a state change:
 - `PlayEvent` resumes a paused playback in PLAY.
 - `TrickSpeedEvent` changes the speed or direction in TRICK_SPEED.
 - `StillPictureEvent` shows a still picture in STOP, BUFFERING, PLAY and TRICK_SPEED.
-- `DisplayChangeEvent` changes the display mode in every state except DETACHED.
+- `DisplayChangeEvent` changes the display mode in every state except DETACHED (and creates the osd anew in its size, if the osd plane can't scale or with VideoOsdFollowsDisplayMode).
 - `ScheduleResyncAtPtsMsEvent` schedules a resync in PLAY.
 - A `BufferUnderrunEvent` is ignored in STOP, BUFFERING and TRICK_SPEED.
 
@@ -171,7 +171,7 @@ The video pipeline consists of 4 main threads:
 - 🔴 Hardware (DRM/KMS display hardware)
 - 🟡 Buffers (frame buffers and queues)
 
-Besides the video pipeline, the audio thread (`cAudioStream::Action()`) writes the audio to ALSA, the event handler thread (`cEventHandler::Action()`) runs the state machine and the OpenGL thread (`cOglThread::Action()`) renders the OSD.
+Besides the video pipeline, the audio thread (`cAudioStream::Action()`) writes the audio to ALSA, the event handler thread (`cEventHandler::Action()`) runs the state machine and the OpenGL thread (`cOglThread::Action()`) renders the OSD. The mediaplayer reads the files in its player thread (`cDrmDevicePlayer::Action()`), the thumbnails of the pictures are created in their own thread (`cPictureOverview::Action()`).
 
 ### Detailed Call Graph
 
@@ -381,7 +381,7 @@ stateDiagram-v2
     [*] --> Unused
     Unused --> Queued: PushFrame()<br/>(setup, presentation pending)
     Queued --> Displayed: PageFlip()
-    Queued --> Done: frame dropped (A/V sync)
+    Queued --> Done: frame dropped (A/V sync) or page flip failed
     Displayed --> Done: next frame displayed
     Done --> Queued: reused for the next frame
     Done --> Unused: destroyed (use once, stale import, resolution change)
@@ -527,6 +527,18 @@ When managing the VDR states (play/pause/trick speed/...), the following paradig
 - What should happen in which state is also handled in a single and central location. Therefore, VDR's state is tracked in a variable. When one of PlayMode()/Freeze()/Clear()/... are invoked (I call it "events"), they are handled according to in which state VDR is currently in (play/stop/trickspeed). So, you can clearly see in the code, what happens in a particular state, when a specific event is received. The state transitions are handled in cStateMachine::OnEventReceived() and what shall be done when entering or leaving a state is done in cOutputDevice::EnterState() and cOutputDevice::LeaveState().
 
 This was introduced in PR #91.
+
+The events run synchronously in the calling thread (main thread, player, render, audio, SVDRP, ...). The locks are always taken in this order:
+
+1. VDR's osd mutex
+2. the mutex of the osd provider (`m_oglMutex`, protects the OpenGL thread)
+3. the output framebuffer lock of the OpenGL thread
+4. the state machine mutex
+5. the render mutex (halt of the display thread)
+
+The mediaplayer calls the device with its thread lock (`LOCK_THREAD`), so it comes first. The mutex of its music request and the one of the thumbnails are held only briefly; the main thread draws the thumbnails with their mutex, the thumbnail thread holds it without other locks.
+
+A state change takes 2. to 4. (`HaltOpenGlThread()`), the OpenGL thread draws with 3. and 4. (`OsdDraw()`). Functions, which other threads call and which use the output objects (renderer, video stream, audio, audio decoder), hold the state machine mutex during the access (`LockAttached()`), a detach can't delete them meanwhile. They must not be called by the state machine itself or by the threads, which it halts (decoder, render), and must not call `IsDetached()` or trigger an event. The grabber has its own mutex, which a detach waits for (`GrabImage()` only tries it).
 
 ## Audio/Video Packet Fragmentation Reassembly
 
@@ -949,6 +961,8 @@ For each new frame, `FrameDropNecessary()` compares the video PTS with the PTS o
 audioBehindVideoByMs = videoPts - audioHardwareOutputPts - AudioDelay
 ```
 
+The PTS differences are taken across the 33-bit wrap of the PTS (`PtsDiffMs()`), which comes every 26.5h.
+
 ```mermaid
 flowchart TD
     Start["new frame from the render queue"] --> Resync{"scheduled resync PTS<br/>reached?"}
@@ -1043,6 +1057,10 @@ VDR calls `StillPicture()` with the data of one frame (e.g. when a mark is moved
 - drains the decoder (`cVideoStream::Drain()`), so it outputs the frame at once,
 - resets the input PTS of the video, so the still picture doesn't count as received video for the buffering,
 - sets the renderer into still picture mode: no A/V sync and no `BufferUnderrunEvent{VIDEO}`.
+
+The mediaplayer shows its pictures and the covers of the music files as still pictures.
+A picture with music follows the previous one without a clear, so the audio only playback continues: the new codec (`SetVideoCodec()`) opens the decoder and starts the filter again, which rotates the picture.
+A changed zoom (zoom level or zoom of a picture with its pan) is shown with a page flip of the displayed frame (`ZoomChanged()`), also when the playback is paused.
 
 ## Broadcaster/Playback Device Clock Drift & Recovery
 
@@ -1178,7 +1196,7 @@ The setup option "Show channel switch duration" shows the duration of each chann
 
 ### Statistics
 
-The setup menu section "Statistics" shows the current video and audio stream, the decoder, the deinterlacer, the display mode and the number of repeated and dropped frames.
+The setup menu section "Statistics" and the statistics overlay show the current video and audio stream, the decoder, the deinterlacer, the display mode and the number of repeated and dropped frames.
 The expert settings show the jitter of the received audio and video packets (current and maximum), which helps to choose the buffer size (`AdditionalBufferLengthMs`).
 
 For the clock drift compensation, see "Tuning & Visualization with PlotJuggler".

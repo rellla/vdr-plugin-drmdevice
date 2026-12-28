@@ -154,7 +154,8 @@ void cOutputDevice::Stop(void)
  * Called by VDR's main thread in every loop (wrapped by cPluginDrmDevice)
  *
  * Reports to the zapcache plugin, if the zap cache can be used: not while
- * detached or while pip is shown (pip uses the free devices, too).
+ * detached or while pip is shown (pip uses the free devices, too). Tells
+ * VDR a changed osd size (see cVideoRender::ResizeOsd()).
  */
 void cOutputDevice::MainThreadHook(void)
 {
@@ -2385,6 +2386,8 @@ void cOutputDevice::HandleStillPicture(const StillPictureEvent &still)
 
 /**
  * Set the display mode
+ *
+ * The osd is created anew in the size of the display mode, if needed.
  *
  * @param mode     drm mode
  */

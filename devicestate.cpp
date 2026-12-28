@@ -272,9 +272,9 @@ void cOutputDevice::ResumeVideoThreads(void)
 
 #ifdef USE_GLES
 /**
- * Pause the OpenGL worker thread.
+ * Pause the OpenGL worker thread (see cDeviceOsdProvider::LockOpenGlThread())
  *
- * @return true, if the thread was paused (it has to be resumed)
+ * @return true, if it has to be resumed (there is an osd provider)
  */
 bool cOutputDevice::HaltOpenGlThread(void)
 {
