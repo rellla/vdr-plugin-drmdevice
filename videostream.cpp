@@ -211,6 +211,7 @@ void cVideoStream::CloseDecoder(void)
 	m_pPar = nullptr;
 	m_outOfMemoryRestarts = 0;
 	m_forceSoftwareDecoder = false;
+	m_hwDecoderWorks = false;
 	m_videoDisabled = false;
 	if (!m_isPipStream) {
 		m_streamInfo = {};
@@ -674,8 +675,11 @@ void cVideoStream::DecodeInput(void)
 		return;
 	}
 
-	// software decoder fallback check
-	if (m_pDecoder->IsHardwareDecoder() && !m_pDecoder->GetFramesReceived()) {
+	// software decoder fallback check (not after a clear, e.g. a resync, if the hw decoder worked
+	// with the stream: it needs some packets again, until it outputs the first frame)
+	if (m_pDecoder->IsHardwareDecoder() && m_pDecoder->GetFramesReceived())
+		m_hwDecoderWorks = true;
+	if (m_pDecoder->IsHardwareDecoder() && !m_pDecoder->GetFramesReceived() && !m_hwDecoderWorks) {
 		// log maximum number of packets needed for the hw decoder to deliver a frame
 		if (m_pConfig->GetDecoderNeedsMaxPackets() < m_pDecoder->GetPacketsSent())
 			m_pConfig->SetDecoderNeedsMaxPackets(m_pDecoder->GetPacketsSent());
@@ -724,6 +728,7 @@ void cVideoStream::Open(AVCodecID codecId, AVCodecParameters *par, AVRational ti
 {
 	m_newStream = true;
 	m_newCodec = true;
+	m_hwDecoderWorks = false;
 	m_trickpkts = codecId == AV_CODEC_ID_MPEG2VIDEO ? 1 : 2;
 	m_timebase = timebase;
 	m_codecId = codecId;
