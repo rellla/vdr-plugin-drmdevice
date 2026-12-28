@@ -143,6 +143,7 @@ private:
 	int m_trickpkts = 0;                            ///< how many avpkt does the decoder need in trickspeed mode?
 	int m_sentTrickPkts = 0;                        ///< how many avpkt have been sent to the decoder in trickspeed mode?
 	std::atomic<bool> m_newStream = false;          ///< flag for new stream
+	std::atomic<bool> m_newCodec = false;           ///< flag for a new stream without a clear (the filter starts again)
 	bool m_interlaced = false;                      ///< flag for interlaced stream
 	sVideoStreamInfo m_streamInfo;                  ///< last published properties of the stream (main stream only)
 	double m_framerate = 0.0;                       ///< current stream framerate

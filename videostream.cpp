@@ -333,6 +333,14 @@ bool cVideoStream::OpenDecoder(void)
 		return false;
 	}
 
+	// e.g. the next picture of the mediaplayer has its own orientation (a still
+	// picture keeps the deactivated deinterlacer)
+	if (m_newCodec.exchange(false)) {
+		if (m_videoFilter.Active())
+			m_videoFilter.Stop();
+		m_checkFilterThreadNeeded = true;
+	}
+
 	m_pConfig->CurrentDecoderType = m_pDecoder->IsHardwareDecoder() ? "hardware" : "software";
 	m_pConfig->CurrentDecoderName = m_pDecoder->Name();
 	m_newStream = false;
@@ -715,6 +723,7 @@ void cVideoStream::GetVideoSize(int *width, int *height, double *aspect_ratio)
 void cVideoStream::Open(AVCodecID codecId, AVCodecParameters *par, AVRational timebase)
 {
 	m_newStream = true;
+	m_newCodec = true;
 	m_trickpkts = codecId == AV_CODEC_ID_MPEG2VIDEO ? 1 : 2;
 	m_timebase = timebase;
 	m_codecId = codecId;
