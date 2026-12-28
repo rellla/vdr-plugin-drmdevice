@@ -190,6 +190,9 @@ public:
 	~cVideoRender(void);
 
 	int Init(void);
+#ifdef USE_GLES
+	cDrmDevice *DrmDevice(void) { return m_pDrmDevice; }  ///< get the drm device (for the gpu rotation)
+#endif
 	void ReInitDisplayMode(void);
 	void Exit(void);
 	void Stop(void);

@@ -1062,6 +1062,17 @@ The mediaplayer shows its pictures and the covers of the music files as still pi
 A picture with music follows the previous one without a clear, so the audio only playback continues: the new codec (`SetVideoCodec()`) opens the decoder and starts the filter again, which rotates the picture.
 A changed zoom (zoom level or zoom of a picture with its pan) is shown with a page flip of the displayed frame (`ZoomChanged()`), also when the playback is paused.
 
+## GPU Rotation
+
+Most display planes can't rotate by 90 degrees. `cGpuRotation` (gpurotation.cpp, only built with `USE_GLES`) rotates the hardware decoded frames of the main video with OpenGL/ES, when a rotation is set (`cOutputDevice::SetVideoRotation()`, e.g. by the mediaplayer for a video of a mobile phone):
+
+- It sits between the decoder (or filter) and the renderer: the frame output of the main video stream calls `Process()`, which returns the given frame or a rotated one. The rest of the pipeline doesn't know about it.
+- The first rotated frame sets up its own EGL display on the drm device (gbm) and a surfaceless context. The context is only current in `Process()`, because the decoder and the filter thread output frames.
+- The frame is imported with `EGL_EXT_image_dma_buf_import` (with the modifier, if `EGL_EXT_image_dma_buf_import_modifiers` is supported) and drawn rotated into a linear XRGB8888 buffer (fitted into the display with square pixels, the plane scales it up). `glFinish()` waits for the GPU.
+- The rotated frame is a DRM_PRIME frame of one of 10 output buffers. Each one keeps its DMA-BUF, so the renderer reuses its import. The renderer releases the frame like any other, then the buffer is free again. `Process()` waits at most 100 ms for a free buffer, because the state machine may halt the renderer, then the frame passes unrotated.
+- A frame, which can't be rotated (a software frame, a format the GPU can't import, a video plane without XRGB8888), passes unchanged.
+- `cGpuRotation` is deleted after the renderer, which releases the rotated frames.
+
 ## Broadcaster/Playback Device Clock Drift & Recovery
 
 This plugin implements an active clock recovery mechanism to solve synchronization issues inherent in live streaming environments (e.g., DVB-S).

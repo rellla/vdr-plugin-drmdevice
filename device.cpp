@@ -40,6 +40,9 @@ extern "C" {
 #include "device.h"
 #include "ambient.h"
 #include "grab.h"
+#ifdef USE_GLES
+#include "gpurotation.h"
+#endif
 #include "hardwaredevice.h"
 #include "jittertracker.h"
 #include "logger.h"
@@ -2020,6 +2023,24 @@ void cOutputDevice::SetMediaStreams(bool audio, bool video)
 {
 	m_receivedAudio = audio;
 	m_receivedVideo = video;
+}
+
+/**
+ * Rotate the next video frames with the gpu (e.g. a video of a mobile phone)
+ *
+ * Without OpenGL/ES (see USE_GLES), the video isn't rotated.
+ *
+ * @param degrees    clockwise rotation: 0, 90, 180 or 270
+ */
+void cOutputDevice::SetVideoRotation(int degrees)
+{
+#ifdef USE_GLES
+	auto attached = LockAttached();
+	if (attached && m_pGpuRotation)
+		m_pGpuRotation->SetRotation(degrees);
+#else
+	(void)degrees;
+#endif
 }
 
 /**

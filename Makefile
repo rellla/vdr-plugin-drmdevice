@@ -183,7 +183,7 @@ OBJS = $(PLUGINENTRY).o \
 	videostream.o
 
 ifeq ($(GLES),1)
-OBJS += openglosd.o
+OBJS += openglosd.o gpurotation.o
 endif
 
 SRCS = $(wildcard $(OBJS:.o=.cpp)) $(PLUGINENTRY).cpp

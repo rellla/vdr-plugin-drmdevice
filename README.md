@@ -163,7 +163,8 @@ directory of the VDR source with its vdr.pc):
 The build needs the development files of alsa-lib, libavcodec, libavfilter, libavformat,
 libavutil, libswresample, libswscale and libdrm (found with pkg-config). The OpenGL/ES OSD additionally
 needs gles2, egl, gbm, freetype2 and glm. It is built automatically, if gles2, egl and gbm
-are found, "GLES=0 make" builds without it (see OpenGL/ES).
+are found, "GLES=0 make" builds without it (see OpenGL/ES). With OpenGL/ES, the GPU rotates the
+videos of mobile phones in the mediaplayer.
 
 Further make targets:
 

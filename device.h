@@ -41,6 +41,7 @@ class cDeviceOsdProvider;
 class cDvbSpuDecoder;
 class cAmbientService;
 class cGrabber;
+class cGpuRotation;
 class cOutputDevice;
 class cPipHandler;
 class cPipReceiver;
@@ -230,6 +231,7 @@ public:
 	void SetVideoCodec(enum AVCodecID, AVCodecParameters *, AVRational);
 	void SetMediaStreams(bool, bool);
 	void SetPictureRotation(int);
+	void SetVideoRotation(int);
 	void ShowBlackVideo(void);
 	void SetMediaplayerActive(bool active) { m_mediaplayerActive = active; }  ///< the mediaplayer of the plugin plays (selects its display mode)
 	int PlayAudioPkts(AVPacket *);
@@ -340,6 +342,9 @@ private:
 	std::atomic<PlaybackMode> m_playbackMode = NONE; ///< current playback mode
 	int m_audioChannelID = -1;       ///< current audio channel ID
 	cGrabber *m_pGrab = nullptr;     ///< pointer to grabber object (nullptr, if detached)
+#ifdef USE_GLES
+	cGpuRotation *m_pGpuRotation = nullptr; ///< rotates the main video with the gpu (nullptr, if detached)
+#endif
 	cAmbientService *m_pAmbient = nullptr; ///< provides the image for ambient lighting plugins (exists also, if detached)
 
 	cVideoStream *m_pPipStream = nullptr; ///< pointer to pip video stream (nullptr, if detached)
