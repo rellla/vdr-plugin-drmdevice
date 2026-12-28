@@ -149,21 +149,20 @@ std::vector<std::function<cString(void)>> StatisticsTexts(cOutputDevice *device)
 				audio.outputSampleRate, audio.outputChannels);
 		},
 		[=]() {
-			cAudioStream *audio = device->Audio();
-			return cString::sprintf(tr("Audio device: %s"), audio ? audio->GetDeviceName().c_str() : "-");
+			return cString::sprintf(tr("Audio device: %s"), device->GetAudioDeviceName().c_str());
 		},
 		[=]() {
-			cAudioStream *audio = device->Audio();
 			int offsetMs;
-			if (!audio || !device->GetAvOffsetMs(offsetMs))
+			int bufferMs;
+			if (!device->GetAvOffsetMs(offsetMs) || !device->GetAudioBufferMs(bufferMs))
 				return cString(tr("A/V offset: none"));
-			return cString::sprintf(tr("A/V offset: %d ms, audio buffer: %d ms"), offsetMs, audio->GetUsedRingbufferMs());
+			return cString::sprintf(tr("A/V offset: %d ms, audio buffer: %d ms"), offsetMs, bufferMs);
 		},
 		[=]() {
-			cAudioStream *audio = device->Audio();
 			// in automatic mode the codecs of the sink's ELD are passed through
-			if (audio && device->IsPassthroughOn() && config->ConfigAudioPassthroughAuto && audio->GetEldPassthroughMask() >= 0)
-				return cString::sprintf(" %s (%s)", *device->PassthroughString(), PassthroughCodecs(audio->GetEldPassthroughMask()).c_str());
+			int eldMask = device->GetEldPassthroughMask();
+			if (device->IsPassthroughOn() && config->ConfigAudioPassthroughAuto && eldMask >= 0)
+				return cString::sprintf(" %s (%s)", *device->PassthroughString(), PassthroughCodecs(eldMask).c_str());
 			return cString::sprintf(" %s", *device->PassthroughString());
 		}
 	};
