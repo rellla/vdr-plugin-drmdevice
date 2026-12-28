@@ -1771,7 +1771,8 @@ bool cVideoRender::TestOsdPlaneScaling(void)
 /**
  * Create the osd in the size of the display mode
  *
- * For an osd plane, which can't scale (see ReInitDisplayMode()). Only while
+ * For an osd plane, which can't scale, or with the setting
+ * VideoOsdFollowsDisplayMode (see ReInitDisplayMode()). Only while
  * the display thread is halted or not started and the OpenGL thread is
  * stopped. The main thread tells VDR the new osd size.
  */
@@ -1833,6 +1834,8 @@ void cVideoRender::InitBuffers(void)
 
 /**
  * Re-Initialize the drm device with current display mode settings
+ *
+ * Requests a new osd in the size of the display mode, if needed (see ResizeOsd()).
  */
 void cVideoRender::ReInitDisplayMode(void)
 {
