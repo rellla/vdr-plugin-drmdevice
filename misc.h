@@ -227,6 +227,26 @@ static inline AVRational AnamorphicHdSar(int width, int height)
 	return {0, 1};
 }
 
+/**
+ * Get the difference of two pts in ms across the 33-bit pts wrap
+ *
+ * @param ptsMs       pts in ms
+ * @param refPtsMs    reference pts in ms
+ * @return ptsMs - refPtsMs, within half of the pts range
+ */
+static inline int64_t PtsDiffMs(int64_t ptsMs, int64_t refPtsMs)
+{
+	constexpr int64_t wrapMs = (1LL << 33) * 1000 / PTSTICKS;
+	int64_t diff = ptsMs - refPtsMs;
+
+	if (diff > wrapMs / 2)
+		diff -= wrapMs;
+	else if (diff < -wrapMs / 2)
+		diff += wrapMs;
+
+	return diff;
+}
+
 /** Input PTS is in PTSTICKS */
 static inline const char *Timestamp2StringPts(int64_t ts) { return Timestamp2String(ts, PTSTICKS / 1000); }
 /** Input PTS is in ms */
