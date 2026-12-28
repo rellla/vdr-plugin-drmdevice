@@ -636,6 +636,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	m_pDevice->SetMediaplayerActive(false);
 	m_pDevice->SetPictureRotation(0);
 	CloseFile();
+	CloseMusic();
 	free(m_pSource);
 
 	while (m_pFirstEntry) {
@@ -1361,7 +1362,12 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	m_stuckPositionMs = -1;
 	m_positionMs = 0;
 
-	DeviceClear();
+	// the music continues with the next picture
+	bool keepMusic = m_musicStarted && videoIdx >= 0 && IsPictureFile(url);
+	if (!keepMusic) {
+		DeviceClear();
+		m_musicStarted = false;
+	}
 	m_staleStc = m_pDevice->GetSTC();
 
 	// audio, which can't be decoded, is dropped
@@ -1371,7 +1377,7 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 		audioIdx = m_audioIdx = -1;
 	}
 
-	m_pDevice->SetMediaStreams(audioIdx >= 0, videoIdx >= 0);
+	m_pDevice->SetMediaStreams(audioIdx >= 0 || keepMusic, videoIdx >= 0 && !keepMusic);
 
 	if (videoIdx >= 0)
 		m_pDevice->SetVideoCodec(videoCodec->id, format->streams[videoIdx]->codecpar, PES_TIMEBASE);
@@ -1849,7 +1855,8 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 	m_picture = picture;
 	if (picture) {
 		LOCK_THREAD;
-		Empty();
+		if (!m_musicStarted)
+			Empty();
 		m_seekMs = -1;
 		m_playMode = pmStill;
 		ShowStillPicture();
@@ -1873,7 +1880,10 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 		bool trickMode;
 		{
 			LOCK_THREAD;
+			ProcessMusic();
 			sleep = !Feed();
+			if (FeedMusic())
+				sleep = false;
 			trickMode = m_playMode == pmFast || m_playMode == pmSlow;
 
 			if (CheckBeginEnd()) {
@@ -2094,6 +2104,10 @@ void cDrmDevicePlayer::ShowStillPicture(void)
 		if (pkt->stream_index == m_videoIdx && (pkt->flags & AV_PKT_FLAG_KEY)) {
 			if (pkt->pts != AV_NOPTS_VALUE)
 				m_trickMs = m_positionMs = PtsToPositionMs(pkt->pts);
+			if (m_picture) {
+				av_packet_free(&m_pCover);
+				m_pCover = av_packet_clone(pkt);    // shown again, when the music starts
+			}
 			m_pDevice->StillPicturePkt(pkt);  // the device takes the ownership
 			return;
 		}
@@ -2158,6 +2172,212 @@ void cDrmDevicePlayer::ShowCover(void)
 {
 	if (m_pCover)
 		m_pDevice->StillPicturePkt(av_packet_clone(m_pCover));
+}
+
+/**
+ * Play music to the pictures
+ *
+ * A music file plays the music files of its folder from this file on, a
+ * playlist plays its music files. The music repeats and continues with the
+ * next pictures. The pause only stops the slideshow.
+ *
+ * @param source      music file or playlist (empty: stop the music)
+ */
+void cDrmDevicePlayer::SetMusic(const std::string &source)
+{
+	std::lock_guard<std::mutex> lock(m_musicMutex);
+	m_requestedMusic = source;
+	m_musicRequest = true;
+	m_hasMusic = !source.empty();
+}
+
+/**
+ * Get the music files of a music file's folder or of a playlist
+ *
+ * @param source          music file or playlist
+ * @param sortByDate      true: the files of the folder are sorted by date
+ * @param[out] start      index of the music file (0 for a playlist)
+ * @return                the music files
+ *
+ * @ingroup mediaplayer
+ */
+static std::vector<std::string> MusicFiles(const std::string &source, bool sortByDate, size_t &start)
+{
+	std::vector<std::string> files;
+	start = 0;
+
+	if (cPlaylist::IsPlaylist(source.c_str())) {
+		for (const std::string &file : cPlaylist::Read(source)) {
+			if (IsAudioFile(file.c_str()))
+				files.push_back(file);
+		}
+		return files;
+	}
+
+	std::string folder = source.substr(0, source.find_last_of('/'));
+	for (const sFolderEntry &entry : ReadFolderEntries(folder, sortByDate)) {
+		if (entry.isFolder || !IsAudioFile(entry.name.c_str()))
+			continue;
+		if (folder + "/" + entry.name == source)
+			start = files.size();
+		files.push_back(folder + "/" + entry.name);
+	}
+
+	return files;
+}
+
+/**
+ * Handle the requests for the music and start it with a picture
+ *
+ * Must be called with the thread lock.
+ */
+void cDrmDevicePlayer::ProcessMusic(void)
+{
+	std::string source;
+	bool request;
+	{
+		std::lock_guard<std::mutex> lock(m_musicMutex);
+		request = std::exchange(m_musicRequest, false);
+		source = m_requestedMusic;
+	}
+
+	if (request) {
+		bool started = m_musicStarted;
+		CloseMusic();
+		m_music = source.empty() ? std::vector<std::string>() :
+		          MusicFiles(source, m_pDevice->Config()->ConfigMediaplayerSortByDate, m_musicPos);
+
+		// random play like the music of a playlist, starting with the selected file
+		if (m_pDevice->Config()->ConfigMediaplayerRandom && m_music.size() > 1) {
+			std::swap(m_music[0], m_music[m_musicPos]);
+			std::shuffle(m_music.begin() + 1, m_music.end(), m_randomGenerator);
+			m_musicPos = 0;
+		}
+
+		if (!OpenMusic() && started) {
+			// the picture stays without the music
+			DeviceClear();
+			m_pDevice->SetMediaStreams(false, true);
+			ShowCover();
+		}
+	}
+
+	if (int skip = m_musicSkip.exchange(0); skip && m_pMusicFormat) {
+		int size = m_music.size();
+		m_musicPos = ((m_musicPos + skip) % size + size) % size;
+		OpenMusic();
+	}
+
+	if (m_picture && m_pMusicFormat && !m_musicStarted)
+		StartMusic();
+}
+
+/**
+ * Open the current music file (the next one, if it can't be opened)
+ *
+ * Must be called with the thread lock.
+ *
+ * @retval false     there is no music file, which can be opened
+ */
+bool cDrmDevicePlayer::OpenMusic(void)
+{
+	for (size_t tries = 0; tries < m_music.size(); tries++) {
+		CloseMusic();
+		const char *url = m_music[m_musicPos].c_str();
+
+		if (avformat_open_input(&m_pMusicFormat, url, NULL, NULL) == 0) {
+			if (avformat_find_stream_info(m_pMusicFormat, NULL) >= 0)
+				m_musicIdx = av_find_best_stream(m_pMusicFormat, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+			if (m_musicIdx >= 0) {
+				LOGDEBUG2(L_MEDIA, "mediaplayer: %s: music '%s'", __FUNCTION__, url);
+				m_musicStartTime = m_pMusicFormat->start_time != AV_NOPTS_VALUE ? m_pMusicFormat->start_time : 0;
+				m_hasMusic = true;
+				return true;
+			}
+		}
+
+		LOGERROR("mediaplayer: %s: can't play the music '%s'", __FUNCTION__, url);
+		CloseMusic();
+		m_musicPos = (m_musicPos + 1) % m_music.size();
+	}
+
+	m_music.clear();
+	m_hasMusic = false;
+	return false;
+}
+
+/**
+ * Let the device play the current music file with the shown picture
+ *
+ * Must be called with the thread lock.
+ */
+void cDrmDevicePlayer::StartMusic(void)
+{
+	AVCodecParameters *par = m_pMusicFormat->streams[m_musicIdx]->codecpar;
+
+	DeviceClear();
+	m_pDevice->SetMediaStreams(true, false);
+	m_musicStarted = m_pDevice->SetAudioCodec(par->codec_id, par, PES_TIMEBASE);
+	ShowCover();
+
+	// the music, which can't be decoded, is skipped
+	if (!m_musicStarted) {
+		LOGERROR("mediaplayer: %s: the music '%s' can't be decoded", __FUNCTION__, m_music[m_musicPos].c_str());
+		m_music.erase(m_music.begin() + m_musicPos);
+		if (m_musicPos >= m_music.size())
+			m_musicPos = 0;
+		OpenMusic();
+	}
+}
+
+/**
+ * Send the music to the device
+ *
+ * The next music file starts, after the device played the current one.
+ * Must be called with the thread lock.
+ *
+ * @retval true     something was done, call again
+ * @retval false    nothing to do or the device is full, call again later
+ */
+bool cDrmDevicePlayer::FeedMusic(void)
+{
+	if (!m_musicStarted)
+		return false;
+
+	while (!m_pMusicPacket) {
+		m_pMusicPacket = av_packet_alloc();
+		if (!m_pMusicPacket || av_read_frame(m_pMusicFormat, m_pMusicPacket) < 0) {
+			av_packet_free(&m_pMusicPacket);
+			if (!DeviceBuffersEmpty())
+				return false;
+
+			m_musicPos = (m_musicPos + 1) % m_music.size();
+			OpenMusic();    // started with the next call of ProcessMusic()
+			return true;
+		}
+
+		if (m_pMusicPacket->stream_index == m_musicIdx)
+			RescaleToPesTimebase(m_pMusicPacket, m_pMusicFormat->streams[m_musicIdx]->time_base, m_musicStartTime);
+		else
+			av_packet_free(&m_pMusicPacket);
+	}
+
+	if (!m_pDevice->PlayAudioPkts(m_pMusicPacket))
+		return false;
+
+	av_packet_free(&m_pMusicPacket);
+	return true;
+}
+
+/**
+ * Close the current music file
+ */
+void cDrmDevicePlayer::CloseMusic(void)
+{
+	av_packet_free(&m_pMusicPacket);
+	avformat_close_input(&m_pMusicFormat);
+	m_musicIdx = -1;
+	m_musicStarted = false;
 }
 
 /**
@@ -2540,7 +2760,7 @@ void cDrmDevicePlayer::Goto(int seconds, bool still)
  */
 bool cDrmDevicePlayer::GetIndex(int &current, int &total, [[maybe_unused]] bool snapToIFrame)
 {
-	current = (int)(GetPositionMs() * m_fps / 1000);
+	current = m_picture ? 0 : (int)(GetPositionMs() * m_fps / 1000);    // the music has its own position
 	total = (int)(m_durationMs * m_fps / 1000);
 
 	return true;
@@ -3092,7 +3312,8 @@ cOsdObject *cDrmDeviceControl::GetInfo(void)
 /**
  * Handle a key event
  *
- * The keys work like in VDR's cReplayControl.
+ * The keys work like in VDR's cReplayControl. With a picture, Red selects
+ * the music to the pictures and Prev/Next skip the music files.
  *
  * @param key     pressed key
  *
@@ -3154,8 +3375,20 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 				if (key == kGreen || key == kYellow)
 					m_pPlayer->RotatePicture(key == kYellow);
 				return osContinue;
-			case kFastRew: case kFastFwd:
 			case kRed:
+				// the music to the pictures
+				if (key == kRed) {
+					Hide();
+					cMediaplayerMenu::OpenMusicMenu();
+				}
+				return osContinue;
+			case kPrev: case kNext:
+				if (!m_pPlayer->HasMusic())
+					break;
+				if (!(key & k_Release))
+					m_pPlayer->SkipMusic(RAWKEY(key) == kNext ? 1 : -1);
+				return osContinue;
+			case kFastRew: case kFastFwd:
 				return osContinue;
 			default:
 				break;

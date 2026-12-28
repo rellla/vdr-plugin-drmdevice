@@ -142,6 +142,9 @@ public:
 	void SkipToPrevEntry(void);
 	void RotatePicture(bool);
 	void SkipToNextEntry(void);
+	void SetMusic(const std::string &);
+	void SkipMusic(int step) { m_musicSkip += step; }                         ///< play another music file to the pictures
+	bool HasMusic(void) { return m_hasMusic; }                                ///< true, if music is played to the pictures
 	void ToggleRandomPlay(void);
 	void NextRepeatMode(void);
 	RepeatMode GetRepeatMode(void) { return m_repeat; }                       ///< get the repeat mode of the playlist
@@ -208,6 +211,11 @@ private:
 	void ShowStillPicture(void);
 	void OpenCover(AVFormatContext *, int, const char *);
 	void ShowCover(void);
+	void ProcessMusic(void);
+	bool OpenMusic(void);
+	void StartMusic(void);
+	bool FeedMusic(void);
+	void CloseMusic(void);
 	bool Seek(int64_t, bool);
 	AVPacket *ReadPacket(void);
 	AVPacket *ReadTrickFrame(bool);
@@ -245,7 +253,7 @@ private:
 	AVFormatContext *m_pFormat = nullptr;               ///< format context of the current file
 	AVPacket *m_pPacket = nullptr;                      ///< packet, which wasn't accepted by the device yet
 	AVFormatContext *m_pCoverFormat = nullptr;          ///< format context of the cover picture in the folder
-	AVPacket *m_pCover = nullptr;                       ///< cover of the current music file (nullptr, if none)
+	AVPacket *m_pCover = nullptr;                       ///< cover of the current music file or the shown picture (nullptr, if none)
 	int m_audioIdx = -1;                                ///< index of the audio stream (-1, if none)
 	int m_videoIdx = -1;                                ///< index of the video stream (-1, if none)
 	static constexpr int NO_TRACK_REQUEST = -2;         ///< no track change was requested
@@ -283,6 +291,20 @@ private:
 	std::atomic<int64_t> m_positionMs = 0;              ///< last known playback position in ms
 	std::atomic<int64_t> m_chapterJumpMs = -1;          ///< start of the chapter of the last jump in ms (-1, if none)
 	std::atomic<int64_t> m_staleStc = AV_NOPTS_VALUE;   ///< stc after an Empty(), which doesn't belong to the new position
+
+	// music to the pictures (protected by the thread lock)
+	std::mutex m_musicMutex;                            ///< mutex to protect the music request
+	std::string m_requestedMusic;                       ///< requested music file or playlist (empty: no music)
+	bool m_musicRequest = false;                        ///< true, if the music shall be changed
+	std::atomic<int> m_musicSkip = 0;                   ///< music files to skip
+	std::atomic<bool> m_hasMusic = false;               ///< true, if music is played to the pictures
+	std::vector<std::string> m_music;                   ///< music files
+	size_t m_musicPos = 0;                              ///< index of the current music file
+	AVFormatContext *m_pMusicFormat = nullptr;          ///< format context of the current music file
+	int m_musicIdx = -1;                                ///< index of its audio stream
+	int64_t m_musicStartTime = 0;                       ///< its start time (AV_TIME_BASE units)
+	AVPacket *m_pMusicPacket = nullptr;                 ///< music packet, which wasn't accepted by the device yet
+	bool m_musicStarted = false;                        ///< true, if the device plays the music
 };
 
 /**
