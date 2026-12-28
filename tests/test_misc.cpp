@@ -69,6 +69,23 @@ TEST_CASE("misc - AnamorphicHdSar", "[misc]") {
 	}
 }
 
+TEST_CASE("misc - PtsDiffMs", "[misc]") {
+	const int64_t wrapMs = (1LL << 33) * 1000 / PTSTICKS;
+
+	SECTION("a difference without a wrap is kept") {
+		REQUIRE(PtsDiffMs(1040, 1000) == 40);
+		REQUIRE(PtsDiffMs(1000, 1040) == -40);
+	}
+
+	SECTION("a pts after the wrap is later") {
+		REQUIRE(PtsDiffMs(20, wrapMs - 20) == 40);
+	}
+
+	SECTION("a pts before the wrap is earlier") {
+		REQUIRE(PtsDiffMs(wrapMs - 20, 20) == -40);
+	}
+}
+
 TEST_CASE("misc - isInterlacedFrame", "[misc]") {
 	AVFrame *frame = av_frame_alloc();
 	REQUIRE(frame);

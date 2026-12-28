@@ -1530,12 +1530,12 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 
 	const int64_t bufferFillLevelThresholdMs = GetBufferFillLevelThresholdMs();
 
-	if (audioOnly && m_pAudio->GetInputPtsMs() - m_pAudio->GetOutputPtsMs() > bufferFillLevelThresholdMs) {
+	if (audioOnly && PtsDiffMs(m_pAudio->GetInputPtsMs(), m_pAudio->GetOutputPtsMs()) > bufferFillLevelThresholdMs) {
 		LOGDEBUG("device: %s: Detected audio only", __FUNCTION__);
 		return true;
 	}
 
-	if (videoOnly && videoHasOutputPts && m_pVideoStream->GetInputPtsMs() - m_pRender->GetOutputPtsMs() > bufferFillLevelThresholdMs) {
+	if (videoOnly && videoHasOutputPts && PtsDiffMs(m_pVideoStream->GetInputPtsMs(), m_pRender->GetOutputPtsMs()) > bufferFillLevelThresholdMs) {
 		LOGDEBUG("device: %s: Detected video only", __FUNCTION__);
 		return true;
 	}
@@ -1544,8 +1544,8 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 	if (!audioHasInputPts || !videoHasInputPts || !videoHasOutputPts)
 		return false;
 
-	const int64_t syncedAudioBufferFillLevelMs = m_pAudio->GetInputPtsMs() - GetFirstAudioPtsMsToPlay();
-	const int64_t syncedVideoBufferFillLevelMs = m_pVideoStream->GetInputPtsMs() - GetFirstVideoPtsMsToPlay();
+	const int64_t syncedAudioBufferFillLevelMs = PtsDiffMs(m_pAudio->GetInputPtsMs(), GetFirstAudioPtsMsToPlay());
+	const int64_t syncedVideoBufferFillLevelMs = PtsDiffMs(m_pVideoStream->GetInputPtsMs(), GetFirstVideoPtsMsToPlay());
 	const bool renderBufferIsFilled = m_pRender->IsOutputBufferFull();
 
 	bool videoBufferReachedThreshold = syncedVideoBufferFillLevelMs > bufferFillLevelThresholdMs;
@@ -1561,7 +1561,7 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 
 	// in CHANNEL_SWITCH_FAST_AUDIO mode audio was started already,
 	// do not start video until audio has caught up with the video pts
-	const int64_t audioBehindVideoMs = m_pRender->GetOutputPtsMs() - m_pAudio->GetOutputPtsMs() - GetVideoAudioDelayMs();
+	const int64_t audioBehindVideoMs = PtsDiffMs(m_pRender->GetOutputPtsMs(), m_pAudio->GetOutputPtsMs()) - GetVideoAudioDelayMs();
 	bool videoPlaybackMayStart = !FastChannelSwitchAudioInTransferMode() || audioBehindVideoMs <= m_pRender->GetAudioBehindVideoStartThresholdMs();
 
 	if (videoIsReady && audioIsReady && videoPlaybackMayStart) {
@@ -1572,7 +1572,7 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 			(int)durationSinceChannelSwitchMs,
 			Timestamp2StringMs(audiblePtsMs),
 			Timestamp2StringMs(m_pRender->GetOutputPtsMs()),
-			m_pRender->GetOutputPtsMs() - audiblePtsMs - GetVideoAudioDelayMs(),
+			PtsDiffMs(m_pRender->GetOutputPtsMs(), audiblePtsMs) - GetVideoAudioDelayMs(),
 			syncedAudioBufferFillLevelMs,
 			syncedVideoBufferFillLevelMs,
 			m_pRender->GetFramesFilled());
@@ -1588,7 +1588,7 @@ bool cOutputDevice::CheckPlaybackStartConditions()
 			(int)durationSinceChannelSwitchMs,
 			Timestamp2StringMs(audiblePtsMs),
 			Timestamp2StringMs(m_pRender->GetOutputPtsMs()),
-			m_pRender->GetOutputPtsMs() - audiblePtsMs - GetVideoAudioDelayMs(),
+			PtsDiffMs(m_pRender->GetOutputPtsMs(), audiblePtsMs) - GetVideoAudioDelayMs(),
 			syncedAudioBufferFillLevelMs,
 			syncedVideoBufferFillLevelMs,
 			m_pRender->GetFramesFilled());
@@ -1651,7 +1651,7 @@ bool cOutputDevice::CheckAudioPlaybackStartConditions()
 	if (!audioHasInputPts || !videoHasInputPts || !videoHasOutputPts)
 		return false;
 
-	int64_t audioBufferFillLevelMs = m_pAudio->GetInputPtsMs() - m_pAudio->GetOutputPtsMs();
+	int64_t audioBufferFillLevelMs = PtsDiffMs(m_pAudio->GetInputPtsMs(), m_pAudio->GetOutputPtsMs());
 
 	// the needed audio threshold fill level wasn't reached yet
 	if (audioBufferFillLevelMs < GetBufferFillLevelThresholdMs())
@@ -1664,13 +1664,14 @@ bool cOutputDevice::CheckAudioPlaybackStartConditions()
 	// which starts with buffered packets (zap cache), buffers more audio than the threshold,
 	// the audio would be ahead of the video and the video had to drop frames to catch up.
 	int64_t bufferSurplus = audioBufferFillLevelMs - GetBufferFillLevelThresholdMs();
-	int64_t dropPtsMs = std::min(m_pAudio->GetOutputPtsMs() + bufferSurplus, m_pRender->GetOutputPtsMs() - GetVideoAudioDelayMs());
+	int64_t videoAheadMs = PtsDiffMs(m_pRender->GetOutputPtsMs() - GetVideoAudioDelayMs(), m_pAudio->GetOutputPtsMs());
+	int64_t dropPtsMs = m_pAudio->GetOutputPtsMs() + std::min(bufferSurplus, videoAheadMs);
 	m_pAudio->DropSamplesOlderThanPtsMs(dropPtsMs);
 
 	// get new buffer filllevel for correct log message, because frames have been dropped in the meantime
-	int64_t newAudioBufferFillLevelMs = m_pAudio->GetInputPtsMs() - m_pAudio->GetOutputPtsMs();
+	int64_t newAudioBufferFillLevelMs = PtsDiffMs(m_pAudio->GetInputPtsMs(), m_pAudio->GetOutputPtsMs());
 
-	const int64_t audioBehindVideoMs = m_pRender->GetOutputPtsMs() - m_pAudio->GetOutputPtsMs() - GetVideoAudioDelayMs();
+	const int64_t audioBehindVideoMs = PtsDiffMs(m_pRender->GetOutputPtsMs(), m_pAudio->GetOutputPtsMs()) - GetVideoAudioDelayMs();
 
 	auto now = std::chrono::steady_clock::now();
 	auto durationSinceChannelSwitchMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - LOGGER->GetChannelSwitchStartTime()).count();

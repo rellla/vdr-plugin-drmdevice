@@ -438,7 +438,7 @@ void cAudioStream::DropSamplesOlderThanPtsMs(int64_t ptsMs)
 	if (!HasInputPts())
 		return;
 
-	int64_t dropMs = std::max((int64_t)0, ptsMs - GetOutputPtsMsInternal());
+	int64_t dropMs = std::max((int64_t)0, PtsDiffMs(ptsMs, GetOutputPtsMsInternal()));
 	int dropFrames = m_alsa.MsToFrames(std::llround(dropMs / m_tempo));
 	int dropBytes = m_alsa.FramesToBytes(dropFrames);
 

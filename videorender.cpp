@@ -786,7 +786,7 @@ void cVideoRender::Stop(void)
  */
 bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 {
-	int audioBehindVideoByMs = videoPtsMs - audioPtsMs - m_pDevice->GetVideoAudioDelayMs();
+	int audioBehindVideoByMs = PtsDiffMs(videoPtsMs, audioPtsMs) - m_pDevice->GetVideoAudioDelayMs();
 	m_syncOffsetMs = audioBehindVideoByMs;
 
 	bool skipSync = m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE;
@@ -794,8 +794,8 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 	// resync, if the video pts reaches the scheduled resync pts
 	// skip the resync, if the difference between the resync-pts and the current video pts is greater
 	// than the AV_SYNC_BORDER_MS to sort out false positives
-	if (m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE && m_scheduleResyncAtPtsMs <= videoPtsMs) {
-		if (std::abs(m_scheduleResyncAtPtsMs - videoPtsMs) <= m_pAudio->GetAvResyncBorderMs()) {
+	if (m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE && PtsDiffMs(videoPtsMs, m_scheduleResyncAtPtsMs) >= 0) {
+		if (PtsDiffMs(videoPtsMs, m_scheduleResyncAtPtsMs) <= m_pAudio->GetAvResyncBorderMs()) {
 			LOGDEBUG2(L_AV_SYNC, "videorender: resync schedule arrived at %s, current audio pts %s video pts %s",
 				Timestamp2StringMs(m_scheduleResyncAtPtsMs), Timestamp2StringMs(audioPtsMs), Timestamp2StringMs(videoPtsMs));
 			m_eventQueue.push_back(ResyncEvent{});
@@ -804,7 +804,7 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 	}
 
 	// Pause was scheduled and we reached this pts now
-	if (m_videoPlaybackPauseScheduledAt != AV_NOPTS_VALUE && m_videoPlaybackPauseScheduledAt < videoPtsMs) {
+	if (m_videoPlaybackPauseScheduledAt != AV_NOPTS_VALUE && PtsDiffMs(videoPtsMs, m_videoPlaybackPauseScheduledAt) > 0) {
 		LOGDEBUG2(L_AV_SYNC, "videorender: %s: pause was scheduled at %s)!", __FUNCTION__, Timestamp2StringMs(videoPtsMs));
 		m_videoPlaybackPauseScheduledAt = AV_NOPTS_VALUE;
 		m_displayOneFrameThenPause = true;
@@ -929,7 +929,7 @@ bool cVideoRender::DisplayFrame(void)
 					startPtsMs = std::clamp<int64_t>(startPtsMs, m_schedulePlaybackStartAtPtsMs, m_schedulePlaybackStartAtPtsMs + MAX_START_WITH_AUDIO_SKIP_MS);
 					m_schedulePlaybackStartAtPtsMs = startPtsMs;
 
-					while (drmBuffer && PtsToMs(drmBuffer->frame->pts) < startPtsMs) {
+					while (drmBuffer && PtsDiffMs(PtsToMs(drmBuffer->frame->pts), startPtsMs) < 0) {
 						drmBuffer->PresentationFinished();
 						m_drmBufferQueue.Pop();
 						drmBuffer = m_drmBufferQueue.Peek();
@@ -944,7 +944,7 @@ bool cVideoRender::DisplayFrame(void)
 			}
 
 			// check if playback shall start
-			if (PtsToMs(drmBuffer->frame->pts) < m_schedulePlaybackStartAtPtsMs) {
+			if (PtsDiffMs(PtsToMs(drmBuffer->frame->pts), m_schedulePlaybackStartAtPtsMs) < 0) {
 				drmBuffer->PresentationFinished();
 				m_drmBufferQueue.Pop();
 				return true;

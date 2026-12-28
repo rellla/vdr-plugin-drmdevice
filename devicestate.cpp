@@ -27,6 +27,7 @@ extern "C" {
 #include "grab.h"
 #include "hardwaredevice.h"
 #include "logger.h"
+#include "misc.h"
 #include "osdprovider.h"
 #include "pip.h"
 #include "videorender.h"
@@ -419,7 +420,7 @@ void cOutputDevice::ResumeFromPause(void)
 			m_pAudio->SetPaused(false);
 			break;
 		case AUDIO_AND_VIDEO:
-			audioBehindVideoByMs = m_pRender->GetOutputPtsMs() - m_pAudio->GetOutputPtsMs() - GetVideoAudioDelayMs();
+			audioBehindVideoByMs = PtsDiffMs(m_pRender->GetOutputPtsMs(), m_pAudio->GetOutputPtsMs()) - GetVideoAudioDelayMs();
 			m_pAudio->SetHwDelayBaseline();
 			if (audioBehindVideoByMs > 0) {
 				m_pAudio->DropSamplesOlderThanPtsMs(m_pAudio->GetOutputPtsMs() + audioBehindVideoByMs);
