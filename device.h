@@ -184,6 +184,9 @@ public:
 	int NextZoomLevel(void);
 	cString ZoomLevelString(int);
 	cString ZoomLevelString(void) { return ZoomLevelString(GetZoomLevel()); } ///< describe the active zoom level
+	void SetPictureZoom(int, int, int);
+	int GetPictureZoom(void) const { return m_pictureZoom; }  ///< get the zoom-in factor of the picture of the mediaplayer
+	void GetZoomPan(int &x, int &y) const { x = m_zoomPanX; y = m_zoomPanY; } ///< get the pan of the zoomed picture (see ZoomRects())
 	bool ZoomChanged(void) { return m_zoomChanged.exchange(false); } ///< true once, if the zoom changed
 
 	// Osd
@@ -324,6 +327,9 @@ private:
 	bool m_liveTv = false;                          ///< the playback is the live view (transfer mode), its last picture stays at a channel switch
 	std::atomic<bool> m_mediaplayerActive = false;  ///< the mediaplayer of the plugin plays (see SetMediaplayerActive())
 	std::atomic<int> m_zoomLevel = 0;               ///< active zoom level (0 = off, reset with every new content)
+	std::atomic<int> m_pictureZoom = 0;             ///< zoom-in factor of the picture of the mediaplayer in 1/10 % (0 = off)
+	std::atomic<int> m_zoomPanX = 0;                ///< horizontal pan of the zoomed picture
+	std::atomic<int> m_zoomPanY = 0;                ///< vertical pan of the zoomed picture
 	std::atomic<bool> m_zoomChanged = false;        ///< the zoom changed, the shown frame needs a page flip
 	std::atomic<bool> m_passthroughOn = false;      ///< passthrough is switched on (setup or toggle)
 	std::atomic<int> m_replaySpeed = 100;           ///< tempo of a replay in % (setup or SVDRP)

@@ -678,6 +678,10 @@ msgstr "Diashow an"
 msgid "Slideshow off"
 msgstr "Diashow aus"
 
+#, c-format
+msgid "Zoom %d%%"
+msgstr "Zoom %d%%"
+
 msgid "Title$S"
 msgstr "Z"
 

@@ -635,6 +635,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	Detach();
 	m_pDevice->SetMediaplayerActive(false);
 	m_pDevice->SetPictureRotation(0);
+	m_pDevice->SetPictureZoom(0, 0, 0);
 	CloseFile();
 	CloseMusic();
 	free(m_pSource);
@@ -1831,6 +1832,7 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 	if (picture && url[0] == '/')
 		m_rotation = std::max<int64_t>(cMediaResume(m_rotationFile, MAX_ROTATIONS).Get(url), 0);
 	m_pDevice->SetPictureRotation(picture ? m_rotation.load() : 0);
+	m_pDevice->SetPictureZoom(0, 0, 0);
 
 	if (!OpenFile(url))
 		return false;
@@ -2956,6 +2958,51 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 }
 
 /**
+ * Zoom steps of a picture in 1/10 % (100%, 150%, 200%, 300%)
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int PICTURE_ZOOMS[] = { 0, 500, 1000, 2000 };
+
+/**
+ * Pan step of a zoomed picture (see ZoomRects())
+ *
+ * @ingroup mediaplayer
+ */
+static constexpr int PICTURE_PAN_STEP = 200;
+
+/**
+ * Zoom into the picture
+ *
+ * @param step        1: next larger step, -1: next smaller step, 0: next larger step, after the largest one 100%
+ */
+void cDrmDeviceControl::ZoomPicture(int step)
+{
+	int count = std::size(PICTURE_ZOOMS);
+	int index = std::find(PICTURE_ZOOMS, PICTURE_ZOOMS + count, m_pDevice->GetPictureZoom()) - PICTURE_ZOOMS;
+	index = step ? std::clamp(index + step, 0, count - 1) : (index + 1) % count;
+
+	int panX, panY;
+	m_pDevice->GetZoomPan(panX, panY);
+	m_pDevice->SetPictureZoom(PICTURE_ZOOMS[index], panX, panY);
+	ShowMessage(*cString::sprintf(tr("Zoom %d%%"), 100 + PICTURE_ZOOMS[index] / 10));
+}
+
+/**
+ * Move the zoomed picture
+ *
+ * @param x           -1: show more of the left side, 1: of the right side
+ * @param y           -1: show more of the top, 1: of the bottom
+ */
+void cDrmDeviceControl::PanPicture(int x, int y)
+{
+	int panX, panY;
+	m_pDevice->GetZoomPan(panX, panY);
+	m_pDevice->SetPictureZoom(m_pDevice->GetPictureZoom(), std::clamp(panX + x * PICTURE_PAN_STEP, -1000, 1000),
+	                          std::clamp(panY + y * PICTURE_PAN_STEP, -1000, 1000));
+}
+
+/**
  * Get the title for the replay display
  *
  * A playlist shows the number of the entry, the random play (S) and the
@@ -3313,7 +3360,8 @@ cOsdObject *cDrmDeviceControl::GetInfo(void)
  * Handle a key event
  *
  * The keys work like in VDR's cReplayControl. With a picture, Red selects
- * the music to the pictures and Prev/Next skip the music files.
+ * the music to the pictures and Prev/Next skip the music files. Blue and
+ * FastFwd/FastRew zoom into the picture, then the arrow keys move it.
  *
  * @param key     pressed key
  *
@@ -3353,6 +3401,26 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 
 	// a picture can't be played or positioned, the keys would clear it
 	if (m_pPlayer->IsPicture()) {
+		// a zoomed picture is moved with the arrow keys, Back shows it whole
+		if (m_pDevice->GetPictureZoom() && !(key & k_Release)) {
+			switch (int(RAWKEY(key))) {
+				case kLeft:
+				case kRight:
+					PanPicture(RAWKEY(key) == kRight ? 1 : -1, 0);
+					return osContinue;
+				case kUp:
+				case kDown:
+					PanPicture(0, RAWKEY(key) == kDown ? 1 : -1);
+					return osContinue;
+				case kBack:
+					m_pDevice->SetPictureZoom(0, 0, 0);
+					ShowMessage(*cString::sprintf(tr("Zoom %d%%"), 100));
+					return osContinue;
+				default:
+					break;
+			}
+		}
+
 		switch (int(RAWKEY(key))) {
 			case kPlay: case kPause: case kPlayPause: case kUp: case kDown:
 				// start or stop the slideshow
@@ -3388,7 +3456,13 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 				if (!(key & k_Release))
 					m_pPlayer->SkipMusic(RAWKEY(key) == kNext ? 1 : -1);
 				return osContinue;
+			case kBlue:
+				if (key == kBlue)
+					ZoomPicture(0);
+				return osContinue;
 			case kFastRew: case kFastFwd:
+				if (!(key & k_Release))
+					ZoomPicture(RAWKEY(key) == kFastFwd ? 1 : -1);
 				return osContinue;
 			default:
 				break;

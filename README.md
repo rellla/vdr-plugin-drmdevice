@@ -914,7 +914,8 @@ and Pause/Down stops the slideshow, which shows the next picture after a time (s
 drmdevice.MediaplayerSlideshowSeconds). The pictures of a playlist start as slideshow.
 Green/Yellow rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of
 the last 1000 local pictures are stored in the file "rotation" in the plugin's cache
-directory.
+directory. Blue zooms into the picture in steps (150%, 200%, 300%, then 100% again),
+FastFwd/FastRew zoom in/out. The arrow keys move the zoomed picture, Back shows it whole.
 
 Red selects music to the pictures in the file or playlist menu: Ok plays a music file
 with the following music files of its folder or the music files of a playlist (in random

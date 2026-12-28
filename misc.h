@@ -288,8 +288,10 @@ static inline uint32_t ReadBytes(const uint8_t *data, int count)
  * @param screen         the screen (the display or the video window)
  * @param[in,out] dest   the fitted picture on the screen, becomes the position of the shown part
  * @param[out] crop      the shown part of the picture
+ * @param panX           moves the magnified picture (-1000: its left edge, 1000: its right edge on the screen)
+ * @param panY           moves the magnified picture (-1000: its top edge, 1000: its bottom edge on the screen)
  */
-static inline void ZoomRects(int width, int height, int zoom, const cRect &screen, cRect &dest, cRect &crop)
+static inline void ZoomRects(int width, int height, int zoom, const cRect &screen, cRect &dest, cRect &crop, int panX = 0, int panY = 0)
 {
 	crop.Set(0, 0, width, height);
 
@@ -302,6 +304,8 @@ static inline void ZoomRects(int width, int height, int zoom, const cRect &scree
 	double zoomedH = dest.Height() * scale;
 	double zoomedX = dest.X() - (zoomedW - dest.Width()) / 2;
 	double zoomedY = dest.Y() - (zoomedH - dest.Height()) / 2;
+	zoomedX -= panX * std::max(0.0, zoomedW - screen.Width()) / 2000;
+	zoomedY -= panY * std::max(0.0, zoomedH - screen.Height()) / 2000;
 
 	// its part on the screen
 	double left = std::max<double>(zoomedX, screen.X());
