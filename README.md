@@ -46,7 +46,7 @@ Current development happens on a **Raspberry Pi 4** and a **Radxa Rock 4B Plus (
 
 |                     | 576i MPEG2 | 720p H.264 | 1080i H.264 | 1080p HEVC |
 | ------------------- | ---------- | ---------- | ----------- | ---------- |
-| Allwinner           | Not tested | Not tested | Not tested  | Not tested |
+| Allwinner (H6)      | ✅         | ✅         | ✅          | ✅         |
 | Amlogic (Odroid N2) | ✅         | ✅         | ✅          | ✅         |
 | Raspberry Pi 2      | ❌         | SW         | SW          | SW         |
 | Raspberry Pi 3      | Not tested | Not tested | Not tested  | Not tested |
