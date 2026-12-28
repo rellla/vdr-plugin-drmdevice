@@ -495,3 +495,15 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
   file from a network share blocked them.
 - Fixed a missing text of the channel display after the start: the osd
   size isn't forced to VDR anymore, which created its fonts anew.
+
+2026-12-28: Version 2.6.2
+
+- The mediaplayer plays music to the pictures (Red selects it), zooms into
+  a picture (Blue, FastFwd/FastRew, the arrow keys move it) and shows the
+  pictures of the playlist as thumbnails (FastRew with the whole picture).
+- The a/v sync is kept across the pts wrap.
+- A changed zoom is shown at once, also with a paused frame.
+- A working hw decoder doesn't fall back to the sw decoder after a resync.
+- The pip doesn't take the device or the cam of the live view or of a
+  recording anymore, and a cam decrypts an encrypted pip channel.
+- Fixed a race of the statistics overlay with a detach.
