@@ -15,6 +15,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <string>
 
 extern "C"
 {
@@ -211,6 +212,9 @@ public:
 	// Logging, statistics
 	void GetStats(int *, int *, int *);
 	bool GetAvOffsetMs(int &);
+	std::string GetAudioDeviceName(void);
+	bool GetAudioBufferMs(int &);
+	int GetEldPassthroughMask(void);
 	void ToggleStatistics(void) { m_statistics.Toggle(); }  ///< switch the statistics overlay on or off
 	/** true, if the statistics overlay is switched on */
 	bool IsStatisticsShown(void) { return m_statistics.IsShown(); }

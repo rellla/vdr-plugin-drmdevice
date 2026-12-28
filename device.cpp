@@ -1906,6 +1906,50 @@ bool cOutputDevice::GetAvOffsetMs(int &offsetMs)
 	return true;
 }
 
+/**
+ * Get the name of the audio device (for the statistics)
+ *
+ * @return the name, "-" if detached
+ */
+std::string cOutputDevice::GetAudioDeviceName(void)
+{
+	auto attached = LockAttached();
+	if (!attached)
+		return "-";
+
+	return m_pAudio->GetDeviceName();
+}
+
+/**
+ * Get the fill level of the audio buffer (for the statistics)
+ *
+ * @param[out] bufferMs    the used audio buffer in ms
+ * @return false, if detached
+ */
+bool cOutputDevice::GetAudioBufferMs(int &bufferMs)
+{
+	auto attached = LockAttached();
+	if (!attached)
+		return false;
+
+	bufferMs = m_pAudio->GetUsedRingbufferMs();
+	return true;
+}
+
+/**
+ * Get the passthrough codecs of the sink's ELD (for the statistics)
+ *
+ * @return the mask, -1 if unknown or detached
+ */
+int cOutputDevice::GetEldPassthroughMask(void)
+{
+	auto attached = LockAttached();
+	if (!attached)
+		return -1;
+
+	return m_pAudio->GetEldPassthroughMask();
+}
+
 /*********************************************************************
  * cOutputDevice public API - mediaplayer
  ********************************************************************/
