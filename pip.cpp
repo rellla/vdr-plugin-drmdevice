@@ -215,7 +215,8 @@ int cPipHandler::Start(int channelNum)
 		return -1;
 	}
 
-	cDevice *device = channel ? m_pDevice->GetDevice(channel, 0, false) : nullptr;
+	// the pip doesn't take the device of the live view or of a recording
+	cDevice *device = channel ? cDevice::GetDevice(channel, TRANSFERPRIORITY, false) : nullptr;
 
 	if (channelNum && channel && device) {
 		Stop(true);
@@ -317,9 +318,10 @@ void cPipHandler::HandleChannelChange(int direction)
 
 				reachedFirst = channel->GetChannelID() == firstId;
 
+				// a device, which receives the transponder already (e.g. the one of the live view), is shared
 				bool ndr;
-				cDevice *device = channel->GroupSep() ? nullptr : m_pDevice->GetDevice(channel, 0, false, true);
-				if (device && device->ProvidesChannel(channel, 0, &ndr) && !ndr) {
+				cDevice *device = channel->GroupSep() ? nullptr : cDevice::GetDevice(channel, TRANSFERPRIORITY, false, true);
+				if (device && (device->IsTunedToTransponder(channel) || (device->ProvidesChannel(channel, TRANSFERPRIORITY, &ndr) && !ndr))) {
 					channelNum = channel->Number();
 					channelId = channel->GetChannelID();
 					break;
