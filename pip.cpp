@@ -21,19 +21,30 @@
  ****************************************************************************/
 
 /**
+ * Priority of the pip receiver
+ *
+ * Above MINPRIORITY, so the cam of the device decrypts the channel, below the
+ * live view, so a channel switch and a recording take its device and its cam.
+ *
+ * @ingroup pip
+ */
+static constexpr int PIP_PRIORITY = TRANSFERPRIORITY - 1;
+
+/**
  * Create a new receiver for the pip stream
  *
- * Only the video pid is handled
+ * Only the video pid is handled. The channel tells the cam, what to decrypt.
  *
- * @param vpid       video pid of the channel
+ * @param channel    the channel
  * @param device     pointer to cOutputDevice object
  */
-cPipReceiver::cPipReceiver(int vpid, cOutputDevice *device)
-	: cReceiver(NULL, MINPRIORITY),
+cPipReceiver::cPipReceiver(const cChannel *channel, cOutputDevice *device)
+	: cReceiver(channel, PIP_PRIORITY),
 	  m_pDevice(device)
 {
 	LOGDEBUG("pipreceiver: %s", __FUNCTION__);
-	AddPid(vpid);
+	SetPids(NULL);    // keeps the channel id
+	AddPid(channel->Vpid());
 }
 
 /**
@@ -183,6 +194,24 @@ cPipHandler::~cPipHandler(void)
 }
 
 /**
+ * Check, if the pip can show an encrypted channel with a device
+ *
+ * The cam of the live view and of a recording keeps its channel: an encrypted
+ * channel needs a device, which neither shows the live view nor records. The
+ * live channel itself is decrypted already by the device of the live view.
+ *
+ * @param channel    the channel
+ * @param device     the device for the channel (see cDevice::GetDevice())
+ *
+ * @ingroup pip
+ */
+static bool PipCanDecrypt(const cChannel *channel, cDevice *device)
+{
+	return channel->Ca() < CA_ENCRYPTED_MIN || device->Priority() < TRANSFERPRIORITY ||
+	       (device == cDevice::ActualDevice() && channel->Number() == cDevice::CurrentChannel());
+}
+
+/**
  * Create a new pip receiver and render the pip stream
  *
  * @param channelNum    number of the channel to be switched to
@@ -215,13 +244,19 @@ int cPipHandler::Start(int channelNum)
 		return -1;
 	}
 
-	// the pip doesn't take the device of the live view or of a recording
-	cDevice *device = channel ? cDevice::GetDevice(channel, TRANSFERPRIORITY, false) : nullptr;
+	// the pip doesn't take the device of the live view or of a recording (nor their cam)
+	cDevice *device = channel ? cDevice::GetDevice(channel, TRANSFERPRIORITY, false, true) : nullptr;
+	if (device && !PipCanDecrypt(channel, device)) {
+		LOGERROR("piphandler: %s: the cam for channel %d is used by the live view or a recording", __FUNCTION__, channelNum);
+		return -1;
+	}
+	if (device)
+		device = cDevice::GetDevice(channel, TRANSFERPRIORITY, false);
 
 	if (channelNum && channel && device) {
 		Stop(true);
 		device->SwitchChannel(channel, false);
-		cPipReceiver *receiver = new cPipReceiver(channel->Vpid(), m_pDevice);
+		cPipReceiver *receiver = new cPipReceiver(channel, m_pDevice);
 		device->AttachReceiver(receiver);
 		m_pPipReceiver = receiver;
 		m_pipChannelId = channel->GetChannelID();
@@ -321,7 +356,8 @@ void cPipHandler::HandleChannelChange(int direction)
 				// a device, which receives the transponder already (e.g. the one of the live view), is shared
 				bool ndr;
 				cDevice *device = channel->GroupSep() ? nullptr : cDevice::GetDevice(channel, TRANSFERPRIORITY, false, true);
-				if (device && (device->IsTunedToTransponder(channel) || (device->ProvidesChannel(channel, TRANSFERPRIORITY, &ndr) && !ndr))) {
+				if (device && (device->IsTunedToTransponder(channel) || (device->ProvidesChannel(channel, TRANSFERPRIORITY, &ndr) && !ndr)) &&
+				    PipCanDecrypt(channel, device)) {
 					channelNum = channel->Number();
 					channelId = channel->GetChannelID();
 					break;

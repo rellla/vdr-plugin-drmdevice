@@ -420,6 +420,8 @@ graph TD
 ```
 
 - **Receiving:** `cPipHandler` switches a free device (`GetDevice()`) to the pip channel and attaches a `cPipReceiver` for the video PID.
+- **Main stream first:** The device is searched with `TRANSFERPRIORITY`, the receiver has a priority below it. So the pip never takes the device or the CAM of the live view or of a recording, but they take the ones of the pip. A device, which receives the transponder already, is shared.
+- **Encrypted channels:** The receiver has the channel id and a priority above `MINPRIORITY`, so the CAM of its device decrypts the channel. An encrypted channel needs a device, which neither shows the live view nor records (`PipCanDecrypt()`), the live channel itself is decrypted already.
   The receiver converts the TS packets to PES packets like VDR's `cDevice::PlayTs()` and plays them with `PlayPipVideo()`, which uses the same video reassembly as the main video.
 - **Full queue:** `Receive()` runs in the receiving device's thread and must return fast.
   If the packet queue is full, it retries 20 times every 5ms and then resets the pip stream (`TryResetPipStream()`, only if the state machine isn't locked).

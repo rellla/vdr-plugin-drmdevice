@@ -33,7 +33,7 @@ class cOutputDevice;
  */
 class cPipReceiver : public cReceiver {
 public:
-	cPipReceiver(int, cOutputDevice *);
+	cPipReceiver(const cChannel *, cOutputDevice *);
 	virtual ~cPipReceiver(void);
 
 protected:
