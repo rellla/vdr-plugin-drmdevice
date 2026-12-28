@@ -1012,7 +1012,8 @@ bool cVideoRender::DisplayFrame(void)
 		// display the current frame again in trick speed mode or for A/V syncing
 		// (not a held frame: its pts would set the video clock of the new stream)
 		pageFlipDone = PageFlip(m_pCurrentlyDisplayed, pipBuffer);
-	} else if ((m_pBufOsd && m_pBufOsd->IsDirty()) || pipBuffer) {
+	} else if ((m_pBufOsd && m_pBufOsd->IsDirty()) || pipBuffer || (m_pDevice->ZoomChanged() && m_pCurrentlyDisplayed)) {
+		// a changed zoom is shown with the paused frame
 		pageFlipDone = PageFlip(NULL, pipBuffer);
 	}
 
