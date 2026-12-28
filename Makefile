@@ -161,6 +161,7 @@ OBJS = $(PLUGINENTRY).o \
 	mediaplayer/mediaplayer.o \
 	mediaplayer/mediaplayermenu.o \
 	mediaplayer/mediaresume.o \
+	mediaplayer/pictureoverview.o \
 	mediaplayer/playlist.o \
 	mediaplayer/subtitle.o \
 	mediaplayer/subtitletext.o \

@@ -3003,6 +3003,58 @@ void cDrmDeviceControl::PanPicture(int x, int y)
 }
 
 /**
+ * Open the overview of the pictures of the playlist
+ *
+ * The slideshow stops, while the overview is shown.
+ */
+void cDrmDeviceControl::OpenOverview(void)
+{
+	std::vector<std::string> paths;
+	cPlaylistEntry *shown = m_pPlayer->GetCurrentPlaylistEntry();
+	int index = 0;
+
+	m_overviewEntries.clear();
+	for (cPlaylistEntry *entry = m_pPlayer->GetFirstPlaylistEntry(); entry; entry = entry->GetNextEntry(), index++) {
+		if (!IsPictureFile(entry->GetPath().c_str()))
+			continue;
+		if (entry == shown)
+			m_overviewCurrent = paths.size();
+		paths.push_back(entry->GetPath());
+		m_overviewEntries.push_back(index);
+	}
+
+	if (paths.size() < 2)
+		return;
+
+	Hide();
+	m_overviewSlideshow = m_pPlayer->IsSlideshow();
+	m_pPlayer->SetSlideshow(false);
+	m_pOverview = new cPictureOverview(paths, m_overviewCurrent, cDrmDevicePlayer::RotationFile());
+	if (!m_pOverview->Open()) {
+		CloseOverview(cPictureOverview::CLOSE);
+		Skins.Message(mtError, tr("The overview needs a true color osd"));
+		return;
+	}
+	SetNeedsFastResponse(true);
+}
+
+/**
+ * Close the overview of the pictures
+ *
+ * @param selected    index of the picture, which is shown (CLOSE: the shown picture stays)
+ */
+void cDrmDeviceControl::CloseOverview(int selected)
+{
+	delete m_pOverview;
+	m_pOverview = nullptr;
+	SetNeedsFastResponse(false);
+	m_pPlayer->SetSlideshow(m_overviewSlideshow);
+
+	if (selected >= 0 && selected != m_overviewCurrent)
+		m_pPlayer->SetEntry(m_overviewEntries[selected]);
+}
+
+/**
  * Get the title for the replay display
  *
  * A playlist shows the number of the entry, the random play (S) and the
@@ -3124,6 +3176,9 @@ void cDrmDeviceControl::Show(void)
  */
 void cDrmDeviceControl::Hide(void)
 {
+	if (m_pOverview)
+		CloseOverview(cPictureOverview::CLOSE);
+
 	m_message.Close();
 
 	if (m_visible) {
@@ -3362,6 +3417,7 @@ cOsdObject *cDrmDeviceControl::GetInfo(void)
  * The keys work like in VDR's cReplayControl. With a picture, Red selects
  * the music to the pictures and Prev/Next skip the music files. Blue and
  * FastFwd/FastRew zoom into the picture, then the arrow keys move it.
+ * FastRew shows the overview of the pictures with the whole picture.
  *
  * @param key     pressed key
  *
@@ -3371,6 +3427,13 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 {
 	if (m_closing || !m_pPlayer->IsActive())
 		return EndReplay(m_returnToMenu);
+
+	if (m_pOverview) {
+		int selected = m_pOverview->ProcessKey(key);
+		if (selected != cPictureOverview::KEEP_OPEN)
+			CloseOverview(selected);
+		return osContinue;
+	}
 
 	CheckNewFile();
 
@@ -3461,7 +3524,10 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 					ZoomPicture(0);
 				return osContinue;
 			case kFastRew: case kFastFwd:
-				if (!(key & k_Release))
+				// zooming out of the whole picture shows the overview
+				if (key == kFastRew && !m_pDevice->GetPictureZoom())
+					OpenOverview();
+				else if (!(key & k_Release))
 					ZoomPicture(RAWKEY(key) == kFastFwd ? 1 : -1);
 				return osContinue;
 			default:

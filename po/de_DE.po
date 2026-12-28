@@ -682,6 +682,9 @@ msgstr "Diashow aus"
 msgid "Zoom %d%%"
 msgstr "Zoom %d%%"
 
+msgid "The overview needs a true color osd"
+msgstr "Die Übersicht benötigt ein True-Color-OSD"
+
 msgid "Title$S"
 msgstr "Z"
 

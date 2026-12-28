@@ -30,6 +30,7 @@ extern "C" {
 #include <vdr/tools.h>
 
 #include "../infomessage.h"
+#include "pictureoverview.h"
 #include "subtitle.h"
 
 class cOutputDevice;
@@ -343,6 +344,8 @@ private:
 	void DigitKey(eKeys);
 	void ZoomPicture(int);
 	void PanPicture(int, int);
+	void OpenOverview(void);
+	void CloseOverview(int);
 	std::string DisplayTitle(void);
 	void StopReplaying(void);
 
@@ -374,6 +377,11 @@ private:
 	std::string m_title;                                ///< title of the current file
 	std::string m_path;                                 ///< path of the current file
 	cMarks m_marks;                                     ///< the chapters of the current file (shown as marks)
+
+	cPictureOverview *m_pOverview = nullptr;            ///< overview of the pictures (nullptr, if it isn't shown)
+	std::vector<int> m_overviewEntries;                 ///< playlist index of the pictures of the overview
+	int m_overviewCurrent = 0;                          ///< the picture, which was shown, when the overview opened
+	bool m_overviewSlideshow = false;                   ///< true, if the slideshow continues after the overview
 };
 
 #endif
