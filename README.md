@@ -915,7 +915,8 @@ drmdevice.MediaplayerSlideshowSeconds). The pictures of a playlist start as slid
 Green/Yellow rotate the picture by 90 degrees counterclockwise/clockwise. The rotations of
 the last 1000 local pictures are stored in the file "rotation" in the plugin's cache
 directory. Blue zooms into the picture in steps (150%, 200%, 300%, then 100% again),
-FastFwd/FastRew zoom in/out. The arrow keys move the zoomed picture, Back shows it whole.
+FastFwd/FastRew zoom in/out. The arrow keys move the zoomed picture, Back shows it whole. The slideshow waits, while the
+picture is zoomed.
 FastRew with the whole picture shows the pictures of the playlist as thumbnails (4x3 on a
 page): the arrow keys select a picture and turn the pages, Ok/FastFwd show it, Back
 returns to the shown picture. The slideshow stops, while the thumbnails are shown. A
