@@ -1299,12 +1299,15 @@ void cOutputDevice::SetHdrMode(int mode)
 }
 
 /**
- * Get the zoom-in factor of the active zoom level
+ * Get the zoom-in factor of the active zoom level or of the picture of the mediaplayer
  *
  * @return       zoom-in factor in 1/10 % (0 = no zoom)
  */
 int cOutputDevice::GetZoom(void)
 {
+	if (int zoom = m_pictureZoom)
+		return zoom;
+
 	int level = m_zoomLevel;
 
 	if (level < 1 || level > cDeviceConfig::ZOOM_LEVELS)
@@ -1333,6 +1336,23 @@ bool cOutputDevice::SetZoomLevel(int level)
 	LOGDEBUG("device: %s: zoom level %d (+%d.%d%%)", __FUNCTION__, level, GetZoom() / 10, GetZoom() % 10);
 
 	return true;
+}
+
+/**
+ * Zoom into the picture of the mediaplayer
+ *
+ * The zoom is shown at once, also with a still picture.
+ *
+ * @param zoom   zoom-in factor in 1/10 % (0 = no zoom)
+ * @param panX   horizontal pan (see ZoomRects())
+ * @param panY   vertical pan (see ZoomRects())
+ */
+void cOutputDevice::SetPictureZoom(int zoom, int panX, int panY)
+{
+	m_pictureZoom = zoom;
+	m_zoomPanX = zoom ? panX : 0;
+	m_zoomPanY = zoom ? panY : 0;
+	m_zoomChanged = true;
 }
 
 /**

@@ -341,6 +341,8 @@ private:
 	void ShowMessage(const char *);
 	void ShowPrevNext(void);
 	void DigitKey(eKeys);
+	void ZoomPicture(int);
+	void PanPicture(int, int);
 	std::string DisplayTitle(void);
 	void StopReplaying(void);
 

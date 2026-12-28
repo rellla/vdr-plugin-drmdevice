@@ -203,6 +203,19 @@ TEST_CASE("misc - ZoomRects", "[misc]") {
 		REQUIRE(crop == cRect(40, 32, 640, 512));
 	}
 
+	SECTION("the pan shows the edges of a magnified picture") {
+		cRect dest(0, 0, 1920, 1080);
+		ZoomRects(1920, 1080, 1000, screen, dest, crop, 1000, -1000);
+		REQUIRE(dest == cRect(0, 0, 1920, 1080));
+		REQUIRE(crop == cRect(960, 0, 960, 540));
+	}
+
+	SECTION("a picture, which doesn't exceed the screen, isn't moved") {
+		cRect dest(240, 0, 1440, 1080);
+		ZoomRects(720, 576, 125, screen, dest, crop, 1000, 0);
+		REQUIRE(dest == cRect(150, 0, 1620, 1080));
+	}
+
 	SECTION("invalid sizes are passed") {
 		cRect dest(0, 0, 1920, 1080);
 		ZoomRects(0, 0, 344, screen, dest, crop);

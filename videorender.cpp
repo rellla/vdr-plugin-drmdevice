@@ -426,7 +426,9 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 	cRect screen(dispX, dispY, dispWidth, dispHeight);
 	cRect dest(fittedRect.x, fittedRect.y, fittedRect.w, fittedRect.h);
 	cRect crop;
-	ZoomRects(buf->Width(), buf->Height(), m_videoIsScaled ? 0 : m_pDevice->GetZoom(), screen, dest, crop);
+	int panX, panY;
+	m_pDevice->GetZoomPan(panX, panY);
+	ZoomRects(buf->Width(), buf->Height(), m_videoIsScaled ? 0 : m_pDevice->GetZoom(), screen, dest, crop, panX, panY);
 
 	// now set the plane parameters
 	videoPlane->SetParams(m_pDrmDevice->CrtcId(), buf->Id(),
