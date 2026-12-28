@@ -1870,13 +1870,14 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 
 	bool ended = false;
 	while (Running() && !m_stopFile) {
-		if (picture && m_isPlaylist && m_slideshow) {
+		bool slideshow = m_slideshow && !m_pDevice->GetPictureZoom();    // a zoomed picture stays
+		if (picture && m_isPlaylist && slideshow) {
 			if (!slideshowRunning)
 				slideshowTimer.Set(m_pDevice->Config()->ConfigMediaplayerSlideshowSeconds * 1000);
 			else if (slideshowTimer.TimedOut())
 				break;
 		}
-		slideshowRunning = m_slideshow;
+		slideshowRunning = slideshow;
 
 		bool sleep;
 		bool trickMode;
