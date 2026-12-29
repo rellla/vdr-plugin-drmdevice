@@ -507,3 +507,21 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
 - The pip doesn't take the device or the cam of the live view or of a
   recording anymore, and a cam decrypts an encrypted pip channel.
 - Fixed a race of the statistics overlay with a detach.
+
+2026-12-29: Version 2.7.0
+
+- The mediaplayer turns the videos with a rotation (e.g. of a mobile phone)
+  upright with the gpu (OpenGL/ES, setup and key 8 switch it, 7/9 rotate
+  the video) and shows bitmap subtitles (DVB, PGS, VobSub).
+- The mediaplayer reconnects a stream from a web server, plays a folder with
+  Green and plays music from the start.
+- The pip closes with a message, if the tuner is needed or it shows no
+  picture, and drops the surplus frames of a higher frame rate.
+- A frame rate below the refresh rate is shown with its cadence, the a/v
+  sync doesn't duplicate the frames anymore (e.g. a 24p movie or a 15 fps
+  video on 50 Hz drifted away from the audio).
+- If the display mode follows the video, a video without a mode of its rate
+  gets a near rate (e.g. 24 Hz for 23.976 fps), a progressive one without a
+  mode of its size (e.g. 1920x816) the default size.
+- Screenshots of XRGB8888 buffers.
+- The osd doesn't create an unused framebuffer anymore, which wasn't freed.
