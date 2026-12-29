@@ -18,6 +18,7 @@
 
 #include <vdr/channels.h>
 #include <vdr/receiver.h>
+#include <vdr/tools.h>
 
 class cOutputDevice;
 
@@ -75,6 +76,8 @@ public:
 	void SwapPosition(void);
 
 	bool IsEnabled(void) { return m_active; }           ///< true, if pip is active
+	void Check(void);
+	void PictureReceived(void) { m_lastPicture = cTimeMs::Now(); } ///< the pip decoder output a picture
 
 private:
 	cOutputDevice *m_pDevice;               ///< pointer to device
@@ -82,6 +85,7 @@ private:
 	int m_pipChannelNum = 0;                ///< current pip channel number
 	tChannelID m_pipChannelId;              ///< current pip channel (a channel pointer is only valid with the channels lock)
 	std::atomic<bool> m_active = false;     ///< true, if pip is active
+	std::atomic<uint64_t> m_lastPicture = 0; ///< time of the last picture (or of the start)
 	std::mutex m_mutex;                     ///< serializes the functions, which start or stop pip (main and SVDRP thread)
 
 	int Start(int);

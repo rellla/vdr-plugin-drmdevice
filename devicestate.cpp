@@ -117,7 +117,8 @@ void cOutputDevice::LeaveState(State state)
 				std::lock_guard<std::mutex> lock(m_grabMutex);
 				m_pGrab = new cGrabber(m_pRender);
 			}
-			m_pPipStream = new cPipVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetPipOutputBuffer(), m_pConfig, std::bind(&cVideoRender::PushPipFrame, m_pRender, std::placeholders::_1));
+			m_pPipStream = new cPipVideoStream(m_pRender, m_pHardwareDevice->GetQuirks(), m_pRender->GetPipOutputBuffer(), m_pConfig,
+				[this, render = m_pRender](AVFrame *frame) { m_pPipHandler->PictureReceived(); render->PushPipFrame(frame); });
 			m_pPipStream->StartDecoder(); // starts decoding thread
 			// Audio is init lazily (includes starting thread)
 			m_pAmbient->SetDetached(false);
