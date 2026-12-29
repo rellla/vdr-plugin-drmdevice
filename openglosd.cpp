@@ -773,29 +773,10 @@ bool cOglFb::BindTexture(void)
 /****************************************************************************************
  * cOglOutputFb
  ***************************************************************************************/
-bool cOglOutputFb::Init(void)
+void cOglOutputFb::Bind(void)
 {
-	GL_CHECK(glGenTextures(1, &m_texture));
-	GL_CHECK(glBindTexture(GL_TEXTURE_2D, m_texture));
-	GL_CHECK(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
-	GL_CHECK(glGenFramebuffers(1, &m_framebuffer));
-	GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer));
-
-	GL_CHECK(glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_texture, 0));
-
-	GLenum fbstatus;
-	GL_CHECK(fbstatus = glCheckFramebufferStatus(GL_FRAMEBUFFER));
-	if (fbstatus != GL_FRAMEBUFFER_COMPLETE) {
-		LOGERROR("openglosd: %s: Framebuffer is not complete!", __FUNCTION__);
-		return false;
-	}
-
-	m_initiated = true;
-	return true;
+	GL_CHECK(glViewport(0, 0, m_width, m_height));
+	GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, 0));
 }
 
 void cOglOutputFb::Unbind(void)
@@ -1173,8 +1154,10 @@ bool cOglCmdBufferFill::Execute(void)
 {
 	glm::vec4 col;
 	ConvertColor(m_color, col);
+	m_pFramebuffer->Bind();
 	GL_CHECK(glClearColor(col.r, col.g, col.b, col.a));
 	GL_CHECK(glClear(GL_COLOR_BUFFER_BIT));
+	m_pFramebuffer->Unbind();
 
 	return true;
 }
