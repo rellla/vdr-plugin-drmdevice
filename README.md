@@ -579,7 +579,7 @@ SVDRP Commands
 			- playlist with its full path: /path_to_playlist/playlist_name.m3u
 			  (the playlists of the plugin menu are in the plugin's config directory)
 			- link: http://www.media-server/path_to_file/media_file.mp4 (also an
-			  HLS stream)
+			  HLS stream, a lost connection is opened again)
 		Every format, which FFmpeg plays, can be played (see Mediaplayer).
 
 	DETA         Detach the plugin.
