@@ -90,6 +90,7 @@ protected:
 	int m_cMediaplayerSortByDate;
 	int m_cMediaplayerRandom;
 	int m_cMediaplayerRepeat;
+	int m_cMediaplayerRotateVideos;
 
 	// Picture-in-Picture
 	int m_cPipScalePercent;

@@ -440,6 +440,11 @@ The values are grouped like the sections of the setup menu.
 		0 = off, 1 = the playlists start again, 2 = the entry is played again
 		(switched with the key 5 or Blue in the playlist)
 
+	drmdevice.MediaplayerRotateVideos = 1
+		1 = a video with a rotation (e.g. of a mobile phone) is turned upright
+		by the GPU (only with OpenGL/ES, switched with the key 8 during the
+		playback of a video)
+
 ### Picture-in-picture
 
 	drmdevice.PipScalePercent = 25
@@ -909,6 +914,10 @@ mka, mp2, mp3, oga, ogg, opus, wav, wma), pictures (bmp, gif, jpeg, jpg, png, ti
 webp), playlists (m3u, m3u8) and the parts of VDR's recordings (001.vdr of the old PES
 recordings, 00001.ts of the TS recordings). A part of a recording is played with the
 following parts, so the whole rest of the recording can be played and positioned.
+A video with a rotation (e.g. of a mobile phone) is turned upright by the GPU, if the GPU
+can import the hardware decoded frames (see OpenGL/ES and MediaplayerRotateVideos). The
+keys 7/9 rotate the video by 90 degrees during the playback (a paused video with the next
+frame), the rotation isn't stored.
 
 A picture is shown until the replay is stopped or the next file of the playlist is
 selected (Next key). A photo is turned upright (EXIF orientation), a large picture is
@@ -1033,8 +1042,9 @@ are used. In replay mode, you can control playback with the following keys:
 	2:             Random play on/off
 	5:             Repeat: off, all or file
 	4/6:           Start of the chapter or file, previous chapter/next chapter
-	7/9:           Rotate the picture counterclockwise/clockwise
-	8:             Slideshow on/off
+	7/9:           Rotate the picture or the video counterclockwise/clockwise
+	8:             Slideshow on/off, with a video the automatic rotation on/off
+	               (see MediaplayerRotateVideos)
 
 The chapters of a file (e.g. mkv or mp4) are shown as marks in the replay display.
 

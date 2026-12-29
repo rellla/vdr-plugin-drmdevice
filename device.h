@@ -232,6 +232,11 @@ public:
 	void SetMediaStreams(bool, bool);
 	void SetPictureRotation(int);
 	void SetVideoRotation(int);
+#ifdef USE_GLES
+	bool CanRotateVideo(void) { return true; }   ///< true, if the gpu rotates the videos (see SetVideoRotation())
+#else
+	bool CanRotateVideo(void) { return false; }  ///< true, if the gpu rotates the videos (see SetVideoRotation())
+#endif
 	void ShowBlackVideo(void);
 	void SetMediaplayerActive(bool active) { m_mediaplayerActive = active; }  ///< the mediaplayer of the plugin plays (selects its display mode)
 	int PlayAudioPkts(AVPacket *);

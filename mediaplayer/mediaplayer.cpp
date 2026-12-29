@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cinttypes>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -31,6 +32,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/display.h>
 }
 
 #include <vdr/config.h>
@@ -402,6 +404,36 @@ const char *MediaTag(const AVFormatContext *format, const char *key)
 }
 
 /**
+ * Get the rotation of a video stream (e.g. of a mobile phone)
+ *
+ * @param stream      the video stream
+ * @return            clockwise rotation, which shows it upright: 0, 90, 180 or 270
+ *
+ * @ingroup mediaplayer
+ */
+static int StreamRotation(const AVStream *stream)
+{
+	const int32_t *matrix = nullptr;
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 29, 100)
+	const AVPacketSideData *sd = av_packet_side_data_get(stream->codecpar->coded_side_data, stream->codecpar->nb_coded_side_data,
+	                                                     AV_PKT_DATA_DISPLAYMATRIX);
+	if (sd && sd->size >= 9 * sizeof(int32_t))
+		matrix = reinterpret_cast<const int32_t *>(sd->data);
+#else
+	matrix = reinterpret_cast<const int32_t *>(av_stream_get_side_data(stream, AV_PKT_DATA_DISPLAYMATRIX, nullptr));
+#endif
+	if (!matrix)
+		return 0;
+
+	double angle = av_display_rotation_get(matrix);    // counterclockwise
+	if (std::isnan(angle))
+		return 0;
+
+	int degrees = ((int)lround(-angle) % 360 + 360) % 360;
+	return degrees % 90 ? 0 : degrees;
+}
+
+/**
  * Check, if a file is a picture (by its extension)
  *
  * A picture is shown until the replay is stopped or the next file is selected.
@@ -658,6 +690,7 @@ cDrmDevicePlayer::~cDrmDevicePlayer()
 	Detach();
 	m_pDevice->SetMediaplayerActive(false);
 	m_pDevice->SetPictureRotation(0);
+	m_pDevice->SetVideoRotation(0);
 	m_pDevice->SetPictureZoom(0, 0, 0);
 	CloseFile();
 	CloseMusic();
@@ -1231,16 +1264,23 @@ void cDrmDevicePlayer::ReportUnplayableFile(const char *url)
 }
 
 /**
- * Rotate the shown picture by 90 degrees
+ * Rotate the shown picture or the video by 90 degrees
  *
  * The rotation of a local picture is stored, so it is shown rotated next time.
+ * The video is rotated by the gpu from the next frame on.
  *
  * @param clockwise   true: clockwise, false: counterclockwise
  */
-void cDrmDevicePlayer::RotatePicture(bool clockwise)
+void cDrmDevicePlayer::Rotate(bool clockwise)
 {
-	if (!m_picture)
+	if (!m_picture) {
+		int rotation = m_videoRotation;
+		if (rotation >= 0) {
+			m_videoRotation = (rotation + (clockwise ? 90 : 270)) % 360;
+			m_pDevice->SetVideoRotation(m_videoRotation);
+		}
 		return;
+	}
 
 	m_rotation = (m_rotation + (clockwise ? 90 : 270)) % 360;
 
@@ -1250,6 +1290,29 @@ void cDrmDevicePlayer::RotatePicture(bool clockwise)
 		cMediaResume(m_rotationFile, MAX_ROTATIONS).Store(path, m_rotation);
 	m_replayFile = true;
 	m_stopFile = true;
+}
+
+/**
+ * Switch the automatic rotation of the videos on or off
+ *
+ * The current video is shown upright or unrotated, the setting is kept for
+ * the next videos (only in the main thread).
+ *
+ * @return            true, if the automatic rotation is on now
+ */
+bool cDrmDevicePlayer::ToggleAutoRotation(void)
+{
+	cDeviceConfig *config = m_pDevice->Config();
+	config->ConfigMediaplayerRotateVideos = !config->ConfigMediaplayerRotateVideos;
+	if (cPlugin *plugin = cPluginManager::GetPlugin(PLUGIN_NAME_I18N))
+		plugin->SetupStore("MediaplayerRotateVideos", config->ConfigMediaplayerRotateVideos);
+
+	if (m_videoRotation >= 0) {
+		m_videoRotation = config->ConfigMediaplayerRotateVideos ? m_streamRotation.load() : 0;
+		m_pDevice->SetVideoRotation(m_videoRotation);
+	}
+
+	return config->ConfigMediaplayerRotateVideos;
 }
 
 /**
@@ -1404,6 +1467,11 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	m_pDevice->SetMediaStreams(audioIdx >= 0 || keepMusic, videoIdx >= 0 && !keepMusic);
 
+	// a picture is rotated by the filter, a video by the gpu (if it's built in)
+	bool video = videoIdx >= 0 && !IsPictureFile(url) && m_pDevice->CanRotateVideo();
+	m_streamRotation = video ? StreamRotation(format->streams[videoIdx]) : 0;
+	m_videoRotation = !video ? -1 : m_pDevice->Config()->ConfigMediaplayerRotateVideos ? m_streamRotation.load() : 0;
+	m_pDevice->SetVideoRotation(std::max(m_videoRotation.load(), 0));
 	if (videoIdx >= 0)
 		m_pDevice->SetVideoCodec(videoCodec->id, format->streams[videoIdx]->codecpar, PES_TIMEBASE);
 	else
@@ -1955,6 +2023,7 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 
 	CloseFile();
 	m_picture = false;
+	m_videoRotation = -1;
 
 	return true;
 }
@@ -2947,7 +3016,8 @@ void cDrmDeviceControl::CheckNewFile(void)
  * Handle a digit key
  *
  * 1/3: previous/next entry, 2: random play, 5: repeat mode, 4/6: previous/next
- * chapter, 7/9: rotate the picture, 8: slideshow (0 shows the playlist)
+ * chapter, 7/9: rotate the picture or the video, 8: slideshow or automatic rotation
+ * of the videos (0 shows the playlist)
  *
  * @param key         the key (k1 - k9)
  */
@@ -2985,12 +3055,14 @@ void cDrmDeviceControl::DigitKey(eKeys key)
 			break;
 		case k7:
 		case k9:
-			m_pPlayer->RotatePicture(key == k9);
+			m_pPlayer->Rotate(key == k9);
 			break;
 		case k8:
 			if (m_pPlayer->IsPicture() && playlist) {
 				m_pPlayer->SetSlideshow(!m_pPlayer->IsSlideshow());
 				message = m_pPlayer->IsSlideshow() ? tr("Slideshow on") : tr("Slideshow off");
+			} else if (m_pPlayer->IsRotatableVideo()) {
+				message = m_pPlayer->ToggleAutoRotation() ? tr("Automatic rotation on") : tr("Automatic rotation off");
 			}
 			break;
 		default:
@@ -3551,7 +3623,7 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 			case kGreen:
 			case kYellow:
 				if (key == kGreen || key == kYellow)
-					m_pPlayer->RotatePicture(key == kYellow);
+					m_pPlayer->Rotate(key == kYellow);
 				return osContinue;
 			case kRed:
 				// the music to the pictures

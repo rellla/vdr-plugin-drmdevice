@@ -141,7 +141,9 @@ public:
 	void SetSlideshow(bool on) { m_slideshow = on; }                          ///< start or stop the slideshow
 	bool IsSlideshow(void) { return m_slideshow; }                            ///< true, if the pictures change after the time of the slideshow
 	void SkipToPrevEntry(void);
-	void RotatePicture(bool);
+	void Rotate(bool);
+	bool IsRotatableVideo(void) { return m_videoRotation >= 0; }             ///< true, if the gpu can rotate the current video
+	bool ToggleAutoRotation(void);
 	void SkipToNextEntry(void);
 	void SetMusic(const std::string &);
 	void SkipMusic(int step) { m_musicSkip += step; }                         ///< play another music file to the pictures
@@ -283,6 +285,8 @@ private:
 	std::atomic<bool> m_picture = false;                ///< true, if the current file is a picture (shown as still picture)
 	std::atomic<bool> m_slideshow = false;              ///< true, if the pictures of the playlist change after a time
 	std::atomic<int> m_rotation = 0;                    ///< clockwise rotation of the picture in degrees
+	std::atomic<int> m_videoRotation = -1;              ///< clockwise rotation of the video in degrees (-1: no video, which can be rotated)
+	std::atomic<int> m_streamRotation = 0;              ///< clockwise rotation of the video, which shows it upright
 	std::atomic<bool> m_replayFile = false;             ///< true, if the current file is played again (e.g. a rotated picture)
 	int64_t m_trickMs = 0;                              ///< position of the last frame sent in trick mode
 	bool m_eof = false;                                 ///< true, if the end of the file was read
