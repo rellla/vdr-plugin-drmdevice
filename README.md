@@ -255,7 +255,11 @@ The values are grouped like the sections of the setup menu.
 		     If the output device offers a display mode, that *exactly* matches
 		     the video mode in terms of width - height - refresh rate, choose
 		     that one. An interlaced stream is deinterlaced, e.g. a 1920x1080i
-		     stream with 25 frames per second chooses 1920x1080@50.
+		     stream with 25 frames per second chooses 1920x1080@50. Without the
+		     exact refresh rate, a rate, which differs by less than 0.5%, is chosen
+		     (e.g. 24 Hz for 23.976 fps). A progressive video without a mode of its
+		     size (e.g. a 1920x816 movie) chooses the default size with its refresh
+		     rate (e.g. 1920x1080@23.98 or 1920x1080@24), if available.
 		     Caveat: A 576i video stream will always be mapped to default mode.
 		2  = display mode follows video resolution respecting interlaced modes
 		     (width, height, refresh rate, interlaced flag)
