@@ -232,20 +232,20 @@ static const char *StreamLanguage(const AVStream *stream)
 }
 
 /**
- * Check, if a stream contains text subtitles, which can be shown
+ * Check, if a stream contains text or bitmap subtitles, which can be shown
  *
  * @param stream          the stream
  *
  * @ingroup mediaplayer
  */
-static bool IsTextSubtitle(const AVStream *stream)
+static bool IsShownSubtitle(const AVStream *stream)
 {
 	if (stream->codecpar->codec_type != AVMEDIA_TYPE_SUBTITLE)
 		return false;
 
 	const AVCodecDescriptor *desc = avcodec_descriptor_get(stream->codecpar->codec_id);
 
-	return desc && (desc->props & AV_CODEC_PROP_TEXT_SUB) && avcodec_find_decoder(stream->codecpar->codec_id);
+	return desc && (desc->props & (AV_CODEC_PROP_TEXT_SUB | AV_CODEC_PROP_BITMAP_SUB)) && avcodec_find_decoder(stream->codecpar->codec_id);
 }
 
 /**
@@ -1451,7 +1451,7 @@ int cDrmDevicePlayer::AddTracks(AVFormatContext *format)
 	int numSubtitles = 0;
 	for (unsigned int i = 0; i < format->nb_streams && i < 0xFFFF && ttSubtitle + numSubtitles <= ttSubtitleLast; i++) {
 		AVStream *stream = format->streams[i];
-		if (IsTextSubtitle(stream))
+		if (IsShownSubtitle(stream))
 			DeviceSetAvailableTrack(ttSubtitle, numSubtitles++, i + 1, StreamLanguage(stream), SubtitleTrackDescription(stream).c_str());
 	}
 
@@ -1616,7 +1616,7 @@ void cDrmDevicePlayer::SwitchSubtitleTrack(void)
 	}
 
 	if (subtitleIdx < 0 || subtitleIdx >= static_cast<int>(m_pFormat->nb_streams) ||
-	    !IsTextSubtitle(m_pFormat->streams[subtitleIdx]))
+	    !IsShownSubtitle(m_pFormat->streams[subtitleIdx]))
 		return;
 
 	AVStream *stream = m_pFormat->streams[subtitleIdx];
@@ -1652,23 +1652,41 @@ void cDrmDevicePlayer::DecodeSubtitle(const AVPacket *pkt)
 	if (avcodec_decode_subtitle2(m_pSubtitleCtx, &subtitle, &gotSubtitle, const_cast<AVPacket *>(pkt)) < 0 || !gotSubtitle)
 		return;
 
+	// the canvas of the bitmaps (usually the video size)
+	cSize canvas(m_pSubtitleCtx->width, m_pSubtitleCtx->height);
+	if ((canvas.Width() <= 0 || canvas.Height() <= 0) && m_videoIdx >= 0)
+		canvas.Set(m_pFormat->streams[m_videoIdx]->codecpar->width, m_pFormat->streams[m_videoIdx]->codecpar->height);
+	if (canvas.Width() <= 0 || canvas.Height() <= 0)
+		canvas.Set(720, 576);
+
 	std::vector<std::string> lines;
+	std::vector<sSubtitleBitmap> bitmaps;
 	for (unsigned int i = 0; i < subtitle.num_rects; i++) {
+		const AVSubtitleRect *rect = subtitle.rects[i];
 		std::vector<std::string> rectLines;
-		if (subtitle.rects[i]->type == SUBTITLE_ASS)
-			rectLines = AssDialogueToLines(subtitle.rects[i]->ass);
-		else if (subtitle.rects[i]->type == SUBTITLE_TEXT)
-			rectLines = TextToLines(subtitle.rects[i]->text);
+		if (rect->type == SUBTITLE_ASS) {
+			rectLines = AssDialogueToLines(rect->ass);
+		} else if (rect->type == SUBTITLE_TEXT) {
+			rectLines = TextToLines(rect->text);
+		} else if (rect->type == SUBTITLE_BITMAP && rect->w > 0 && rect->h > 0 && rect->data[0] && rect->data[1]) {
+			sSubtitleBitmap bitmap = { cRect(rect->x, rect->y, rect->w, rect->h), canvas, {}, {} };
+			bitmap.pixels.resize(static_cast<size_t>(rect->w) * rect->h);
+			for (int y = 0; y < rect->h; y++)
+				memcpy(bitmap.pixels.data() + static_cast<size_t>(y) * rect->w, rect->data[0] + static_cast<size_t>(y) * rect->linesize[0], rect->w);
+			const uint32_t *palette = reinterpret_cast<const uint32_t *>(rect->data[1]);
+			bitmap.palette.assign(palette, palette + std::clamp(rect->nb_colors, 0, 256));
+			bitmaps.push_back(std::move(bitmap));
+		}
 		lines.insert(lines.end(), rectLines.begin(), rectLines.end());
 	}
 
-	// the display times are in ms relative to the packet
+	// the display times are in ms relative to the packet (PGS has no end, the next subtitle ends it)
 	int64_t startPts = pkt->pts + static_cast<int64_t>(subtitle.start_display_time) * PTSTICKS / 1000;
-	int64_t endPts = subtitle.end_display_time > subtitle.start_display_time ?
-		pkt->pts + static_cast<int64_t>(subtitle.end_display_time) * PTSTICKS / 1000 : startPts;
+	bool endKnown = subtitle.end_display_time > subtitle.start_display_time && subtitle.end_display_time < INT32_MAX;
+	int64_t endPts = endKnown ? pkt->pts + static_cast<int64_t>(subtitle.end_display_time) * PTSTICKS / 1000 : startPts;
 
 	// an empty subtitle ends the previous one
-	m_subtitles.Add(startPts, endPts, lines);
+	m_subtitles.Add(startPts, endPts, lines, std::move(bitmaps));
 	avsubtitle_free(&subtitle);
 }
 
