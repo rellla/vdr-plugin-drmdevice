@@ -1041,11 +1041,12 @@ A file with several audio tracks starts with the track of the preferred audio la
 (and the Dolby track with "Use Dolby Digital") of VDR's setup, otherwise with the default
 track of the file. The Audio key opens VDR's track menu to select another track.
 
-Text subtitles of a file (e.g. SubRip, ASS/SSA or mov_text) are shown like VDR's subtitles:
+Subtitles of a file, text (e.g. SubRip, ASS/SSA or mov_text) and bitmap subtitles (e.g. DVB,
+PGS or VobSub), are shown like VDR's subtitles:
 they are selected according to VDR's subtitle setup ("Display subtitles" and the subtitle
 languages) and with the Subtitles key, and they are drawn with the subtitle offset and
-transparencies of the setup. ASS styles and positions aren't used. Bitmap subtitles (e.g.
-DVB or PGS subtitles) aren't shown by the mediaplayer. A SubRip file with the name of the played
+transparencies of the setup. ASS styles and positions aren't used, bitmap subtitles are scaled to the
+OSD. A SubRip file with the name of the played
 file and the extension srt (e.g. movie.srt for movie.mkv) is offered as the subtitle track
 "srt" (select it with the Subtitles key), a file, which isn't UTF-8, is read as
 Windows-1252.

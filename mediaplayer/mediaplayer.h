@@ -265,7 +265,7 @@ private:
 	/** stream index of the subtitle track selected by VDR or the user (-1: off) */
 	std::atomic<int> m_requestedSubtitleIdx = NO_TRACK_REQUEST;
 	AVCodecContext *m_pSubtitleCtx = nullptr;           ///< decoder of the shown subtitle stream
-	cTextSubtitles m_subtitles;                         ///< shows the subtitles
+	cSubtitles m_subtitles;                             ///< shows the subtitles
 	std::vector<sExternalSubtitle> m_externalSubtitles; ///< subtitles of the srt file of the current file
 	int m_externalSubtitleIdx = -1;                     ///< track id - 1 of the srt file (the index after the streams, -1 if none)
 	int64_t m_startTime = 0;                            ///< start time of the file (AV_TIME_BASE units)
