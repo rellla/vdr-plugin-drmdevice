@@ -380,7 +380,7 @@ bool cMediaplayerMenu::IsFolderItem(const cOsdItem *item)
 void cMediaplayerMenu::SetFilesHelp(bool force)
 {
 	const cOsdItem *item = Get(Current());
-	const char *green = IsFolderItem(item) ? tr("Button$Play") : item && IsMediaFile(item->Text()) ? trVDR("Button$Rewind") : nullptr;
+	const char *green = IsFolderItem(item) ? tr("Button$Play") : item && IsMediaFile(item->Text()) && !IsAudioFile(item->Text()) ? trVDR("Button$Rewind") : nullptr;
 	if (!force && green == m_filesGreen)
 		return;
 

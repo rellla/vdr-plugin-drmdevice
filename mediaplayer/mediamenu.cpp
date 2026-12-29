@@ -308,8 +308,9 @@ std::string MediaInfo(const std::string &path)
 			info += "\n" + streams;
 
 		int64_t positionMs = cMediaResume(cDrmDevicePlayer::ResumeFile()).Get(path);
-		info += positionMs > 0 ? *cString::sprintf("\n%s: %s\n", tr("Replay continues at"), *Duration(positionMs))
-		                       : *cString::sprintf("\n%s\n", tr("Not played yet"));
+		if (!IsAudioFile(path.c_str()))
+			info += positionMs > 0 ? *cString::sprintf("\n%s: %s\n", tr("Replay continues at"), *Duration(positionMs))
+			                       : *cString::sprintf("\n%s\n", tr("Not played yet"));
 	}
 
 	return info;
