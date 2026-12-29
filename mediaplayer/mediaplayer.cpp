@@ -283,6 +283,29 @@ static bool IsUrl(const char *source)
 }
 
 /**
+ * Set the options of a stream from a web server
+ *
+ * The connection is opened again after a network error or a disconnect (also
+ * of a stream without a size, e.g. a web radio). Other protocols ignore the
+ * options.
+ *
+ * @param options         options of avformat_open_input()
+ * @param source          file or url
+ *
+ * @ingroup mediaplayer
+ */
+static void SetHttpOptions(AVDictionary **options, const char *source)
+{
+	if (strncasecmp(source, "http", 4))
+		return;
+
+	av_dict_set(options, "reconnect", "1", 0);
+	av_dict_set(options, "reconnect_streamed", "1", 0);
+	av_dict_set(options, "reconnect_on_network_error", "1", 0);
+	av_dict_set(options, "reconnect_delay_max", "5", 0);
+}
+
+/**
  * Check, if a local m3u/m3u8 file is a HLS manifest
  *
  * A HLS manifest contains HLS tags (\#EXT-X-...), a playlist only lists files.
@@ -1280,6 +1303,7 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 
 	// the parts of a recording are played together
 	std::string source = RecordingUrl(url);
+	SetHttpOptions(&options, source.c_str());
 	int err = avformat_open_input(&format, source.c_str(), NULL, &options);
 	av_dict_free(&options);
 	if (err != 0) {
@@ -2305,8 +2329,12 @@ bool cDrmDevicePlayer::OpenMusic(void)
 	for (size_t tries = 0; tries < m_music.size(); tries++) {
 		CloseMusic();
 		const char *url = m_music[m_musicPos].c_str();
+		AVDictionary *options = nullptr;
 
-		if (avformat_open_input(&m_pMusicFormat, url, NULL, NULL) == 0) {
+		SetHttpOptions(&options, url);
+		int err = avformat_open_input(&m_pMusicFormat, url, NULL, &options);
+		av_dict_free(&options);
+		if (err == 0) {
 			if (avformat_find_stream_info(m_pMusicFormat, NULL) >= 0)
 				m_musicIdx = av_find_best_stream(m_pMusicFormat, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
 			if (m_musicIdx >= 0) {
