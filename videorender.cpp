@@ -905,7 +905,13 @@ bool cVideoRender::DisplayFrame(void)
 			drmBuffer = nullptr;
 	}
 
+	// A page flip shows one pip frame. With a higher frame rate than the display, the
+	// oldest frames are dropped, so the decoder doesn't wait and one frame stays in reserve.
 	cDrmBuffer *pipBuffer = m_pipDrmBufferQueue.Pop();
+	while (pipBuffer && m_pipDrmBufferQueue.Size() > PIP_QUEUE_RESERVE) {
+		pipBuffer->PresentationFinished();
+		pipBuffer = m_pipDrmBufferQueue.Pop();
+	}
 
 	bool pageFlipDone = false;
 	if (drmBuffer) {
