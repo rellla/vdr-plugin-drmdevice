@@ -307,6 +307,8 @@ private:
 	constexpr static int VIDEO_RENDER_QUEUE_MAX = 5;                ///< maximum number of frames in the render queue
 	cQueue<cDrmBuffer> m_drmBufferQueue{VIDEO_RENDER_QUEUE_MAX};    ///< queue for DRM buffers to be displayed
 	cQueue<cDrmBuffer> m_pipDrmBufferQueue{VIDEO_RENDER_QUEUE_MAX}; ///< queue for PIP DRM buffers to be displayed
+	constexpr static size_t PIP_QUEUE_RESERVE = 1;                  ///< pip frames, which stay in the queue after a page flip
+	static_assert(PIP_QUEUE_RESERVE + 3 <= VIDEO_RENDER_QUEUE_MAX, "room for two deinterlaced frames and more until the next page flip");
 	std::atomic<double> m_trickspeedFactor = 0;      ///< current trick speed
 	std::atomic<bool> m_trickspeed = false;          ///< true, if trickspeed is active
 	std::atomic<bool> m_forwardTrickspeed = true;    ///< true, if trickspeed plays forward
