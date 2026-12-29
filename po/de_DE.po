@@ -87,6 +87,12 @@ msgstr " Schalte auf PiP Kanal"
 msgid "Replay speed: %d%%"
 msgstr "Wiedergabegeschwindigkeit: %d%%"
 
+msgid "Pip closed: the tuner is needed"
+msgstr "PiP geschlossen: der Tuner wird gebraucht"
+
+msgid "Pip closed: no picture"
+msgstr "PiP geschlossen: kein Bild"
+
 msgid "Channel not available!"
 msgstr "Kanal nicht verfügbar!"
 

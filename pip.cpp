@@ -261,6 +261,7 @@ int cPipHandler::Start(int channelNum)
 		m_pPipReceiver = receiver;
 		m_pipChannelId = channel->GetChannelID();
 		m_pipChannelNum = channelNum;
+		m_lastPicture = cTimeMs::Now();
 
 		LOGDEBUG("piphandler: %s: New receiver for channel (%d) %s", __FUNCTION__, channel->Number(), channel->Name());
 
@@ -296,6 +297,30 @@ void cPipHandler::Stop(bool channelSwitch)
 
 	delete m_pPipReceiver;
 	m_pPipReceiver = nullptr;
+}
+
+/**
+ * Close the pip window, if it lost its device or shows no picture
+ *
+ * The live view and a recording take the device of the pip (it has a lower
+ * priority), then VDR detaches its receiver. Called by the main thread, which
+ * doesn't wait for the handler.
+ */
+void cPipHandler::Check(void)
+{
+	static constexpr uint64_t NO_PICTURE_MS = 15000;
+
+	std::unique_lock<std::mutex> lock(m_mutex, std::try_to_lock);
+	if (!lock.owns_lock() || !m_active || !m_pPipReceiver)
+		return;
+
+	bool lost = !m_pPipReceiver->IsAttached();
+	if (!lost && cTimeMs::Now() - m_lastPicture < NO_PICTURE_MS)
+		return;
+
+	LOGINFO("piphandler: %s: channel %d %s, pip is closed", __FUNCTION__, m_pipChannelNum, lost ? "lost its device" : "shows no picture");
+	HandleEnable(false);
+	Skins.QueueMessage(mtInfo, lost ? tr("Pip closed: the tuner is needed") : tr("Pip closed: no picture"));
 }
 
 /**

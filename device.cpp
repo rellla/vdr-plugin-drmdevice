@@ -154,13 +154,16 @@ void cOutputDevice::Stop(void)
  * Called by VDR's main thread in every loop (wrapped by cPluginDrmDevice)
  *
  * Reports to the zapcache plugin, if the zap cache can be used: not while
- * detached or while pip is shown (pip uses the free devices, too). Tells
- * VDR a changed osd size (see cVideoRender::ResizeOsd()).
+ * detached or while pip is shown (pip uses the free devices, too). Closes a
+ * pip without device or picture. Tells VDR a changed osd size (see
+ * cVideoRender::ResizeOsd()).
  */
 void cOutputDevice::MainThreadHook(void)
 {
 	if (m_zapCache.SetOutputAvailable)
 		m_zapCache.SetOutputAvailable(!IsDetached() && !PipIsEnabled());
+
+	m_pPipHandler->Check();
 
 	UpdateReplayTempo();
 	m_statistics.Update();

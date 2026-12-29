@@ -753,6 +753,9 @@ PiP can be controlled via SVDRP, menu or via remote control keys, which are defi
 the keymacros.conf.
 If your VDR has enough devices assigned, you can watch channels on different transponders. On one-tuner
 systems, pip should only show the channels like if you are doing a concurrent recording.
+The live view and the recordings come first: the pip doesn't take their device or their CAM, they
+take the ones of the pip. Then the pip window closes with a message, also, if it shows no picture
+for 15s.
 
 
 Detach/Attach
