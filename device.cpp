@@ -1403,6 +1403,39 @@ cString cOutputDevice::ZoomLevelString(int level)
 }
 
 /**
+ * Find a display mode of a size with the refresh rate of a video
+ *
+ * An exact rate comes first, else a rate, which differs by less than 0.5% (e.g. 24 Hz
+ * for 23.976 fps or 60 Hz for 59.94 fps): the cadence repeats a frame now and then
+ * (see cVideoRender::FrameRefreshes()).
+ *
+ * @param modes      the modes of the display
+ * @param width      width of the mode
+ * @param height     height of the mode
+ * @param video      the mode of the video (rate, interlaced)
+ * @param[out] found the found mode
+ * @return           true, if a mode was found
+ */
+static bool NearMode(const std::vector<sDrmMode> &modes, int width, int height, const sDrmMode &video, sDrmMode &found)
+{
+	double bestDiff = 0.005;
+	bool ok = false;
+
+	for (const sDrmMode &mode : modes) {
+		if (mode.width != width || mode.height != height || mode.interlaced != video.interlaced || video.refreshRateHz <= 0)
+			continue;
+		double diff = std::abs(mode.refreshRateHz - video.refreshRateHz) / video.refreshRateHz;
+		if (diff < bestDiff) {
+			bestDiff = diff;
+			found = mode;
+			ok = true;
+		}
+	}
+
+	return ok;
+}
+
+/**
  * Trigger a display mode change event if the mode changed
  *
  * @param idx     setup menu array index of the mode
@@ -1410,11 +1443,20 @@ cString cOutputDevice::ZoomLevelString(int level)
 void cOutputDevice::SetDisplayMode(int idx)
 {
 	sDrmMode *mode = &m_pConfig->AutoDetectedDrmMode;
+	sDrmMode rateMode;
 
 	if (idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO ||
 	    idx == CONFIG_DISPLAY_MODE_FOLLOW_VIDEO_INTERLACED ||
 	    idx == CONFIG_DISPLAY_MODE_INTERLACED_ONLY) {
 		mode = &m_pConfig->CurrentVideoDrmMode;
+		// without a mode of its size and rate, a video gets a near rate (e.g. 24 Hz for 23.976 fps),
+		// a progressive one also with the default size (e.g. 1920x816)
+		if (mode->width && !m_pRender->CanHandleMode(mode)) {
+			if (NearMode(m_pConfig->CollectedDrmModes, mode->width, mode->height, *mode, rateMode) ||
+			    (!mode->interlaced && NearMode(m_pConfig->CollectedDrmModes, m_pConfig->AutoDetectedDrmMode.width,
+			                                   m_pConfig->AutoDetectedDrmMode.height, *mode, rateMode)))
+				mode = &rateMode;
+		}
 		// the interlaced only mode follows an interlaced video, which is output interlaced
 		if (!mode->width || !m_pRender->CanHandleMode(mode) || (idx == CONFIG_DISPLAY_MODE_INTERLACED_ONLY && !mode->interlaced))
 			mode = &m_pConfig->AutoDetectedDrmMode;
