@@ -825,7 +825,7 @@ bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 	} else if (audioBehindVideoByMs < -AvSyncThresholdMs(AV_SYNC_THRESHOLD_AUDIO_AHEAD_VIDEO_MS, m_refreshRateHz) &&
 	           !m_lastFrameWasDropped && !skipSync && !m_pAudio->IsPaused()) {
 		LogDroppedDuped(audioPtsMs, videoPtsMs, audioBehindVideoByMs);
-		m_framePresentationCounter--; // skip this pageflip
+		m_framePresentationCounter = 0; // skip this frame
 		m_lastFrameWasDropped = true;
 
 		return true;
@@ -916,10 +916,11 @@ bool cVideoRender::DisplayFrame(void)
 	bool pageFlipDone = false;
 	if (drmBuffer) {
 		if (m_framePresentationCounter == 0) {
+			int refreshes = FrameRefreshes(PtsToMs(drmBuffer->frame->pts));
 			// a held frame belongs to the previous stream
 			if (!m_lastFrameHeld && m_pCurrentlyDisplayed && m_pCurrentlyDisplayed->frame) {
 				int64_t interFrameGapMs = std::abs(PtsToMs(drmBuffer->frame->pts - m_pCurrentlyDisplayed->frame->pts));
-				m_framePresentationCounter = GetFramePresentationCount(interFrameGapMs);
+				m_framePresentationCounter = IsTrickSpeed() ? GetFramePresentationCount(interFrameGapMs) : refreshes;
 			} else
 				m_framePresentationCounter = 1;
 		}
@@ -1467,6 +1468,8 @@ void cVideoRender::Reset(void)
 	m_syncOffsetMs = AV_NOPTS_VALUE;
 	SetVideoClock(AV_NOPTS_VALUE);
 	m_flipCounter = 0;
+	m_lastFramePtsMs = AV_NOPTS_VALUE;
+	m_refreshCarry = 0;
 
 	delete m_decodingStrategy;
 	m_decodingStrategy = nullptr;
@@ -1574,6 +1577,35 @@ int cVideoRender::GetFramePresentationCount(int64_t interFrameGapMs)
 	int displayCount = std::max(1, static_cast<int>(std::round(interFrameGapSec / refreshPeriodSec / m_trickspeedFactor)));
 
 	return displayCount;
+}
+
+/**
+ * Get the number of refreshes, which show a frame for its duration
+ *
+ * A frame rate below the refresh rate (e.g. 15 or 25 fps with 50 Hz) is shown with
+ * its cadence (e.g. 3, 3, 4 refreshes), the a/v sync only corrects the drift. The
+ * rest of the refreshes is carried to the next frame. In an interlaced display mode,
+ * a frame takes one refresh (see IsFrameTick()).
+ *
+ * @param ptsMs     pts of the next frame
+ * @return          number of refreshes for the next frame
+ */
+int cVideoRender::FrameRefreshes(int64_t ptsMs)
+{
+	int64_t lastPtsMs = m_lastFramePtsMs;
+	m_lastFramePtsMs = ptsMs;
+
+	int64_t gapMs = lastPtsMs == AV_NOPTS_VALUE ? 0 : PtsDiffMs(ptsMs, lastPtsMs);
+	if (m_framesPerFlipCycle != 1 || m_refreshRateHz <= 0 || gapMs <= 0 || gapMs > MAX_FRAME_GAP_MS) {
+		m_refreshCarry = 0;
+		return 1;
+	}
+
+	double refreshes = gapMs * m_refreshRateHz / 1000 + m_refreshCarry;
+	int count = std::max(1, static_cast<int>(std::lround(refreshes)));
+	m_refreshCarry = std::clamp(refreshes - count, -0.5, 0.5);
+
+	return count;
 }
 
 /*****************************************************************************

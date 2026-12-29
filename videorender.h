@@ -355,6 +355,9 @@ private:
 	int m_framesDuped = 0;              ///< number of frames duplicated
 	int m_framesDropped = 0;            ///< number of frames dropped
 	bool m_lastFrameWasDropped = false; ///< true, if the last frame was dropped
+	int64_t m_lastFramePtsMs = AV_NOPTS_VALUE; ///< pts of the previous frame (shown or dropped)
+	double m_refreshCarry = 0;          ///< rest of the refreshes of the previous frames (see FrameRefreshes())
+	constexpr static int64_t MAX_FRAME_GAP_MS = 200; ///< a larger pts gap isn't a frame duration (e.g. a jump)
 	AVRational m_timebase{1, PTSTICKS}; ///< timebase used for pts, set by first RenderFrame()
 	std::mutex m_timebaseMutex;         ///< mutex used around m_timebase
 	std::atomic<int64_t> m_pts = AV_NOPTS_VALUE; ///< current video PTS
@@ -446,6 +449,7 @@ private:
 	int64_t PtsToMs(int64_t);
 	void PushFrame(AVFrame *, bool, std::atomic<cBufferStrategy*> &, std::atomic<cDecodingStrategy*> &, cQueue<cDrmBuffer> *, cDrmBufferPool *, bool);
 	int GetFramePresentationCount(int64_t);
+	int FrameRefreshes(int64_t);
 	bool IsFrameTick(AVFrame *);
 	void SetVblankReference(void);
 	void UpdateFieldCounter(void);
