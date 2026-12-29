@@ -250,6 +250,8 @@ enum AVPixelFormat DrmFormatToAVFormat(uint32_t pixFmt)
 			return AV_PIX_FMT_YUV420P;
 		case DRM_FORMAT_ARGB8888:
 			return AV_PIX_FMT_RGBA;
+		case DRM_FORMAT_XRGB8888:
+			return AV_PIX_FMT_BGR0;
 		case DRM_FORMAT_P030:
 			return AV_PIX_FMT_YUV420P10;
 		default:
