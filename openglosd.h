@@ -246,7 +246,7 @@ public:
 
 	bool Initiated(void) { return m_initiated; }
 	virtual bool Init(void);
-	void Bind(void);
+	virtual void Bind(void);
 	virtual void Unbind(void);
 	bool BindTexture(void);
 	void Blit(GLint, GLint, GLint, GLint);
@@ -266,9 +266,10 @@ private:
 };
 
 /**
- * Main Framebuffer/ Texture Object for OSD
+ * Output Framebuffer of the OSD
  *
- * Output Framebuffer Object - holds the texture which is our "OSD output framebuffer"
+ * The default framebuffer (0) of the EGL window surface, eglSwapBuffers() shows it
+ * (see OsdDraw()).
  *
  * @ingroup osd
  */
@@ -276,11 +277,9 @@ class cOglOutputFb : public cOglFb {
 public:
 	cOglOutputFb(GLint width, GLint height) : cOglFb(width, height, width, height) {};
 
-	virtual bool Init(void);
+	virtual bool Init(void) { m_initiated = true; return true; }
+	virtual void Bind(void);
 	virtual void Unbind(void);
-private:
-	GLuint m_framebuffer = 0;
-	GLuint m_texture = 0;
 };
 
 enum eVertexBufferType {
