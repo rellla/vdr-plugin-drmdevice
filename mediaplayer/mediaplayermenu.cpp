@@ -351,9 +351,44 @@ void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 	for (const sFolderEntry &entry : ReadFolderEntries(searchPath.empty() ? "/" : searchPath, m_pDevice->Config()->ConfigMediaplayerSortByDate))
 		Add(new cOsdItem(entry.name.c_str()), m_lastItem == entry.name);
 
-	SetHelp(trVDR("Button$Commands"), trVDR("Button$Rewind"), trVDR("Button$Delete"), trVDR("Button$Info"));
-	SetMusicHelp();
+	SetFilesHelp();
 	Display();
+}
+
+/**
+ * Check, if an item of the file menu is a folder (not "[..]")
+ *
+ * @param item       the item (nullptr, if the menu is empty)
+ */
+bool cMediaplayerMenu::IsFolderItem(const cOsdItem *item)
+{
+	if (!item || !strcmp(item->Text(), "[..]"))
+		return false;
+
+	struct stat sb;
+	std::string path = m_path + "/" + item->Text();
+	return stat(path.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode);
+}
+
+/**
+ * Set the color keys of the file menu for the selected item
+ *
+ * Green plays a file from the start or a folder.
+ *
+ * @param force      false: only, if the green key changes (the selected item changed)
+ */
+void cMediaplayerMenu::SetFilesHelp(bool force)
+{
+	const cOsdItem *item = Get(Current());
+	const char *green = IsFolderItem(item) ? tr("Button$Play") : item && IsMediaFile(item->Text()) ? trVDR("Button$Rewind") : nullptr;
+	if (!force && green == m_filesGreen)
+		return;
+
+	m_filesGreen = green;
+	SetHelp(trVDR("Button$Commands"), green, trVDR("Button$Delete"), trVDR("Button$Info"));
+	SetMusicHelp();
+	if (!force)
+		DisplayMenu()->Flush();
 }
 
 /**
@@ -674,6 +709,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	}
 
 	state = cOsdMenu::ProcessKey(key);
+	if (m_shownMenu == ShownMediaMenu::Files && key != kNone)
+		SetFilesHelp(false);
 
 	switch (state) {
 		case osUser8:                   // files
@@ -744,6 +781,16 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		case kGreen:
 			if (m_shownMenu == ShownMediaMenu::Files) {
 				if (item && IsMediaFile(item->Text())) {
+					PlayMedia(item->Text(), true);
+					return osEnd;
+				}
+				if (IsFolderItem(item)) {
+					std::vector<std::string> files;
+					CollectMediaFiles(m_path + "/" + item->Text(), files);
+					if (files.empty()) {
+						Skins.Message(mtError, tr("No media files found!"));
+						return osContinue;
+					}
 					PlayMedia(item->Text(), true);
 					return osEnd;
 				}

@@ -966,7 +966,7 @@ The file menu has these keys:
 	               stopped) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
 	               playlist with it, play the folder (in random order)
-	Green:         Play the file from the start
+	Green:         Play the file from the start or the folder
 	Yellow:        Delete the file or folder
 	Blue:          Info: size, date, duration, chapters, streams, the position, where the
 	               replay continues, and the info of a recording
