@@ -111,6 +111,7 @@ bool cDeviceConfig::SetupParse(const char *name, const char *value)
 	} else if (!strcasecmp(name, "MediaplayerSortByDate")) { ConfigMediaplayerSortByDate = atoi(value) ? 1 : 0;
 	} else if (!strcasecmp(name, "MediaplayerRandom"))     { ConfigMediaplayerRandom = atoi(value) ? 1 : 0;
 	} else if (!strcasecmp(name, "MediaplayerRepeat"))     { ConfigMediaplayerRepeat = std::clamp(atoi(value), 0, 2);
+	} else if (!strcasecmp(name, "MediaplayerRotateVideos")) { ConfigMediaplayerRotateVideos = atoi(value) ? 1 : 0;
 
 	// PiP
 	} else if (!strcasecmp(name, "PipScalePercent"))       { ConfigPipScalePercent = atoi(value);

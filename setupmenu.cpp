@@ -267,6 +267,8 @@ void cDeviceSetupMenu::Create(int current)
 		Add(new cMenuEditBoolItem(tr("Sort the files"), &m_cMediaplayerSortByDate, tr("by name"), tr("by date")));
 		Add(new cMenuEditBoolItem(tr("Random play"), &m_cMediaplayerRandom, trVDR("no"), trVDR("yes")));
 		Add(new cMenuEditStraItem(tr("Repeat"), &m_cMediaplayerRepeat, 3, m_repeatModes));
+		if (m_pDevice->CanRotateVideo())
+			Add(new cMenuEditBoolItem(tr("Turn the videos upright"), &m_cMediaplayerRotateVideos, trVDR("no"), trVDR("yes")));
 	}
 
 	//
@@ -589,6 +591,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	m_cMediaplayerSortByDate = m_pConfig->ConfigMediaplayerSortByDate;
 	m_cMediaplayerRandom = m_pConfig->ConfigMediaplayerRandom;
 	m_cMediaplayerRepeat = m_pConfig->ConfigMediaplayerRepeat;
+	m_cMediaplayerRotateVideos = m_pConfig->ConfigMediaplayerRotateVideos;
 
 	//
 	// Picture-in-picture
@@ -863,6 +866,7 @@ void cDeviceSetupMenu::Store(void)
 	StoreChanged("MediaplayerSortByDate", m_pConfig->ConfigMediaplayerSortByDate, m_cMediaplayerSortByDate);
 	StoreChanged("MediaplayerRandom", m_pConfig->ConfigMediaplayerRandom, m_cMediaplayerRandom);
 	StoreChanged("MediaplayerRepeat", m_pConfig->ConfigMediaplayerRepeat, m_cMediaplayerRepeat);
+	StoreChanged("MediaplayerRotateVideos", m_pConfig->ConfigMediaplayerRotateVideos, m_cMediaplayerRotateVideos);
 
 	//
 	// Picture-in-picture

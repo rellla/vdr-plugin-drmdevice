@@ -302,6 +302,9 @@ msgstr "Zufallswiedergabe"
 msgid "Repeat"
 msgstr "Wiederholen"
 
+msgid "Turn the videos upright"
+msgstr "Videos aufrecht drehen"
+
 msgid "Video scaling factor (%)"
 msgstr "Skalierung (%)"
 
@@ -683,6 +686,12 @@ msgstr "Diashow an"
 
 msgid "Slideshow off"
 msgstr "Diashow aus"
+
+msgid "Automatic rotation on"
+msgstr "Automatische Drehung ein"
+
+msgid "Automatic rotation off"
+msgstr "Automatische Drehung aus"
 
 #, c-format
 msgid "Zoom %d%%"
