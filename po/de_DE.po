@@ -742,6 +742,9 @@ msgstr "Playliste löschen?"
 msgid "Error while deleting!"
 msgstr "Fehler beim Löschen!"
 
+msgid "Button$Play"
+msgstr "Abspielen"
+
 msgid "Only files in the video directory can be deleted"
 msgstr "Nur Dateien im Videoverzeichnis können gelöscht werden"
 

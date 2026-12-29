@@ -60,6 +60,7 @@ private:
 	HotkeyState m_hotkeyState = HotkeyState::Initial;   ///< current hotkey state
 	std::string m_path;                                 ///< current directory of the file menu
 	std::string m_lastItem;                             ///< last selected item (to select it again)
+	const char *m_filesGreen = nullptr;                 ///< shown green key of the file menu
 	std::vector<sMediaFolder> m_folders;                ///< folders of folders.conf
 	std::string m_rootPath;                             ///< folder of the file menu, where Back returns to the menu with the files and the playlists
 	int m_rootItem = 0;                                 ///< item of the root folder in the menu with the files and the playlists
@@ -80,6 +81,8 @@ private:
 	void SelectPlaylistMenu(int = 0);
 	eOSState PlaylistsKey(eKeys, cOsdItem *, eOSState);
 	void FindFileMenu(const std::string &);
+	bool IsFolderItem(const cOsdItem *);
+	void SetFilesHelp(bool = true);
 	void ParentFolder(void);
 	void SetRoot(const std::string &);
 	int PlaylistsItem(void) { return m_folders.empty() ? 1 : static_cast<int>(m_folders.size()); } ///< index of the item "Playlists"
