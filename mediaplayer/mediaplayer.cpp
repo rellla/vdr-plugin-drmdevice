@@ -1947,8 +1947,8 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 	if (!OpenFile(url))
 		return false;
 
-	// resume the replay of local files (like cDvbPlayer)
-	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/' && !picture;
+	// resume the replay of local files (like cDvbPlayer), music starts at the beginning
+	bool canResume = m_seekable && m_durationMs > 0 && url[0] == '/' && !picture && !IsAudioFile(url);
 	cMediaResume resume(m_resumeFile);
 
 	if (canResume && !m_fromStart) {

@@ -962,8 +962,8 @@ duration can be positioned, a live stream can't.
 
 The file menu has these keys:
 
-	Ok/Play:       Play the file (continue at the stored position, a running replay is
-	               stopped) or open the folder
+	Ok/Play:       Play the file (a video continues at the stored position, a running
+	               replay is stopped) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
 	               playlist with it, play the folder (in random order)
 	Green:         Play the file from the start or the folder
@@ -1063,7 +1063,7 @@ file and the extension srt (e.g. movie.srt for movie.mkv) is offered as the subt
 Windows-1252.
 
 The fast/slow modes and the positioning need a seekable file. The replay of a local file
-continues at the position, where it was stopped (backed up by 10s). The positions of the last
+(not of a music file) continues at the position, where it was stopped (backed up by 10s). The positions of the last
 100 files are stored in the file "resume" in the plugin's cache directory.
 
 
