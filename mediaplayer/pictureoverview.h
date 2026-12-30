@@ -26,9 +26,9 @@
 /**
  * Picture Overview
  *
- * Shows the pictures of the playlist as thumbnails in a grid. A thread
- * creates the thumbnails of the shown page first, then the ones of the
- * pages before and after it.
+ * Shows the pictures and videos of the playlist or a folder as thumbnails in
+ * a grid, a video with its duration. A thread creates the thumbnails of the
+ * shown page first, then the ones of the pages before and after it.
  *
  * @ingroup mediaplayer
  */
@@ -68,7 +68,12 @@ private:
 	int m_pad = 0;                                      ///< space around a thumbnail in a cell
 	cSize m_thumbSize;                                  ///< max. size of a thumbnail
 	std::mutex m_mutex;                                 ///< mutex to protect the thumbnails
-	std::map<int, std::unique_ptr<cImage>> m_thumbs;    ///< the created thumbnails by index (nullptr, if it failed)
+	/** a created thumbnail */
+	struct sThumb {
+		std::unique_ptr<cImage> image;                  ///< the thumbnail (nullptr, if it failed)
+		int duration;                                   ///< duration of a video in seconds (0: a picture)
+	};
+	std::map<int, sThumb> m_thumbs;                     ///< the created thumbnails by index
 	std::atomic<bool> m_newThumbs = false;              ///< true, if a thumbnail was created since the last drawing
 	cCondWait m_wakeup;                                 ///< wakes up the thread for another page
 };

@@ -32,6 +32,7 @@ extern "C" {
 #include "../logger.h"
 #include "mediamenu.h"
 #include "mediaplayer.h"
+#include "mediaplayermenu.h"
 #include "mediaresume.h"
 #include "playlist.h"
 
@@ -339,6 +340,7 @@ cMediaCommandMenu::cMediaCommandMenu(const std::string &path, cOutputDevice *dev
 		Add(new cOsdItem(hk(tr("Play the folder")), osUser3));
 		Add(new cOsdItem(hk(tr("Play the folder in random order")), osUser4));
 	}
+	Add(new cOsdItem(hk(tr("Overview")), osUser5));
 }
 
 /**
@@ -386,6 +388,13 @@ eOSState cMediaCommandMenu::ProcessKey(eKeys key)
 			return PlayFolder(false);
 		case osUser4:
 			return PlayFolder(true);
+		case osUser5: {
+			// a file shows the overview of its folder
+			struct stat sb;
+			bool folder = stat(m_path.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode);
+			cMediaplayerMenu::OpenOverview(folder ? m_path : m_path.substr(0, m_path.find_last_of('/')), m_path);
+			return osEnd;
+		}
 		default:
 			return state;
 	}

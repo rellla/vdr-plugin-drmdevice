@@ -34,6 +34,7 @@
 #include "mediamenu.h"
 #include "mediaplayer.h"
 #include "mediaplayermenu.h"
+#include "pictureoverview.h"
 #include "playlist.h"
 
 bool cMediaplayerMenu::s_openMediaMenu = false;          ///< open the file menu of the stopped mediaplayer
@@ -41,6 +42,9 @@ std::string cMediaplayerMenu::s_mediaSource;             ///< file or playlist o
 bool cMediaplayerMenu::s_openPlaylist = false;           ///< open the playlist for the key 0 of the replay
 bool cMediaplayerMenu::s_openMusicMenu = false;          ///< open the selection of the music to the pictures
 std::string cMediaplayerMenu::s_musicSource;             ///< last selected music to the pictures
+std::string cMediaplayerMenu::s_overviewFolder;          ///< folder of the next overview
+std::string cMediaplayerMenu::s_overviewItem;            ///< item of the file menu of the next overview
+std::string cMediaplayerMenu::s_overviewSelected;        ///< selected file of the next overview
 
 /**
  * Create the mediaplayer menu
@@ -122,6 +126,37 @@ void cMediaplayerMenu::OpenMusicMenu(void)
 {
 	s_openMusicMenu = true;
 	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Open the overview of the pictures and videos of a folder
+ *
+ * @param folder     the folder (with its sub folders)
+ * @param item       file or folder of the file menu (Back selects it again)
+ * @param selected   selected file of the overview (empty: the item)
+ */
+void cMediaplayerMenu::OpenOverview(const std::string &folder, const std::string &item, const std::string &selected)
+{
+	s_overviewFolder = folder;
+	s_overviewItem = item;
+	s_overviewSelected = selected.empty() ? item : selected;
+	cRemote::CallPlugin(PLUGIN_NAME_I18N);
+}
+
+/**
+ * Get the overview, which was opened (see OpenOverview())
+ *
+ * @param device     the device
+ * @return           the overview (nullptr, if none was opened)
+ */
+cOsdObject *cMediaplayerMenu::PendingOverview(cOutputDevice *device)
+{
+	if (s_overviewFolder.empty())
+		return nullptr;
+
+	cOsdObject *overview = new cMediaOverview(device, s_overviewFolder, s_overviewItem, s_overviewSelected);
+	s_overviewFolder.clear();
+	return overview;
 }
 
 /**
@@ -864,4 +899,79 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	}
 
 	return state;
+}
+
+/*****************************************************************************
+ * cMediaOverview
+ ****************************************************************************/
+
+/**
+ * Create the overview of a folder
+ *
+ * @param device     the device, which plays the folder
+ * @param folder     the folder
+ * @param item       file or folder of the file menu, where the overview was opened
+ * @param selected   selected file of the overview
+ */
+cMediaOverview::cMediaOverview(cOutputDevice *device, const std::string &folder, const std::string &item, const std::string &selected)
+	: cOsdObject(true),
+	  m_pDevice(device),
+	  m_folder(folder),
+	  m_item(item)
+{
+	std::vector<std::string> files;
+	CollectMediaFiles(m_folder, files);
+	for (const std::string &file : files) {
+		if (IsAudioFile(file.c_str()))
+			continue;
+		if (file == selected)
+			m_current = m_paths.size();
+		m_paths.push_back(file);
+	}
+}
+
+cMediaOverview::~cMediaOverview()
+{
+	delete m_pOverview;
+}
+
+/**
+ * Show the overview
+ */
+void cMediaOverview::Show(void)
+{
+	if (m_paths.empty()) {
+		m_pError = tr("No pictures or videos found!");
+		return;
+	}
+
+	m_pOverview = new cPictureOverview(m_paths, m_current, cDrmDevicePlayer::RotationFile());
+	if (!m_pOverview->Open())
+		m_pError = tr("The overview needs a true color osd");
+}
+
+/**
+ * Handle a key
+ *
+ * @param key        the key
+ * @return           the state of the overview (osEnd: it closes)
+ */
+eOSState cMediaOverview::ProcessKey(eKeys key)
+{
+	if (m_pError) {
+		Skins.Message(mtError, m_pError);
+		cMediaplayerMenu::OpenMediaMenu(m_item.c_str());
+		return osEnd;
+	}
+
+	int selected = m_pOverview->ProcessKey(key);
+	if (selected == cPictureOverview::KEEP_OPEN)
+		return osContinue;
+
+	if (selected == cPictureOverview::CLOSE)
+		cMediaplayerMenu::OpenMediaMenu(m_item.c_str());
+	else
+		cDrmDeviceControl::StartFromMenu(m_paths[selected].c_str(), m_pDevice, false, m_folder, m_item);
+
+	return osEnd;
 }

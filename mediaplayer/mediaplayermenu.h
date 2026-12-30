@@ -22,6 +22,7 @@
 #include "playlist.h"
 
 class cOutputDevice;
+class cPictureOverview;
 class cPlaylistEntry;
 
 /**
@@ -53,6 +54,8 @@ public:
 	static void OpenMediaMenu(const char *);
 	static void OpenPlaylist(void);
 	static void OpenMusicMenu(void);
+	static void OpenOverview(const std::string &, const std::string &, const std::string & = "");
+	static cOsdObject *PendingOverview(cOutputDevice *);
 
 private:
 
@@ -72,6 +75,9 @@ private:
 	bool m_backToReplay = false;                        ///< true, if Back returns to the replay (playlist opened with 0)
 	static bool s_openMusicMenu;                        ///< true, if the next menu selects the music to the pictures
 	static std::string s_musicSource;                   ///< last selected music to the pictures
+	static std::string s_overviewFolder;                ///< folder of the next overview (empty: none)
+	static std::string s_overviewItem;                  ///< item of the file menu of the next overview
+	static std::string s_overviewSelected;              ///< selected file of the next overview
 	bool m_selectMusic = false;                         ///< true, if the menu selects the music to the pictures
 
 	void MainMenu(int = -1);
@@ -90,6 +96,32 @@ private:
 	void DeleteItem(const char *);
 	void SetMusicHelp(void);
 	eOSState MusicKey(eKeys, cOsdItem *);
+};
+
+/**
+ * Overview of the Pictures and Videos of a Folder
+ *
+ * Shows the thumbnails of a folder and its sub folders before the replay.
+ * Ok plays the selected file, its end or Back return to the overview. Back
+ * returns to the file menu.
+ *
+ * @ingroup menu
+ */
+class cMediaOverview : public cOsdObject {
+public:
+	cMediaOverview(cOutputDevice *, const std::string &, const std::string &, const std::string &);
+	virtual ~cMediaOverview();
+	virtual void Show(void);
+	virtual eOSState ProcessKey(eKeys);
+
+private:
+	cOutputDevice *m_pDevice;                           ///< the device, which plays the folder
+	std::string m_folder;                               ///< the folder
+	std::string m_item;                                 ///< item of the file menu, where the overview was opened
+	std::vector<std::string> m_paths;                   ///< the pictures and videos
+	int m_current = 0;                                  ///< index of the selected file
+	cPictureOverview *m_pOverview = nullptr;            ///< the overview
+	const char *m_pError = nullptr;                     ///< message, if the overview can't be shown
 };
 
 #endif

@@ -148,6 +148,9 @@ eOSState cZoomMenu::ProcessKey(eKeys key)
  */
 cOsdObject *cDeviceMenu::MainMenuAction(cOutputDevice *device)
 {
+	if (cOsdObject *overview = cMediaplayerMenu::PendingOverview(device))
+		return overview;
+
 	bool mediaplayer = cMediaplayerMenu::OpensAtOnce();
 	if (!s_openMainMenu && !mediaplayer)
 		return new cDeviceHotkeys(device);

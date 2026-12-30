@@ -934,11 +934,16 @@ the last 1000 local pictures are stored in the file "rotation" in the plugin's c
 directory. Blue zooms into the picture in steps (150%, 200%, 300%, then 100% again),
 FastFwd/FastRew zoom in/out. The arrow keys move the zoomed picture, Back shows it whole. The slideshow waits, while the
 picture is zoomed.
-FastRew with the whole picture shows the pictures of the playlist as thumbnails (4x3 on a
-page): the arrow keys select a picture and turn the pages, Ok/FastFwd show it, Back
+FastRew with the whole picture shows the pictures and videos of the playlist as thumbnails
+(4x3 on a page): the arrow keys select a picture and turn the pages, Ok/FastFwd show it, Back
 returns to the shown picture. The slideshow stops, while the thumbnails are shown. A
 thumbnail takes the whole file to be read, a large picture over the network needs some
-time.
+time. A video shows its first key frame after 10% of its duration and its duration, a large
+video (e.g. HEVC in 4K) takes up to a few seconds.
+
+"Overview" in the commands of the file menu shows the thumbnails of a folder (or of the
+folder of a file) and its sub folders before the replay: Ok plays the selected picture or
+video, its end or Back return to the overview. Back returns to the file menu.
 
 Red selects music to the pictures in the file or playlist menu: Ok plays a music file
 with the following music files of its folder or the music files of a playlist (in random
@@ -970,7 +975,8 @@ The file menu has these keys:
 	Ok/Play:       Play the file (a video continues at the stored position, a running
 	               replay is stopped) or open the folder
 	Red:           Commands: add the file or folder to a playlist or create a new
-	               playlist with it, play the folder (in random order)
+	               playlist with it, play the folder (in random order), show the
+	               overview of the pictures and videos
 	Green:         Play the file from the start or the folder
 	Yellow:        Delete the file or folder
 	Blue:          Info: size, date, duration, chapters, streams, the position, where the
