@@ -208,7 +208,10 @@ void cVideoStream::CloseDecoder(void)
 
 	m_codecId = AV_CODEC_ID_NONE;
 	m_pDecoder->Close();
-	m_pPar = nullptr;
+	{
+		std::lock_guard<std::mutex> lock(m_parMutex);
+		m_pPar.reset();
+	}
 	m_outOfMemoryRestarts = 0;
 	m_forceSoftwareDecoder = false;
 	m_hwDecoderWorks = false;
@@ -269,7 +272,7 @@ void cVideoStream::FlushDecoder(void)
 
 	if ((m_hardwareQuirks & QUIRK_CODEC_FLUSH_WORKAROUND) && m_pDecoder->IsHardwareDecoder()) {
 		// e.g. the memory of the hw decoder is used up: the decoder thread opens it again
-		if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, 0)) {
+		if (m_pDecoder->ReopenCodec(m_codecId, Par().get(), m_timebase, 0)) {
 			LOGWARNING("videostream %s: %s: Could not reopen the decoder (flush), restart it", m_identifier, __FUNCTION__);
 			RestartDecoder();
 		}
@@ -323,7 +326,7 @@ bool cVideoStream::OpenDecoder(void)
 	bool forceSoftware = m_forceSoftwareDecoder || (!m_isPipStream && m_codecId == AV_CODEC_ID_MPEG2VIDEO && m_pConfig->SdAs1080i());
 
 	bool frameHeld = m_pRender->IsLastFrameHeld();
-	if (m_pDecoder->Open(m_codecId, m_pPar, m_timebase, forceSoftware, !frameHeld)) {
+	if (m_pDecoder->Open(m_codecId, Par().get(), m_timebase, forceSoftware, !frameHeld)) {
 		// neither the hw nor the sw decoder can be opened
 		if (!frameHeld || !m_pRender->RequestHeldFrameRelease()) {
 			DisableVideo();
@@ -687,7 +690,7 @@ void cVideoStream::DecodeInput(void)
 		// fallback to software decoder if configured and hw decoder fails (the rejected packets count, too)
 		if (m_decoderFallbackToSwNumPkts && m_pDecoder->GetPacketsSent() + m_pDecoder->GetPacketsRejected() > m_decoderFallbackToSwNumPkts) {
 			LOGWARNING("videostream %s: %s: Could not decode frame after %d packets sent, fallback to software decoder!", m_identifier, __FUNCTION__, m_decoderFallbackToSwNumPkts);
-			if (m_pDecoder->ReopenCodec(m_codecId, m_pPar, m_timebase, m_decoderFallbackToSwNumPkts))
+			if (m_pDecoder->ReopenCodec(m_codecId, Par().get(), m_timebase, m_decoderFallbackToSwNumPkts))
 				DisableVideo();
 		}
 	}
@@ -732,7 +735,31 @@ void cVideoStream::Open(AVCodecID codecId, AVCodecParameters *par, AVRational ti
 	m_trickpkts = codecId == AV_CODEC_ID_MPEG2VIDEO ? 1 : 2;
 	m_timebase = timebase;
 	m_codecId = codecId;
-	m_pPar = par;
+
+	// the mediaplayer frees the parameters with the file, e.g. before the decoder
+	// is flushed for the next file (a reopening decoder needs them)
+	std::shared_ptr<AVCodecParameters> copy;
+	if (par) {
+		copy.reset(avcodec_parameters_alloc(), [](AVCodecParameters *p) { avcodec_parameters_free(&p); });
+		if (!copy || avcodec_parameters_copy(copy.get(), par) < 0)
+			copy.reset();
+	}
+
+	std::lock_guard<std::mutex> lock(m_parMutex);
+	m_pPar = copy;
+}
+
+/**
+ * Get the current codec parameters
+ *
+ * The caller holds them, even if another stream is opened meanwhile.
+ *
+ * @return              the parameters (nullptr, if there are none)
+ */
+std::shared_ptr<AVCodecParameters> cVideoStream::Par(void)
+{
+	std::lock_guard<std::mutex> lock(m_parMutex);
+	return m_pPar;
 }
 
 /*****************************************************************************
