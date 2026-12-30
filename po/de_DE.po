@@ -305,6 +305,9 @@ msgstr "Wiederholen"
 msgid "Turn the videos upright"
 msgstr "Videos aufrecht drehen"
 
+msgid "Animated thumbnails"
+msgstr "Animierte Vorschaubilder"
+
 msgid "Video scaling factor (%)"
 msgstr "Skalierung (%)"
 

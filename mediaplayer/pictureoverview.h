@@ -37,7 +37,7 @@ public:
 	static constexpr int KEEP_OPEN = -1;                ///< ProcessKey(): the overview stays open
 	static constexpr int CLOSE = -2;                    ///< ProcessKey(): the overview closes without a selection
 
-	cPictureOverview(const std::vector<std::string> &, int, const std::string &);
+	cPictureOverview(const std::vector<std::string> &, int, const std::string &, bool = false);
 	virtual ~cPictureOverview();
 
 	bool Open(void);
@@ -50,16 +50,20 @@ private:
 	static constexpr int COLS = 4;                      ///< columns of the grid
 	static constexpr int ROWS = 3;                      ///< rows of the grid
 	static constexpr int PAGE = COLS * ROWS;            ///< pictures of a page
+	static constexpr size_t ANIMATION_FRAMES = 8;       ///< frames of the selected video (with the thumbnail)
 
 	void Select(int);
 	void Draw(void);
 	void DrawCell(int);
 	void DrawBar(void);
-	int NextThumbnail(void);
+	int NextThumbnail(bool);
+	void Animate(void);
+	bool CreateAnimationFrame(void);
 
 	const std::vector<std::string> m_paths;             ///< the pictures
 	const std::string m_rotationFile;                   ///< file with the rotations of the pictures
-	int m_current;                                      ///< index of the selected picture
+	const bool m_animate;                               ///< true, if the selected video shows several frames in turn
+	std::atomic<int> m_current;                         ///< index of the selected picture
 	std::atomic<int> m_page;                            ///< shown page
 	cOsd *m_pOsd = nullptr;                             ///< the osd
 	cPixmap *m_pPixmap = nullptr;                       ///< the pixmap of the osd
@@ -76,6 +80,10 @@ private:
 	std::map<int, sThumb> m_thumbs;                     ///< the created thumbnails by index
 	std::atomic<bool> m_newThumbs = false;              ///< true, if a thumbnail was created since the last drawing
 	cCondWait m_wakeup;                                 ///< wakes up the thread for another page
+	int m_animIndex = -1;                               ///< index of the video of the frames
+	std::vector<std::unique_ptr<cImage>> m_animFrames;  ///< frames of the selected video after its thumbnail
+	int m_animPos = 0;                                  ///< shown frame (0: the thumbnail)
+	cTimeMs m_animTimer;                                ///< time of the shown frame
 };
 
 #endif

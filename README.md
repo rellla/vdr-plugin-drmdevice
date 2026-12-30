@@ -449,6 +449,10 @@ The values are grouped like the sections of the setup menu.
 		by the GPU (only with OpenGL/ES, switched with the key 8 during the
 		playback of a video)
 
+	drmdevice.MediaplayerAnimatedThumbnails = 0
+		1 = the selected video of the overview shows 8 frames of 10% to 80% of
+		its duration in turn
+
 ### Picture-in-picture
 
 	drmdevice.PipScalePercent = 25
@@ -939,7 +943,8 @@ FastRew with the whole picture shows the pictures and videos of the playlist as 
 returns to the shown picture. The slideshow stops, while the thumbnails are shown. A
 thumbnail takes the whole file to be read, a large picture over the network needs some
 time. A video shows its first key frame after 10% of its duration and its duration, a large
-video (e.g. HEVC in 4K) takes up to a few seconds.
+video (e.g. HEVC in 4K) takes up to a few seconds. With MediaplayerAnimatedThumbnails, the
+selected video shows further frames in turn, after the thumbnails of the page are shown.
 
 "Overview" in the commands of the file menu shows the thumbnails of a folder (or of the
 folder of a file) and its sub folders before the replay: Ok plays the selected picture or

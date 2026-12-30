@@ -91,6 +91,7 @@ protected:
 	int m_cMediaplayerRandom;
 	int m_cMediaplayerRepeat;
 	int m_cMediaplayerRotateVideos;
+	int m_cMediaplayerAnimatedThumbnails;
 
 	// Picture-in-Picture
 	int m_cPipScalePercent;
