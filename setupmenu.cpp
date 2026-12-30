@@ -269,6 +269,7 @@ void cDeviceSetupMenu::Create(int current)
 		Add(new cMenuEditStraItem(tr("Repeat"), &m_cMediaplayerRepeat, 3, m_repeatModes));
 		if (m_pDevice->CanRotateVideo())
 			Add(new cMenuEditBoolItem(tr("Turn the videos upright"), &m_cMediaplayerRotateVideos, trVDR("no"), trVDR("yes")));
+		Add(new cMenuEditBoolItem(tr("Animated thumbnails"), &m_cMediaplayerAnimatedThumbnails, trVDR("no"), trVDR("yes")));
 	}
 
 	//
@@ -592,6 +593,7 @@ void cDeviceSetupMenu::LoadValues(void)
 	m_cMediaplayerRandom = m_pConfig->ConfigMediaplayerRandom;
 	m_cMediaplayerRepeat = m_pConfig->ConfigMediaplayerRepeat;
 	m_cMediaplayerRotateVideos = m_pConfig->ConfigMediaplayerRotateVideos;
+	m_cMediaplayerAnimatedThumbnails = m_pConfig->ConfigMediaplayerAnimatedThumbnails;
 
 	//
 	// Picture-in-picture
@@ -867,6 +869,7 @@ void cDeviceSetupMenu::Store(void)
 	StoreChanged("MediaplayerRandom", m_pConfig->ConfigMediaplayerRandom, m_cMediaplayerRandom);
 	StoreChanged("MediaplayerRepeat", m_pConfig->ConfigMediaplayerRepeat, m_cMediaplayerRepeat);
 	StoreChanged("MediaplayerRotateVideos", m_pConfig->ConfigMediaplayerRotateVideos, m_cMediaplayerRotateVideos);
+	StoreChanged("MediaplayerAnimatedThumbnails", m_pConfig->ConfigMediaplayerAnimatedThumbnails, m_cMediaplayerAnimatedThumbnails);
 
 	//
 	// Picture-in-picture

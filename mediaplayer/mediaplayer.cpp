@@ -3159,7 +3159,8 @@ void cDrmDeviceControl::OpenOverview(void)
 	Hide();
 	m_overviewSlideshow = m_pPlayer->IsSlideshow();
 	m_pPlayer->SetSlideshow(false);
-	m_pOverview = new cPictureOverview(paths, m_overviewCurrent, cDrmDevicePlayer::RotationFile());
+	m_pOverview = new cPictureOverview(paths, m_overviewCurrent, cDrmDevicePlayer::RotationFile(),
+	                                   m_pDevice->Config()->ConfigMediaplayerAnimatedThumbnails);
 	if (!m_pOverview->Open()) {
 		CloseOverview(cPictureOverview::CLOSE);
 		Skins.Message(mtError, tr("The overview needs a true color osd"));

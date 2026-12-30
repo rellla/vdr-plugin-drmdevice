@@ -945,7 +945,8 @@ void cMediaOverview::Show(void)
 		return;
 	}
 
-	m_pOverview = new cPictureOverview(m_paths, m_current, cDrmDevicePlayer::RotationFile());
+	m_pOverview = new cPictureOverview(m_paths, m_current, cDrmDevicePlayer::RotationFile(),
+	                                   m_pDevice->Config()->ConfigMediaplayerAnimatedThumbnails);
 	if (!m_pOverview->Open())
 		m_pError = tr("The overview needs a true color osd");
 }

@@ -190,11 +190,12 @@ static cImage *ScalePicture(const AVFrame *frame, const cSize &max, int rotation
  * @param max            max. size of the thumbnail
  * @param rotation       clockwise rotation by the user in degrees
  * @param[out] duration  duration of a video in seconds (0: a picture)
+ * @param position       position of the frame of a video (part of its duration)
  * @return               the thumbnail (nullptr, if the file can't be decoded)
  *
  * @ingroup mediaplayer
  */
-static cImage *CreateThumbnail(const std::string &path, const cSize &max, int rotation, int &duration)
+static cImage *CreateThumbnail(const std::string &path, const cSize &max, int rotation, int &duration, double position = 0.1)
 {
 	AVFormatContext *format = nullptr;
 	AVCodecContext *ctx = nullptr;
@@ -211,7 +212,8 @@ static cImage *CreateThumbnail(const std::string &path, const cSize &max, int ro
 	// a picture has no duration (an animation is shown like a video)
 	duration = idx >= 0 && format->duration > AV_TIME_BASE ? format->duration / AV_TIME_BASE : 0;
 	if (duration)
-		av_seek_frame(format, -1, (format->start_time != AV_NOPTS_VALUE ? format->start_time : 0) + format->duration / 10, AVSEEK_FLAG_BACKWARD);
+		av_seek_frame(format, -1, (format->start_time != AV_NOPTS_VALUE ? format->start_time : 0) + static_cast<int64_t>(format->duration * position),
+		              AVSEEK_FLAG_BACKWARD);
 
 	if (idx >= 0 && (ctx = avcodec_alloc_context3(codec)) &&
 	    avcodec_parameters_to_context(ctx, format->streams[idx]->codecpar) >= 0) {
@@ -242,11 +244,13 @@ static cImage *CreateThumbnail(const std::string &path, const cSize &max, int ro
  * @param paths          the pictures
  * @param current        index of the selected picture
  * @param rotationFile   file with the rotations of the pictures
+ * @param animate        true: the selected video shows several frames in turn
  */
-cPictureOverview::cPictureOverview(const std::vector<std::string> &paths, int current, const std::string &rotationFile)
+cPictureOverview::cPictureOverview(const std::vector<std::string> &paths, int current, const std::string &rotationFile, bool animate)
 	: cThread("drmdev overview"),
 	  m_paths(paths),
 	  m_rotationFile(rotationFile),
+	  m_animate(animate),
 	  m_current(current),
 	  m_page(current / PAGE)
 {
@@ -309,6 +313,8 @@ int cPictureOverview::ProcessKey(eKeys key)
 		case kNone:
 			if (m_newThumbs.exchange(false))
 				Draw();
+			else
+				Animate();
 			return KEEP_OPEN;
 		case kLeft:
 			current--;
@@ -344,10 +350,12 @@ void cPictureOverview::Select(int index)
 {
 	int previous = m_current;
 	m_current = index;
-
-	if (index / PAGE != m_page) {
+	bool newPage = index / PAGE != m_page;
+	if (newPage)
 		m_page = index / PAGE;
-		m_wakeup.Signal();
+	m_wakeup.Signal();    // the thread creates the thumbnails of another page or the frames of a selected video
+
+	if (newPage) {
 		Draw();
 		return;
 	}
@@ -390,9 +398,13 @@ void cPictureOverview::DrawCell(int index)
 	if (index == m_current)
 		m_pPixmap->DrawRectangle(cRect(tile.X() + frame, tile.Y() + frame, tile.Width() - 2 * frame, tile.Height() - 2 * frame), COLOR_TILE);
 
+	// the selected video shows its frames in turn
 	auto it = m_thumbs.find(index);
-	if (it != m_thumbs.end() && it->second.image) {
-		const cImage &image = *it->second.image;
+	const cImage *shown = it != m_thumbs.end() ? it->second.image.get() : nullptr;
+	if (index == m_current && index == m_animIndex && m_animPos > 0 && m_animPos <= static_cast<int>(m_animFrames.size()))
+		shown = m_animFrames[m_animPos - 1].get();
+	if (shown) {
+		const cImage &image = *shown;
 		m_pPixmap->DrawImage(cPoint(x + (m_cellWidth - image.Width()) / 2, y + (m_cellHeight - image.Height()) / 2), image);
 	}
 
@@ -430,14 +442,68 @@ void cPictureOverview::DrawBar(void)
 }
 
 /**
+ * Show the next frame of the selected video (see m_animate)
+ */
+void cPictureOverview::Animate(void)
+{
+	static constexpr uint64_t FRAME_MS = 700;
+
+	std::lock_guard<std::mutex> lock(m_mutex);
+	if (m_animIndex != m_current || m_animFrames.empty() || m_animTimer.Elapsed() < FRAME_MS)
+		return;
+
+	// the thumbnail is the first frame
+	m_animTimer.Set();
+	m_animPos = (m_animPos + 1) % (m_animFrames.size() + 1);
+	DrawCell(m_current);
+	m_pOsd->Flush();
+}
+
+/**
+ * Create the next frame of the selected video (see m_animate)
+ *
+ * @retval false     no frame is needed
+ */
+bool cPictureOverview::CreateAnimationFrame(void)
+{
+	int index = m_current;
+	size_t count;
+	{
+		std::lock_guard<std::mutex> lock(m_mutex);
+		if (index != m_animIndex) {
+			m_animIndex = index;
+			m_animFrames.clear();
+			m_animPos = 0;
+		}
+		auto it = m_thumbs.find(index);
+		if (it == m_thumbs.end() || !it->second.image || !it->second.duration || m_animFrames.size() >= ANIMATION_FRAMES - 1)
+			return false;
+		count = m_animFrames.size();
+	}
+
+	// the thumbnail shows 10%, the frames show 20% to 80%
+	int duration = 0;
+	cImage *image = CreateThumbnail(m_paths[index], m_thumbSize, 0, duration, 0.2 + 0.1 * count);
+
+	std::lock_guard<std::mutex> lock(m_mutex);
+	if (index == m_animIndex && m_animFrames.size() == count)
+		m_animFrames.emplace_back(image ? image : new cImage(*m_thumbs[index].image));
+	else
+		delete image;
+
+	return true;
+}
+
+/**
  * Get the next picture, whose thumbnail is needed
  *
  * The thumbnails of the shown page come first, then the ones of the next and
  * the previous page. The other thumbnails are dropped.
  *
+ * @param pageOnly   true: only the thumbnails of the shown page
  * @return           index of the picture (-1, if none is needed)
  */
-int cPictureOverview::NextThumbnail(void)
+int cPictureOverview::NextThumbnail(bool pageOnly)
 {
 	int page = m_page;
 	int count = m_paths.size();
@@ -451,6 +517,8 @@ int cPictureOverview::NextThumbnail(void)
 			if (!m_thumbs.count(i))
 				return i;
 		}
+		if (pageOnly)
+			break;
 	}
 
 	return -1;
@@ -462,7 +530,12 @@ int cPictureOverview::NextThumbnail(void)
 void cPictureOverview::Action(void)
 {
 	while (Running()) {
-		int index = NextThumbnail();
+		// the frames of the selected video come after the thumbnails of the shown page
+		int index = NextThumbnail(true);
+		if (index < 0 && m_animate && CreateAnimationFrame())
+			continue;
+		if (index < 0)
+			index = NextThumbnail(false);
 		if (index < 0) {
 			m_wakeup.Wait(100);
 			continue;

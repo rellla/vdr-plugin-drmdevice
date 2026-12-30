@@ -213,6 +213,7 @@ public:
 	int ConfigMediaplayerRandom = 0;            ///< random play of the playlists (key 2)
 	int ConfigMediaplayerRepeat = 0;            ///< repeat mode of the playlists (0: off, 1: all, 2: file, key 5)
 	int ConfigMediaplayerRotateVideos = 1;      ///< a video with a rotation (e.g. of a mobile phone) is turned upright
+	int ConfigMediaplayerAnimatedThumbnails = 0; ///< the selected video of the overview shows several frames in turn
 
 	// PiP
 	// default position at right top, 25% scaled
