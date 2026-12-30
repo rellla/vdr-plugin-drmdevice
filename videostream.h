@@ -15,6 +15,8 @@
 
 #include <atomic>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <vector>
@@ -138,7 +140,9 @@ private:
 	constexpr static int AV_SYNC_BORDER_MS = 5000;  ///< absolute max a/v difference which should trigger a decoder flush
 
 	enum AVCodecID m_codecId = AV_CODEC_ID_NONE;    ///< current codec id
-	AVCodecParameters *m_pPar = nullptr;            ///< current codec parameters
+	std::mutex m_parMutex;                          ///< protects m_pPar
+	std::shared_ptr<AVCodecParameters> m_pPar;      ///< copy of the current codec parameters (the caller may free its own)
+	std::shared_ptr<AVCodecParameters> Par(void);
 	std::atomic<struct AVRational> m_timebase;      ///< current codec timebase
 	int m_trickpkts = 0;                            ///< how many avpkt does the decoder need in trickspeed mode?
 	int m_sentTrickPkts = 0;                        ///< how many avpkt have been sent to the decoder in trickspeed mode?
