@@ -2,7 +2,7 @@
 
 /**
  * @file pictureoverview.cpp
- * Picture Overview
+ * Overview of the Pictures and Videos
  *
  * @copyright 2026 by Andreas Baierl. All Rights Reserved.
  *
@@ -30,6 +30,7 @@ static constexpr tColor COLOR_BACKGROUND = 0xFF000000;  ///< background of the o
 static constexpr tColor COLOR_TILE = 0xFF262626;        ///< tile of a picture
 static constexpr tColor COLOR_SELECTED = 0xFFE0E0E0;    ///< frame of the selected picture
 static constexpr tColor COLOR_TEXT = 0xFFFFFFFF;        ///< text of the bar
+static constexpr tColor COLOR_DURATION = 0xC0000000;    ///< background of the duration of a video
 
 /**
  * Get the EXIF orientation of a decoded picture
@@ -97,19 +98,25 @@ static std::vector<tColor> Orient(const std::vector<tColor> &src, int &w, int &h
 }
 
 /**
- * Decode the first frame of a picture
+ * Decode the first frame of a picture (or the first key frame of a video)
+ *
+ * The decoder is drained after the key frame, so a video doesn't need to be
+ * read up to the next key frame.
  *
  * @ingroup mediaplayer
  */
 static bool DecodePicture(AVFormatContext *format, AVCodecContext *ctx, int idx, AVPacket *pkt, AVFrame *frame)
 {
 	while (av_read_frame(format, pkt) >= 0) {
+		bool key = pkt->stream_index == idx && (pkt->flags & AV_PKT_FLAG_KEY);
 		int err = pkt->stream_index == idx ? avcodec_send_packet(ctx, pkt) : 0;
 		av_packet_unref(pkt);
 		if (err < 0)
 			return false;
 		if (avcodec_receive_frame(ctx, frame) == 0)
 			return true;
+		if (key)
+			break;
 	}
 
 	avcodec_send_packet(ctx, nullptr);
@@ -173,18 +180,21 @@ static cImage *ScalePicture(const AVFrame *frame, const cSize &max, int rotation
 }
 
 /**
- * Create the thumbnail of a picture
+ * Create the thumbnail of a picture or a video
  *
- * A large jpeg is decoded at a fraction of its size, which is much faster.
+ * A large jpeg is decoded at a fraction of its size, which is much faster. A
+ * video shows its first key frame after 10% of its duration (the first frame
+ * is often black).
  *
- * @param path         the picture
- * @param max          max. size of the thumbnail
- * @param rotation     clockwise rotation by the user in degrees
- * @return             the thumbnail (nullptr, if the picture can't be decoded)
+ * @param path           the picture or video
+ * @param max            max. size of the thumbnail
+ * @param rotation       clockwise rotation by the user in degrees
+ * @param[out] duration  duration of a video in seconds (0: a picture)
+ * @return               the thumbnail (nullptr, if the file can't be decoded)
  *
  * @ingroup mediaplayer
  */
-static cImage *CreateThumbnail(const std::string &path, const cSize &max, int rotation)
+static cImage *CreateThumbnail(const std::string &path, const cSize &max, int rotation, int &duration)
 {
 	AVFormatContext *format = nullptr;
 	AVCodecContext *ctx = nullptr;
@@ -198,8 +208,18 @@ static cImage *CreateThumbnail(const std::string &path, const cSize &max, int ro
 	    avformat_find_stream_info(format, nullptr) >= 0)
 		idx = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, &codec, 0);
 
+	// a picture has no duration (an animation is shown like a video)
+	duration = idx >= 0 && format->duration > AV_TIME_BASE ? format->duration / AV_TIME_BASE : 0;
+	if (duration)
+		av_seek_frame(format, -1, (format->start_time != AV_NOPTS_VALUE ? format->start_time : 0) + format->duration / 10, AVSEEK_FLAG_BACKWARD);
+
 	if (idx >= 0 && (ctx = avcodec_alloc_context3(codec)) &&
 	    avcodec_parameters_to_context(ctx, format->streams[idx]->codecpar) >= 0) {
+		if (duration) {
+			ctx->skip_frame = AVDISCARD_NONKEY;
+			ctx->thread_count = 0;
+			ctx->thread_type = FF_THREAD_SLICE;
+		}
 		int size = std::max(max.Width(), max.Height());
 		while (ctx->lowres < codec->max_lowres && (ctx->width >> (ctx->lowres + 1)) >= size && (ctx->height >> (ctx->lowres + 1)) >= size)
 			ctx->lowres++;
@@ -371,9 +391,21 @@ void cPictureOverview::DrawCell(int index)
 		m_pPixmap->DrawRectangle(cRect(tile.X() + frame, tile.Y() + frame, tile.Width() - 2 * frame, tile.Height() - 2 * frame), COLOR_TILE);
 
 	auto it = m_thumbs.find(index);
-	if (it != m_thumbs.end() && it->second) {
-		const cImage &image = *it->second;
+	if (it != m_thumbs.end() && it->second.image) {
+		const cImage &image = *it->second.image;
 		m_pPixmap->DrawImage(cPoint(x + (m_cellWidth - image.Width()) / 2, y + (m_cellHeight - image.Height()) / 2), image);
+	}
+
+	// a video shows its duration in the corner
+	if (it != m_thumbs.end() && it->second.duration) {
+		const cFont *font = cFont::GetFont(fontSml);
+		int d = it->second.duration;
+		cString text = d >= 3600 ? cString::sprintf("%d:%02d:%02d", d / 3600, d / 60 % 60, d % 60) : cString::sprintf("%d:%02d", d / 60, d % 60);
+		int w = font->Width(text) + 2 * m_pad;
+		int h = font->Height();
+		cRect box(tile.X() + tile.Width() - w - frame, tile.Y() + tile.Height() - h - frame, w, h);
+		m_pPixmap->DrawRectangle(box, COLOR_DURATION);
+		m_pPixmap->DrawText(cPoint(box.X() + m_pad, box.Y()), text, COLOR_TEXT, COLOR_DURATION, font);
 	}
 }
 
@@ -438,10 +470,11 @@ void cPictureOverview::Action(void)
 
 		const std::string &path = m_paths[index];
 		int rotation = path[0] == '/' ? std::max<int64_t>(cMediaResume(m_rotationFile).Get(path), 0) : 0;
-		cImage *image = CreateThumbnail(path, m_thumbSize, rotation);
+		int duration = 0;
+		cImage *image = CreateThumbnail(path, m_thumbSize, rotation, duration);
 
 		std::lock_guard<std::mutex> lock(m_mutex);
-		m_thumbs[index].reset(image);
+		m_thumbs[index] = { std::unique_ptr<cImage>(image), duration };
 		m_newThumbs = true;
 	}
 }

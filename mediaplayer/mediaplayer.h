@@ -332,7 +332,7 @@ public:
 	static cDrmDeviceControl *Control() { return m_pControl; } ///< get the current control (nullptr, if none)
 	static cDrmDevicePlayer *Player() { return m_pPlayer; }    ///< get the current player (nullptr, if none)
 	void Close(void) { m_closing = true; }                     ///< close the control (end of playback)
-	static cDrmDevicePlayer *StartFromMenu(const char *, cOutputDevice *, bool = false);
+	static cDrmDevicePlayer *StartFromMenu(const char *, cOutputDevice *, bool = false, const std::string & = "", const std::string & = "");
 
 private:
 	void ShowTimed(int = 0);
@@ -359,6 +359,8 @@ private:
 	cOutputDevice *m_pDevice;                           ///< pointer to the device (zoom)
 	std::atomic<bool> m_closing = false;                ///< true, if the control shall be closed
 	bool m_returnToMenu = false;                        ///< true, if the replay was started in the mediaplayer menu
+	std::string m_overviewFolder;                       ///< folder of the overview, where the replay was started (empty: none)
+	std::string m_overviewItem;                         ///< item of the file menu, where the overview was opened
 
 	// replay display (like cReplayControl)
 	bool m_visible = false;                             ///< true, if the replay display is shown

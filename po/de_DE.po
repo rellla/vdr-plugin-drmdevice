@@ -650,6 +650,9 @@ msgstr "Ordner abspielen"
 msgid "Play the folder in random order"
 msgstr "Ordner zufällig abspielen"
 
+msgid "Overview"
+msgstr "Übersicht"
+
 msgid "No playlists"
 msgstr "Keine Playlisten vorhanden"
 
@@ -762,3 +765,6 @@ msgstr "Musik aus"
 
 msgid "No music file"
 msgstr "Keine Musikdatei"
+
+msgid "No pictures or videos found!"
+msgstr "Keine Bilder oder Videos gefunden!"

@@ -3131,7 +3131,7 @@ void cDrmDeviceControl::PanPicture(int x, int y)
 }
 
 /**
- * Open the overview of the pictures of the playlist
+ * Open the overview of the pictures and videos of the playlist
  *
  * The slideshow stops, while the overview is shown.
  */
@@ -3143,7 +3143,9 @@ void cDrmDeviceControl::OpenOverview(void)
 
 	m_overviewEntries.clear();
 	for (cPlaylistEntry *entry = m_pPlayer->GetFirstPlaylistEntry(); entry; entry = entry->GetNextEntry(), index++) {
-		if (!IsPictureFile(entry->GetPath().c_str()))
+		// the pictures and the local videos
+		const std::string &path = entry->GetPath();
+		if (!IsPictureFile(path.c_str()) && (path[0] != '/' || IsAudioFile(path.c_str())))
 			continue;
 		if (entry == shown)
 			m_overviewCurrent = paths.size();
@@ -3217,14 +3219,19 @@ std::string cDrmDeviceControl::DisplayTitle(void)
  * @param url         file, playlist or folder
  * @param device      the device
  * @param fromStart   true: play the file from the start, false: continue at the stored position
+ * @param overview    folder of the overview, which returns at the end of the replay (empty: the menu)
+ * @param item        item of the file menu, where the overview was opened
  *
  * @return            the player of the replay
  */
-cDrmDevicePlayer *cDrmDeviceControl::StartFromMenu(const char *url, cOutputDevice *device, bool fromStart)
+cDrmDevicePlayer *cDrmDeviceControl::StartFromMenu(const char *url, cOutputDevice *device, bool fromStart,
+                                                   const std::string &overview, const std::string &item)
 {
 	cControl::Shutdown();
 	cDrmDeviceControl *control = new cDrmDeviceControl(url, device, fromStart);
 	control->m_returnToMenu = true;
+	control->m_overviewFolder = overview;
+	control->m_overviewItem = item;
 	cControl::Launch(control);
 
 	return m_pPlayer;
@@ -3240,7 +3247,10 @@ cDrmDevicePlayer *cDrmDeviceControl::StartFromMenu(const char *url, cOutputDevic
 eOSState cDrmDeviceControl::EndReplay(bool menu)
 {
 	Hide();
-	if (menu)
+	if (menu && !m_overviewFolder.empty()) {
+		cPlaylistEntry *entry = m_pPlayer->GetCurrentPlaylistEntry();
+		cMediaplayerMenu::OpenOverview(m_overviewFolder, m_overviewItem, entry ? entry->GetPath() : m_pPlayer->GetSource());
+	} else if (menu)
 		cMediaplayerMenu::OpenMediaMenu(m_pPlayer->GetSource());
 
 	return osEnd;
