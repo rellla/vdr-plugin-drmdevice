@@ -586,7 +586,7 @@ void cMediaplayerMenu::DeleteItem(const char *name)
 /**
  * Set the color keys of the selection of the music to the pictures
  *
- * Yellow stops the music, Blue shows the info.
+ * Green plays the music of a folder, Yellow stops the music, Blue shows the info.
  */
 void cMediaplayerMenu::SetMusicHelp(void)
 {
@@ -594,7 +594,8 @@ void cMediaplayerMenu::SetMusicHelp(void)
 		return;
 
 	cDrmDevicePlayer *player = cDrmDeviceControl::Player();
-	SetHelp(nullptr, nullptr, player && player->HasMusic() ? tr("Music off") : nullptr,
+	bool folder = m_shownMenu == ShownMediaMenu::Files && IsFolderItem(Get(Current()));
+	SetHelp(nullptr, folder ? tr("Button$Play") : nullptr, player && player->HasMusic() ? tr("Music off") : nullptr,
 		m_shownMenu == ShownMediaMenu::Main ? nullptr : trVDR("Button$Info"));
 }
 
@@ -602,8 +603,9 @@ void cMediaplayerMenu::SetMusicHelp(void)
  * Handle a key of the selection of the music to the pictures
  *
  * Ok plays a music file and the following music files of its folder or the
- * music files of a playlist to the pictures. Yellow stops the music. The
- * keys, which would stop the pictures or change files, are ignored.
+ * music files of a playlist to the pictures, Green the music files of a folder
+ * (with the subfolders). Yellow stops the music. The keys, which would stop
+ * the pictures or change files, are ignored.
  *
  * @param key        the key
  * @param item       the selected item (nullptr, if the menu is empty)
@@ -638,8 +640,21 @@ eOSState cMediaplayerMenu::MusicKey(eKeys key, cOsdItem *item)
 			return osContinue;
 		case kBlue:
 			return m_shownMenu == ShownMediaMenu::Main ? osContinue : osUnknown;
-		case kRed:
 		case kGreen:
+			if (m_shownMenu == ShownMediaMenu::Files && IsFolderItem(item)) {
+				std::vector<std::string> files;
+				CollectMediaFiles(m_path + "/" + item->Text(), files);
+				if (std::none_of(files.begin(), files.end(), [](const std::string &file) { return IsAudioFile(file.c_str()); })) {
+					Skins.Message(mtError, tr("No music file"));
+					return osContinue;
+				}
+				s_musicSource = m_path + "/" + item->Text();
+				if (player)
+					player->SetMusic(s_musicSource);
+				return osEnd;
+			}
+			return osContinue;
+		case kRed:
 			return osContinue;
 		case kBack:
 			return m_shownMenu == ShownMediaMenu::Main ? osEnd : osUnknown;

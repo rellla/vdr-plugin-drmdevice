@@ -2295,7 +2295,7 @@ void cDrmDevicePlayer::ShowCover(void)
  * playlist plays its music files. The music repeats and continues with the
  * next pictures. The pause only stops the slideshow.
  *
- * @param source      music file or playlist (empty: stop the music)
+ * @param source      music file, folder or playlist (empty: stop the music)
  */
 void cDrmDevicePlayer::SetMusic(const std::string &source)
 {
@@ -2306,9 +2306,10 @@ void cDrmDevicePlayer::SetMusic(const std::string &source)
 }
 
 /**
- * Get the music files of a music file's folder or of a playlist
+ * Get the music files of a music file's folder, of a folder (with the subfolders)
+ * or of a playlist
  *
- * @param source          music file or playlist
+ * @param source          music file, folder or playlist
  * @param sortByDate      true: the files of the folder are sorted by date
  * @param[out] start      index of the music file (0 for a playlist)
  * @return                the music files
@@ -2325,6 +2326,14 @@ static std::vector<std::string> MusicFiles(const std::string &source, bool sortB
 			if (IsAudioFile(file.c_str()))
 				files.push_back(file);
 		}
+		return files;
+	}
+
+	struct stat sb;
+	if (stat(source.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
+		CollectMediaFiles(source, files);
+		files.erase(std::remove_if(files.begin(), files.end(),
+			[](const std::string &file) { return !IsAudioFile(file.c_str()); }), files.end());
 		return files;
 	}
 
