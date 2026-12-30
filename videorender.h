@@ -357,6 +357,7 @@ private:
 	bool m_lastFrameWasDropped = false; ///< true, if the last frame was dropped
 	int64_t m_lastFramePtsMs = AV_NOPTS_VALUE; ///< pts of the previous frame (shown or dropped)
 	double m_refreshCarry = 0;          ///< rest of the refreshes of the previous frames (see FrameRefreshes())
+	int m_cadenceOffsetMs = 0;          ///< a/v offset of the cadence, when the next frame is shown (the a/v sync doesn't correct it)
 	constexpr static int64_t MAX_FRAME_GAP_MS = 200; ///< a larger pts gap isn't a frame duration (e.g. a jump)
 	AVRational m_timebase{1, PTSTICKS}; ///< timebase used for pts, set by first RenderFrame()
 	std::mutex m_timebaseMutex;         ///< mutex used around m_timebase

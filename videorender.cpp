@@ -788,7 +788,8 @@ void cVideoRender::Stop(void)
  */
 bool cVideoRender::FrameDropNecessary(int64_t audioPtsMs, int64_t videoPtsMs)
 {
-	int audioBehindVideoByMs = PtsDiffMs(videoPtsMs, audioPtsMs) - m_pDevice->GetVideoAudioDelayMs();
+	// the cadence shows a frame up to half a refresh too early or too late (e.g. 21ms with 24 Hz)
+	int audioBehindVideoByMs = PtsDiffMs(videoPtsMs, audioPtsMs) - m_pDevice->GetVideoAudioDelayMs() - m_cadenceOffsetMs;
 	m_syncOffsetMs = audioBehindVideoByMs;
 
 	bool skipSync = m_scheduleResyncAtPtsMs != AV_NOPTS_VALUE;
@@ -1470,6 +1471,7 @@ void cVideoRender::Reset(void)
 	m_flipCounter = 0;
 	m_lastFramePtsMs = AV_NOPTS_VALUE;
 	m_refreshCarry = 0;
+	m_cadenceOffsetMs = 0;
 
 	delete m_decodingStrategy;
 	m_decodingStrategy = nullptr;
@@ -1583,9 +1585,10 @@ int cVideoRender::GetFramePresentationCount(int64_t interFrameGapMs)
  * Get the number of refreshes, which show a frame for its duration
  *
  * A frame rate below the refresh rate (e.g. 15 or 25 fps with 50 Hz) is shown with
- * its cadence (e.g. 3, 3, 4 refreshes), the a/v sync only corrects the drift. The
- * rest of the refreshes is carried to the next frame. In an interlaced display mode,
- * a frame takes one refresh (see IsFrameTick()).
+ * its cadence (e.g. 3, 3, 4 refreshes), the a/v sync only corrects the drift, not
+ * the offset of the cadence (see m_cadenceOffsetMs). The rest of the refreshes is
+ * carried to the next frame. In an interlaced display mode, a frame takes one
+ * refresh (see IsFrameTick()).
  *
  * @param ptsMs     pts of the next frame
  * @return          number of refreshes for the next frame
@@ -1598,9 +1601,12 @@ int cVideoRender::FrameRefreshes(int64_t ptsMs)
 	int64_t gapMs = lastPtsMs == AV_NOPTS_VALUE ? 0 : PtsDiffMs(ptsMs, lastPtsMs);
 	if (m_framesPerFlipCycle != 1 || m_refreshRateHz <= 0 || gapMs <= 0 || gapMs > MAX_FRAME_GAP_MS) {
 		m_refreshCarry = 0;
+		m_cadenceOffsetMs = 0;
 		return 1;
 	}
 
+	// the frame comes too early by the rest of the previous frames
+	m_cadenceOffsetMs = std::lround(m_refreshCarry * 1000 / m_refreshRateHz);
 	double refreshes = gapMs * m_refreshRateHz / 1000 + m_refreshCarry;
 	int count = std::max(1, static_cast<int>(std::lround(refreshes)));
 	m_refreshCarry = std::clamp(refreshes - count, -0.5, 0.5);
