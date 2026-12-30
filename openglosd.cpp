@@ -1154,10 +1154,10 @@ bool cOglCmdBufferFill::Execute(void)
 {
 	glm::vec4 col;
 	ConvertColor(m_color, col);
+	// the output framebuffer stays bound, its Unbind() would wait for the gpu (glFinish)
 	m_pFramebuffer->Bind();
 	GL_CHECK(glClearColor(col.r, col.g, col.b, col.a));
 	GL_CHECK(glClear(GL_COLOR_BUFFER_BIT));
-	m_pFramebuffer->Unbind();
 
 	return true;
 }
