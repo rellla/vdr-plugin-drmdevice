@@ -646,6 +646,8 @@ cDrmDevicePlayer::cDrmDevicePlayer(const char *url, cOutputDevice *device, bool 
 	  m_pDevice(device),
 	  m_fromStart(fromStart),
 	  m_resumeFile(ResumeFile()),
+	  m_durationFile(DurationFile()),
+	  m_watchedFile(WatchedFile()),
 	  m_rotationFile(RotationFile())
 {
 	m_pSource = (char *) malloc(1 + strlen(url));
@@ -2013,12 +2015,19 @@ bool cDrmDevicePlayer::PlayFile(const char *url)
 			cCondWait::SleepMs(1);    // the keys need the thread lock between the trick frames
 	}
 
-	// a file, which was played to the end, starts at the beginning next time
+	// a file, which was played to the end, starts at the beginning next time (the file menu marks it)
 	if (canResume) {
-		if (ended)
+		cMediaResume durations(m_durationFile);
+		cMediaResume watched(m_watchedFile, MAX_WATCHED);
+		if (ended) {
 			resume.Delete(url);
-		else
+			durations.Delete(url);
+			watched.Store(url, 1);
+		} else {
 			resume.Store(url, GetPositionMs() - RESUME_BACKUP_MS);
+			durations.Store(url, m_durationMs);
+			watched.Delete(url);
+		}
 	}
 
 	CloseFile();

@@ -122,6 +122,62 @@ std::vector<sFolderEntry> ReadFolderEntries(const std::string &folder, bool byDa
 }
 
 /**
+ * Read the progress of the videos
+ */
+cMediaProgress::cMediaProgress(void)
+{
+	for (auto &entry : cMediaResume(cDrmDevicePlayer::ResumeFile()).Load())
+		m_positions.insert(entry);
+	for (auto &entry : cMediaResume(cDrmDevicePlayer::DurationFile()).Load())
+		m_durations.insert(entry);
+	for (auto &entry : cMediaResume(cDrmDevicePlayer::WatchedFile(), cDrmDevicePlayer::MAX_WATCHED).Load())
+		m_watched.insert(entry);
+}
+
+/**
+ * Get the progress of a video in percent
+ *
+ * @param path      path of the video
+ * @return          the progress (-1: unknown or not started)
+ */
+int cMediaProgress::Percent(const std::string &path)
+{
+	auto pos = m_positions.find(path);
+	auto dur = m_durations.find(path);
+	if (pos == m_positions.end() || dur == m_durations.end() || dur->second <= 0)
+		return -1;
+
+	return std::clamp(static_cast<int>(pos->second * 100 / dur->second), 1, 99);
+}
+
+/**
+ * Get the mark of a video for a menu item
+ *
+ * @param path      path of the video
+ * @return          " (42%)" for a started video, a check mark for one played to the end, else ""
+ */
+std::string cMediaProgress::Mark(const std::string &path)
+{
+	int percent = Percent(path);
+	if (percent >= 0)
+		return *cString::sprintf(" (%d%%)", percent);
+
+	return m_watched.count(path) ? " \u2713" : "";
+}
+
+/**
+ * Get the file name of an item of the file menu
+ *
+ * @param item      the item
+ * @return          the file name (the text of an item without a mark)
+ */
+const char *ItemName(const cOsdItem *item)
+{
+	const cMediaFileItem *fileItem = dynamic_cast<const cMediaFileItem *>(item);
+	return fileItem ? fileItem->Name() : item->Text();
+}
+
+/**
  * Collect the media files of a folder and its sub folders
  *
  * The sub folders come first, the files are sorted by their names. Pictures
@@ -309,8 +365,10 @@ std::string MediaInfo(const std::string &path)
 			info += "\n" + streams;
 
 		int64_t positionMs = cMediaResume(cDrmDevicePlayer::ResumeFile()).Get(path);
+		bool watched = cMediaResume(cDrmDevicePlayer::WatchedFile(), cDrmDevicePlayer::MAX_WATCHED).Get(path) > 0;
 		if (!IsAudioFile(path.c_str()))
 			info += positionMs > 0 ? *cString::sprintf("\n%s: %s\n", tr("Replay continues at"), *Duration(positionMs))
+			      : watched        ? *cString::sprintf("\n%s\n", tr("Played to the end"))
 			                       : *cString::sprintf("\n%s\n", tr("Not played yet"));
 	}
 

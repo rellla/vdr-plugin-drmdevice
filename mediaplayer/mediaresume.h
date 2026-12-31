@@ -35,16 +35,16 @@ class cMediaResume {
 public:
 	static constexpr size_t MAX_ENTRIES = 100;          ///< default number of stored positions
 
+	using Entries = std::vector<std::pair<std::string, int64_t>>; ///< path and position in ms
+
 	explicit cMediaResume(const std::string &, size_t = MAX_ENTRIES);
 
 	int64_t Get(const std::string &);
 	bool Store(const std::string &, int64_t);
 	bool Delete(const std::string &);
+	Entries Load(void);
 
 private:
-	using Entries = std::vector<std::pair<std::string, int64_t>>; ///< path and position in ms
-
-	Entries Load(void);
 	bool Save(const Entries &);
 
 	std::string m_fileName;                             ///< file with the stored positions

@@ -324,12 +324,12 @@ eOSState cMediaplayerMenu::PlaylistsKey(eKeys key, cOsdItem *item, eOSState stat
 	if (state != osUnknown || !item)
 		return state;
 
-	std::string path = m_path + "/" + item->Text();
+	std::string path = m_path + "/" + ItemName(item);
 
 	switch (key) {
 		case kOk:
 		case kGreen:
-			PlayMedia(item->Text(), key == kGreen);
+			PlayMedia(ItemName(item), key == kGreen);
 			return osEnd;
 		case kRed:
 			return AddSubMenu(new cPlaylistEditMenu(path, m_pDevice));
@@ -383,8 +383,12 @@ void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
 	if (searchPath.size())
 		Add(new cOsdItem("[..]"));
 
-	for (const sFolderEntry &entry : ReadFolderEntries(searchPath.empty() ? "/" : searchPath, m_pDevice->Config()->ConfigMediaplayerSortByDate))
-		Add(new cOsdItem(entry.name.c_str()), m_lastItem == entry.name);
+	// a video shows its progress
+	cMediaProgress progress;
+	for (const sFolderEntry &entry : ReadFolderEntries(searchPath.empty() ? "/" : searchPath, m_pDevice->Config()->ConfigMediaplayerSortByDate)) {
+		std::string mark = entry.isFolder ? "" : progress.Mark(searchPath + "/" + entry.name);
+		Add(new cMediaFileItem(entry.name, entry.name + mark), m_lastItem == entry.name);
+	}
 
 	SetFilesHelp();
 	Display();
@@ -397,11 +401,11 @@ void cMediaplayerMenu::FindFileMenu(const std::string &searchPath)
  */
 bool cMediaplayerMenu::IsFolderItem(const cOsdItem *item)
 {
-	if (!item || !strcmp(item->Text(), "[..]"))
+	if (!item || !strcmp(ItemName(item), "[..]"))
 		return false;
 
 	struct stat sb;
-	std::string path = m_path + "/" + item->Text();
+	std::string path = m_path + "/" + ItemName(item);
 	return stat(path.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode);
 }
 
@@ -415,7 +419,7 @@ bool cMediaplayerMenu::IsFolderItem(const cOsdItem *item)
 void cMediaplayerMenu::SetFilesHelp(bool force)
 {
 	const cOsdItem *item = Get(Current());
-	const char *green = IsFolderItem(item) ? tr("Button$Play") : item && IsMediaFile(item->Text()) && !IsAudioFile(item->Text()) ? trVDR("Button$Rewind") : nullptr;
+	const char *green = IsFolderItem(item) ? tr("Button$Play") : item && IsMediaFile(ItemName(item)) && !IsAudioFile(ItemName(item)) ? trVDR("Button$Rewind") : nullptr;
 	if (!force && green == m_filesGreen)
 		return;
 
@@ -614,7 +618,7 @@ void cMediaplayerMenu::DeleteItem(const char *name)
 	cOsdItem *next = static_cast<cOsdItem *>(Get(current + 1));
 	if (!next)
 		next = static_cast<cOsdItem *>(Get(current - 1));
-	m_lastItem = next ? next->Text() : "";
+	m_lastItem = next ? ItemName(next) : "";
 	FindFileMenu(m_path);
 }
 
@@ -656,13 +660,13 @@ eOSState cMediaplayerMenu::MusicKey(eKeys key, cOsdItem *item)
 		case kPlay:
 			if (!item || m_shownMenu == ShownMediaMenu::Main)
 				return osUnknown;
-			if (m_shownMenu == ShownMediaMenu::Playlists || IsAudioFile(item->Text()) || cPlaylist::IsPlaylist(item->Text())) {
-				s_musicSource = m_path + "/" + item->Text();
+			if (m_shownMenu == ShownMediaMenu::Playlists || IsAudioFile(ItemName(item)) || cPlaylist::IsPlaylist(ItemName(item))) {
+				s_musicSource = m_path + "/" + ItemName(item);
 				if (player)
 					player->SetMusic(s_musicSource);
 				return osEnd;
 			}
-			if (IsMediaFile(item->Text())) {
+			if (IsMediaFile(ItemName(item))) {
 				Skins.Message(mtError, tr("No music file"));
 				return osContinue;
 			}
@@ -678,12 +682,12 @@ eOSState cMediaplayerMenu::MusicKey(eKeys key, cOsdItem *item)
 		case kGreen:
 			if (m_shownMenu == ShownMediaMenu::Files && IsFolderItem(item)) {
 				std::vector<std::string> files;
-				CollectMediaFiles(m_path + "/" + item->Text(), files);
+				CollectMediaFiles(m_path + "/" + ItemName(item), files);
 				if (std::none_of(files.begin(), files.end(), [](const std::string &file) { return IsAudioFile(file.c_str()); })) {
 					Skins.Message(mtError, tr("No music file"));
 					return osContinue;
 				}
-				s_musicSource = m_path + "/" + item->Text();
+				s_musicSource = m_path + "/" + ItemName(item);
 				if (player)
 					player->SetMusic(s_musicSource);
 				return osEnd;
@@ -797,7 +801,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		case kOk:
 			if (!item)                      // empty menu
 				break;
-			if (strcasestr(item->Text(), "[..]")) {
+			if (strcasestr(ItemName(item), "[..]")) {
 				ParentFolder();
 				break;
 			}
@@ -806,11 +810,11 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 //				PlayListMenu();
 				break;
 			}
-			if (IsMediaFile(item->Text())) {
-				PlayMedia(item->Text());
+			if (IsMediaFile(ItemName(item))) {
+				PlayMedia(ItemName(item));
 				return osEnd;
 			} else {
-				std::string newPath = m_path + "/" + item->Text();
+				std::string newPath = m_path + "/" + ItemName(item);
 				struct stat sb;
 				if (stat(newPath.c_str(), &sb) == 0 && S_ISDIR(sb.st_mode)) {
 					m_path = newPath;
@@ -825,23 +829,23 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				PlayListMenu();
 				break;
 			}
-			if (m_shownMenu == ShownMediaMenu::Files && item && strcmp(item->Text(), "[..]"))
-				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + item->Text(), m_pDevice));
+			if (m_shownMenu == ShownMediaMenu::Files && item && strcmp(ItemName(item), "[..]"))
+				return AddSubMenu(new cMediaCommandMenu(m_path + "/" + ItemName(item), m_pDevice));
 			break;
 		case kGreen:
 			if (m_shownMenu == ShownMediaMenu::Files) {
-				if (item && IsMediaFile(item->Text())) {
-					PlayMedia(item->Text(), true);
+				if (item && IsMediaFile(ItemName(item))) {
+					PlayMedia(ItemName(item), true);
 					return osEnd;
 				}
 				if (IsFolderItem(item)) {
 					std::vector<std::string> files;
-					CollectMediaFiles(m_path + "/" + item->Text(), files);
+					CollectMediaFiles(m_path + "/" + ItemName(item), files);
 					if (files.empty()) {
 						Skins.Message(mtError, tr("No media files found!"));
 						return osContinue;
 					}
-					PlayMedia(item->Text(), true);
+					PlayMedia(ItemName(item), true);
 					return osEnd;
 				}
 				break;
@@ -852,7 +856,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		case kYellow:
 			if (m_shownMenu == ShownMediaMenu::Files) {
 				if (item)
-					DeleteItem(item->Text());
+					DeleteItem(ItemName(item));
 				return osContinue;
 			}
 			if (player)
@@ -860,8 +864,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 			break;
 		case kBlue:
 			if (m_shownMenu == ShownMediaMenu::Files) {
-				if (item && strcmp(item->Text(), "[..]"))
-					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + item->Text()).c_str()));
+				if (item && strcmp(ItemName(item), "[..]"))
+					return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_path + "/" + ItemName(item)).c_str()));
 				return osContinue;
 			}
 			if (player) {
@@ -879,14 +883,14 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 				config->ConfigMediaplayerSortByDate = !config->ConfigMediaplayerSortByDate;
 				if (cPlugin *plugin = cPluginManager::GetPlugin(PLUGIN_NAME_I18N))
 					plugin->SetupStore("MediaplayerSortByDate", config->ConfigMediaplayerSortByDate);
-				m_lastItem = item ? item->Text() : "";
+				m_lastItem = item ? ItemName(item) : "";
 				FindFileMenu(m_path);
 				return osContinue;
 			}
 			break;
 		case kPlay:
-			if (item && IsMediaFile(item->Text())) {
-				PlayMedia(item->Text());
+			if (item && IsMediaFile(ItemName(item))) {
+				PlayMedia(ItemName(item));
 				return osEnd;
 			}
 			break;
