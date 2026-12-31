@@ -80,6 +80,27 @@ std::vector<sFolderEntry> ReadFolderEntries(const std::string &, bool);
 void CollectMediaFiles(const std::string &, std::vector<std::string> &);
 
 /**
+ * Started Videos
+ *
+ * Lists the videos with a resume position, the last played first. Ok continues
+ * the replay, Yellow forgets the position, Blue shows the info.
+ *
+ * @ingroup menu
+ */
+class cMediaContinueMenu : public cOsdMenu {
+public:
+	explicit cMediaContinueMenu(cOutputDevice *);
+	virtual eOSState ProcessKey(eKeys);
+	static std::vector<std::string> Videos(void);
+
+private:
+	cOutputDevice *m_pDevice;                           ///< the device, which plays the video
+	std::vector<std::string> m_paths;                   ///< the videos
+
+	void Set(void);
+};
+
+/**
  * Commands of a File
  *
  * Adds the file or the media files of the folder to a playlist or creates a

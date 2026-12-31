@@ -237,6 +237,8 @@ void cMediaplayerMenu::MainMenu(int current)
 	for (const sMediaFolder &folder : m_folders)
 		Add(new cOsdItem(hk((" " + folder.name).c_str())));
 	Add(new cOsdItem(hk(tr(" Playlists")), osUser9));
+	if (!cMediaContinueMenu::Videos().empty())
+		Add(new cOsdItem(hk(tr(" Continue watching")), osUser7));
 
 	SetCurrent(Get(current));
 	SetMusicHelp();
@@ -767,6 +769,8 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 		SetFilesHelp(false);
 
 	switch (state) {
+		case osUser7:                   // started videos
+			return AddSubMenu(new cMediaContinueMenu(m_pDevice));
 		case osUser8:                   // files
 			m_path = cVideoDirectory::Name();
 			m_lastItem.clear();
