@@ -376,6 +376,92 @@ std::string MediaInfo(const std::string &path)
 }
 
 /*****************************************************************************
+ * cMediaContinueMenu
+ ****************************************************************************/
+
+/**
+ * Create the menu of the started videos
+ *
+ * @param device     the device, which plays the video
+ */
+cMediaContinueMenu::cMediaContinueMenu(cOutputDevice *device)
+	: cOsdMenu(tr("Continue watching")),
+	  m_pDevice(device)
+{
+	Set();
+}
+
+/**
+ * Get the started videos, which still exist
+ *
+ * @return           the paths, the last played first
+ */
+std::vector<std::string> cMediaContinueMenu::Videos(void)
+{
+	std::vector<std::string> paths;
+	for (auto &entry : cMediaResume(cDrmDevicePlayer::ResumeFile()).Load()) {
+		const char *path = entry.first.c_str();
+		struct stat sb;
+		if (IsMediaFile(path) && !IsAudioFile(path) && !IsPictureFile(path) && !cPlaylist::IsPlaylist(path) &&
+		    stat(path, &sb) == 0 && S_ISREG(sb.st_mode))
+			paths.push_back(entry.first);
+	}
+
+	return paths;
+}
+
+/**
+ * Fill the menu
+ */
+void cMediaContinueMenu::Set(void)
+{
+	int current = Current();
+	Clear();
+
+	m_paths = Videos();
+	cMediaProgress progress;
+	for (const std::string &path : m_paths)
+		Add(new cOsdItem((path.substr(path.find_last_of('/') + 1) + progress.Mark(path)).c_str()));
+
+	SetCurrent(Get(std::min(current, Count() - 1)));
+	SetHelp(nullptr, nullptr, m_paths.empty() ? nullptr : tr("Button$Forget"), m_paths.empty() ? nullptr : trVDR("Button$Info"));
+	Display();
+}
+
+/**
+ * Handle a key
+ *
+ * @param key        the key
+ * @return           the state of the menu
+ */
+eOSState cMediaContinueMenu::ProcessKey(eKeys key)
+{
+	eOSState state = cOsdMenu::ProcessKey(key);
+	if (state != osUnknown || HasSubMenu())
+		return state;
+
+	int current = Current();
+	if (current < 0 || current >= static_cast<int>(m_paths.size()))
+		return state;
+
+	switch (key) {
+		case kOk:
+		case kPlay:
+			cDrmDeviceControl::StartFromMenu(m_paths[current].c_str(), m_pDevice);
+			return osEnd;
+		case kYellow:
+			cMediaResume(cDrmDevicePlayer::ResumeFile()).Delete(m_paths[current]);
+			cMediaResume(cDrmDevicePlayer::DurationFile()).Delete(m_paths[current]);
+			Set();
+			return osContinue;
+		case kBlue:
+			return AddSubMenu(new cMenuText(trVDR("Button$Info"), MediaInfo(m_paths[current]).c_str()));
+		default:
+			return state;
+	}
+}
+
+/*****************************************************************************
  * cMediaCommandMenu
  ****************************************************************************/
 

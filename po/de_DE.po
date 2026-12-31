@@ -644,6 +644,12 @@ msgstr "Bis zum Ende abgespielt"
 msgid "Not played yet"
 msgstr "Noch nicht abgespielt"
 
+msgid "Continue watching"
+msgstr "Weiterschauen"
+
+msgid "Button$Forget"
+msgstr "Vergessen"
+
 msgid "Add to a playlist"
 msgstr "Zu einer Playliste hinzufügen"
 
@@ -738,6 +744,9 @@ msgstr " Dateien"
 
 msgid " Playlists"
 msgstr " Playlisten"
+
+msgid " Continue watching"
+msgstr " Weiterschauen"
 
 msgid "Jump -1 min"
 msgstr "-1 Min."
