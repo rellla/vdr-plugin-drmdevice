@@ -12,7 +12,9 @@
 #ifndef __DRMDEVICE_MEDIAMENU_H
 #define __DRMDEVICE_MEDIAMENU_H
 
+#include <cstdint>
 #include <ctime>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,41 @@ struct sFolderEntry {
 	time_t mtime;                                       ///< time of the last modification
 };
 
+/**
+ * Progress of the Videos
+ *
+ * Reads the resume positions, the durations and the videos played to the end
+ * once, e.g. for the items of a menu.
+ *
+ * @ingroup menu
+ */
+class cMediaProgress {
+public:
+	cMediaProgress(void);
+	std::string Mark(const std::string &);
+	int Percent(const std::string &);
+
+private:
+	std::map<std::string, int64_t> m_positions;         ///< resume positions in ms
+	std::map<std::string, int64_t> m_durations;         ///< durations in ms
+	std::map<std::string, int64_t> m_watched;           ///< videos played to the end
+};
+
+/**
+ * Item of a file in the file menu, which shows more than the name
+ *
+ * @ingroup menu
+ */
+class cMediaFileItem : public cOsdItem {
+public:
+	cMediaFileItem(const std::string &name, const std::string &text) : cOsdItem(text.c_str()), m_name(name) {}
+	const char *Name(void) const { return m_name.c_str(); } ///< the file name
+
+private:
+	std::string m_name;                                 ///< the file name
+};
+
+const char *ItemName(const cOsdItem *);
 std::string MediaInfo(const std::string &);
 std::vector<sFolderEntry> ReadFolderEntries(const std::string &, bool);
 void CollectMediaFiles(const std::string &, std::vector<std::string> &);

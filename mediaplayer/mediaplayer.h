@@ -115,6 +115,9 @@ public:
 	static std::string ResumeFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/resume"; }
 	/** get the file with the rotations of the pictures (only in the main thread) */
 	static std::string RotationFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/rotation"; }
+	static std::string DurationFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/duration"; } ///< durations of the files with a resume position
+	static std::string WatchedFile(void) { return std::string(cPlugin::CacheDirectory(PLUGIN_NAME_I18N)) + "/watched"; }   ///< files, which were played to the end
+	static constexpr size_t MAX_WATCHED = 1000;         ///< max. number of files, which were played to the end
 
 	// cPlayer
 	virtual double FramesPerSecond(void) { return m_fps; }                    ///< get the frame rate of the current file
@@ -237,6 +240,8 @@ private:
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
 	bool m_fromStart;                                   ///< true, if the first file is played from the start (not resumed)
 	std::string m_resumeFile;                           ///< file with the resume positions (got in the main thread)
+	std::string m_durationFile;                         ///< file with the durations (got in the main thread)
+	std::string m_watchedFile;                          ///< file with the files played to the end (got in the main thread)
 	std::string m_rotationFile;                         ///< file with the rotations of the pictures (got in the main thread)
 	std::atomic<bool> m_stopFile = false;               ///< true, if the current file shall be stopped
 	std::atomic<bool> m_random = false;                 ///< true, if random play is active

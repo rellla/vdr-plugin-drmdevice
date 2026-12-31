@@ -638,6 +638,9 @@ msgstr "Wiedergabe wird fortgesetzt bei Eintrag"
 msgid "Replay continues at"
 msgstr "Wiedergabe wird fortgesetzt bei"
 
+msgid "Played to the end"
+msgstr "Bis zum Ende abgespielt"
+
 msgid "Not played yet"
 msgstr "Noch nicht abgespielt"
 

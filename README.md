@@ -1079,8 +1079,10 @@ file and the extension srt (e.g. movie.srt for movie.mkv) is offered as the subt
 Windows-1252.
 
 The fast/slow modes and the positioning need a seekable file. The replay of a local file
-(not of a music file) continues at the position, where it was stopped (backed up by 10s). The positions of the last
-100 files are stored in the file "resume" in the plugin's cache directory.
+(not of a music file) continues at the position, where it was stopped (backed up by 10s). The
+positions of the last 100 files are stored in the file "resume" in the plugin's cache directory.
+The file menu shows the progress of a started video, e.g. "(42%)", and a check mark at a video,
+which was played to the end (the last 1000 are stored in the file "watched").
 
 
 DVD plugin
