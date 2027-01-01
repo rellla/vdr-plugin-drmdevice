@@ -575,7 +575,7 @@ void cAudioStream::Enqueue(const uint16_t *buffer, int count, int64_t pts)
 		if (m_inputPts != AV_NOPTS_VALUE && (m_alsa.PtsToMs(pts, av_q2d(m_timebase)) - m_alsa.PtsToMs(m_inputPts, av_q2d(m_timebase))) > AV_SYNC_BORDER_MS) {
 			LOGDEBUG2(L_AV_SYNC, "audio: %s: discontinuity detected in audio PTS %s -> %s", __FUNCTION__,
 				Timestamp2StringMs(m_alsa.PtsToMs(m_inputPts, av_q2d(m_timebase))), Timestamp2StringMs(m_alsa.PtsToMs(pts, av_q2d(m_timebase))));
-			std::lock_guard<std::mutex> lock(m_queueMutex);
+			std::lock_guard<std::mutex> queueLock(m_queueMutex);
 			m_eventQueue.push_back(ScheduleResyncAtPtsMsEvent{m_alsa.PtsToMs(pts, av_q2d(m_timebase))});
 		}
 
