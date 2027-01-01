@@ -36,9 +36,9 @@ public:
 	cSoftOsd(int, int, uint, cOutputDevice *);
 	virtual ~cSoftOsd(void);
 
-	virtual eOsdError SetAreas(const tArea *, int);
-	virtual void Flush(void);
-	virtual void SetActive(bool);
+	eOsdError SetAreas(const tArea *, int) override;
+	void Flush(void) override;
+	void SetActive(bool) override;
 
 private:
 	cOutputDevice *m_pDevice;        ///< pointer to the cOutputDevice object

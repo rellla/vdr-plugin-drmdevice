@@ -38,7 +38,7 @@ class cOutputDevice;
 class cDeviceSetupMenu : public cMenuSetupPage {
 public:
 	cDeviceSetupMenu(cOutputDevice *);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 protected:
 	/**
@@ -201,7 +201,7 @@ private:
 	bool StoreChanged(const char *, bool &, int);
 
 protected:
-	virtual void Store(void);
+	void Store(void) override;
 };
 
 #endif

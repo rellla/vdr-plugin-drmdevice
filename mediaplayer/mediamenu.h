@@ -90,7 +90,7 @@ void CollectMediaFiles(const std::string &, std::vector<std::string> &);
 class cMediaContinueMenu : public cOsdMenu {
 public:
 	explicit cMediaContinueMenu(cOutputDevice *);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 	static std::vector<std::string> Videos(void);
 
 private:
@@ -111,7 +111,7 @@ private:
 class cMediaCommandMenu : public cOsdMenu {
 public:
 	cMediaCommandMenu(const std::string &, cOutputDevice *);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	std::string m_path;                                 ///< the file or folder
@@ -127,7 +127,7 @@ private:
 class cPlaylistSelectMenu : public cOsdMenu {
 public:
 	explicit cPlaylistSelectMenu(const std::string &);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	std::string m_path;                                 ///< the file or folder
@@ -141,7 +141,7 @@ private:
 class cPlaylistNameMenu : public cOsdMenu {
 public:
 	explicit cPlaylistNameMenu(const std::string &);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	std::string m_path;                                 ///< the file or folder
@@ -158,7 +158,7 @@ private:
 class cPlaylistEditMenu : public cOsdMenu {
 public:
 	cPlaylistEditMenu(const std::string &, cOutputDevice *);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	void Build(int);

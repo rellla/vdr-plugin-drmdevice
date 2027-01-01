@@ -65,7 +65,7 @@ private:
 	int m_numFramesToFilter = 0;                      ///< number of frames to be filtered
 	std::atomic<int> m_pictureRotation = 0;           ///< clockwise rotation of a picture in degrees
 
-	void Action(void);
+	void Action(void) override;
 	void SetFilterOutputPixFormat(AVPixelFormat);
 };
 

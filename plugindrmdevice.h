@@ -41,21 +41,21 @@ class cPluginDrmDevice : public cPlugin {
 public:
 	cPluginDrmDevice(void);
 	virtual ~cPluginDrmDevice(void);
-	virtual const char *Version(void);
-	virtual const char *Description(void);
-	virtual const char *CommandLineHelp(void);
-	virtual bool ProcessArgs(int, char *[]);
-	virtual bool Initialize(void);
-	virtual bool Start(void);
-	virtual void Stop(void);
-	virtual void MainThreadHook(void);
-	virtual const char *MainMenuEntry(void);
-	virtual cOsdObject *MainMenuAction(void);
-	virtual cMenuSetupPage *SetupMenu(void);
-	virtual bool SetupParse(const char *, const char *);
-	virtual bool Service(const char *, void * = nullptr);
-	virtual const char **SVDRPHelpPages(void);
-	virtual cString SVDRPCommand(const char *, const char *, int &);
+	const char *Version(void) override;
+	const char *Description(void) override;
+	const char *CommandLineHelp(void) override;
+	bool ProcessArgs(int, char *[]) override;
+	bool Initialize(void) override;
+	bool Start(void) override;
+	void Stop(void) override;
+	void MainThreadHook(void) override;
+	const char *MainMenuEntry(void) override;
+	cOsdObject *MainMenuAction(void) override;
+	cMenuSetupPage *SetupMenu(void) override;
+	bool SetupParse(const char *, const char *) override;
+	bool Service(const char *, void * = nullptr) override;
+	const char **SVDRPHelpPages(void) override;
+	cString SVDRPCommand(const char *, const char *, int &) override;
 private:
 	cOutputDevice *m_pDevice;          ///< pointer to cOutputDevice object
 	cDeviceConfig *m_pConfig;          ///< pointer to cDeviceConfig object

@@ -48,7 +48,7 @@ enum class ShownMediaMenu {
 class cMediaplayerMenu : public cOsdMenu {
 public:
 	cMediaplayerMenu(cOutputDevice *, bool = true);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 	static bool OpensAtOnce(void);
 	static void OpenMediaMenu(const char *);
@@ -111,8 +111,8 @@ class cMediaOverview : public cOsdObject {
 public:
 	cMediaOverview(cOutputDevice *, const std::string &, const std::string &, const std::string &);
 	virtual ~cMediaOverview();
-	virtual void Show(void);
-	virtual eOSState ProcessKey(eKeys);
+	void Show(void) override;
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	cOutputDevice *m_pDevice;                           ///< the device, which plays the folder

@@ -120,7 +120,7 @@ public:
 	void SetHwDelayBaseline(void);
 
 protected:
-	virtual void Action(void);
+	void Action(void) override;
 
 private:
 	constexpr static int AUDIO_MIN_BUFFER_FREE = 3072 * 8 * 8;   ///< Minimum free space in audio buffer 8 packets for 8 channels

@@ -213,7 +213,7 @@ public:
 	void AddEvent(Event);
 
 protected:
-	void Action(void);
+	void Action(void) override;
 
 private:
 	cStateMachine *m_pStateMachine;   ///< pointer to state machine
