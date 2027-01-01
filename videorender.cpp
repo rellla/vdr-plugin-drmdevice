@@ -173,18 +173,6 @@ void cVideoRender::ReleasePipHeldFrame(void)
 }
 
 /**
- * Rectangle on the screen (in drm plane coordinates)
- *
- * @ingroup render
- */
-struct sRect {
-	uint64_t x;    ///< x position
-	uint64_t y;    ///< y position
-	uint64_t w;    ///< width
-	uint64_t h;    ///< height
-};
-
-/**
  * Fits the video frame into a given area
  *
  * @param frame        AVFrame with frame dimensions and aspect ratio information
@@ -195,10 +183,10 @@ struct sRect {
  *
  * @return             the new computed video area or the given area if no frame was given
  */
-static sRect ComputeFittedRect(AVFrame *frame, uint64_t dispX, uint64_t dispY, uint64_t dispWidth, uint64_t dispHeight)
+static cRect ComputeFittedRect(AVFrame *frame, uint64_t dispX, uint64_t dispY, uint64_t dispWidth, uint64_t dispHeight)
 {
 	if (!frame || dispWidth == 0 || dispHeight == 0)
-		return { dispX, dispY, dispWidth, dispHeight };
+		return cRect(dispX, dispY, dispWidth, dispHeight);
 
 	double frameWidth = frame->width > 0 ? frame->width : 1.0;
 	double frameHeight = frame->height > 0 ? frame->height : 1.0;
@@ -231,7 +219,7 @@ static sRect ComputeFittedRect(AVFrame *frame, uint64_t dispX, uint64_t dispY, u
 	uint64_t posX = dispX + static_cast<uint64_t>(std::max<int64_t>(0, offsetX / 2));
 	uint64_t posY = dispY + static_cast<uint64_t>(std::max<int64_t>(0, offsetY / 2));
 
-	return { posX, posY, picWidth, picHeight };
+	return cRect(posX, posY, picWidth, picHeight);
 }
 
 /**
@@ -420,11 +408,10 @@ int cVideoRender::SetVideoBuffer(cDrmBuffer *buf)
 	}
 
 	// fit frame into display
-	sRect fittedRect = ComputeFittedRect(frame, dispX, dispY, dispWidth, dispHeight);
+	cRect dest = ComputeFittedRect(frame, dispX, dispY, dispWidth, dispHeight);
 
 	// zoom into the frame (not into a scaled video), the plane crops the source
 	cRect screen(dispX, dispY, dispWidth, dispHeight);
-	cRect dest(fittedRect.x, fittedRect.y, fittedRect.w, fittedRect.h);
 	cRect crop;
 	int panX, panY;
 	m_pDevice->GetZoomPan(panX, panY);
@@ -517,16 +504,16 @@ int cVideoRender::SetPipBuffer(cDrmBuffer *buf)
 	}
 
 	// fit frame into display
-	sRect fittedRect = ComputeFittedRect(frame, dispX, dispY, dispWidth, dispHeight);
+	cRect fittedRect = ComputeFittedRect(frame, dispX, dispY, dispWidth, dispHeight);
 
 	// compute pip window with given scaling and positioning values from menu
-	int64_t centerOffsetX = static_cast<int64_t>(dispWidth) - static_cast<int64_t>(fittedRect.w);
-	int64_t centerOffsetY = static_cast<int64_t>(dispHeight) - static_cast<int64_t>(fittedRect.h);
+	int64_t centerOffsetX = static_cast<int64_t>(dispWidth) - static_cast<int64_t>(fittedRect.Width());
+	int64_t centerOffsetY = static_cast<int64_t>(dispHeight) - static_cast<int64_t>(fittedRect.Height());
 	centerOffsetX = std::max<int64_t>(0, centerOffsetX / 2);
 	centerOffsetY = std::max<int64_t>(0, centerOffsetY / 2);
 
-	double crtcWD = fittedRect.w * m_pipScalePercent / 100.0;
-	double crtcHD = fittedRect.h * m_pipScalePercent / 100.0;
+	double crtcWD = fittedRect.Width() * m_pipScalePercent / 100.0;
+	double crtcHD = fittedRect.Height() * m_pipScalePercent / 100.0;
 	uint64_t crtcW = std::llround(crtcWD);
 	uint64_t crtcH = std::llround(crtcHD);
 
