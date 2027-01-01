@@ -525,3 +525,15 @@ https://github.com/rellla/vdr-plugin-softhddevice-drm-gles
   mode of its size (e.g. 1920x816) the default size.
 - Screenshots of XRGB8888 buffers.
 - The osd doesn't create an unused framebuffer anymore, which wasn't freed.
+
+2027-01-01: Version 2.8.0
+
+- The mediaplayer shows an overview of a folder with its pictures and videos
+  (thumbnails with the duration, optionally animated, the overview returns
+  after a video), the progress of the videos in the file menu and the started
+  videos in "Continue watching" (Red/Yellow forget them).
+- The mediaplayer plays the music of a folder with Green and writes its files
+  safely.
+- Fixed a flickering osd, no picture of the next video of the mediaplayer and
+  the alternating drops and duplicates of a cadence (e.g. 24p on 24 Hz).
+- Cleanups (nullptr, override, VDR classes).
