@@ -66,6 +66,14 @@ TEST_CASE("cMediaResume - Store and get", "[mediaresume]") {
 		REQUIRE(resume.Get("/video/with space.mp4") == 42000);
 	}
 
+	SECTION("Delete removes several files") {
+		REQUIRE(resume.Store("/video/other.mkv", 5000));
+		REQUIRE(resume.Delete(std::vector<std::string>{"/video/movie.mkv", "/video/other.mkv"}));
+		REQUIRE(resume.Get("/video/movie.mkv") == -1);
+		REQUIRE(resume.Get("/video/other.mkv") == -1);
+		REQUIRE(resume.Get("/video/with space.mp4") == 42000);
+	}
+
 	SECTION("A position <= 0 deletes the position") {
 		REQUIRE(resume.Store("/video/movie.mkv", 0));
 		REQUIRE(resume.Get("/video/movie.mkv") == -1);

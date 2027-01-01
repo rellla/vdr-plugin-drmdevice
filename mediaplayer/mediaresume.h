@@ -42,6 +42,7 @@ public:
 	int64_t Get(const std::string &);
 	bool Store(const std::string &, int64_t);
 	bool Delete(const std::string &);
+	bool Delete(const std::vector<std::string> &);
 	Entries Load(void);
 
 private:

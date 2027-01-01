@@ -134,10 +134,23 @@ bool cMediaResume::Store(const std::string &path, int64_t positionMs)
  */
 bool cMediaResume::Delete(const std::string &path)
 {
+	return Delete(std::vector<std::string>{path});
+}
+
+/**
+ * Delete the stored positions of several media files
+ *
+ * @param paths     paths of the media files
+ * @retval true     on success (also if no position was stored)
+ */
+bool cMediaResume::Delete(const std::vector<std::string> &paths)
+{
 	Entries entries = Load();
 	size_t size = entries.size();
 
-	entries.erase(std::remove_if(entries.begin(), entries.end(), [&path](const auto &entry) { return entry.first == path; }), entries.end());
+	entries.erase(std::remove_if(entries.begin(), entries.end(), [&paths](const auto &entry) {
+		return std::find(paths.begin(), paths.end(), entry.first) != paths.end();
+	}), entries.end());
 
 	if (entries.size() == size)
 		return true;

@@ -83,7 +83,8 @@ void CollectMediaFiles(const std::string &, std::vector<std::string> &);
  * Started Videos
  *
  * Lists the videos with a resume position, the last played first. Ok continues
- * the replay, Yellow forgets the position, Blue shows the info.
+ * the replay, Red forgets all positions, Yellow forgets the position, Blue
+ * shows the info.
  *
  * @ingroup menu
  */
