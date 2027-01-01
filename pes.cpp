@@ -659,7 +659,7 @@ SyncWordInfo cReassemblyBufferAudio::FindTwoConsecutiveFramesWithSameSyncWord(vo
 		SyncWordInfo firstFrame = FindSyncWord(m_buffer.Peek(), m_buffer.GetSize());
 
 		if (firstFrame.codecId == AV_CODEC_ID_NONE) // No sync word found in the entire buffer. Keep only the last few bytes that could contain a partial sync word.
-			return SyncWordInfo{AV_CODEC_ID_NONE, std::max(0, (int)m_buffer.GetSize() - (MAX_HEADER_SIZE - 1))};
+			return SyncWordInfo{AV_CODEC_ID_NONE, std::max(0, m_buffer.GetSize() - (MAX_HEADER_SIZE - 1))};
 
 		try {
 			// determine the length of the first found potential frame by reading the frame's header
@@ -668,7 +668,7 @@ SyncWordInfo cReassemblyBufferAudio::FindTwoConsecutiveFramesWithSameSyncWord(vo
 			int secondSyncWord = firstFrame.pos + sizeOfFirstFrame;
 
 			// check if another sync word follows immediately after the first frame to validate the header of the first frame is a real header and no random data
-			if (!sizeOfFirstFrame || secondSyncWord + codecInfo.minSize > (int)m_buffer.GetSize()) {
+			if (!sizeOfFirstFrame || secondSyncWord + codecInfo.minSize > m_buffer.GetSize()) {
 				// Could not find the second sync word, because there might not be enough data in the buffer to contain a complete second sync word. Wait for more data.
 				// In case we have a false positive and the header's frame size field is invalid, we buffer the following amount of data in worst-case:
 				//   - MP2: 6913 bytes (Layer 2/3: 384kbps @ 8kHz + padding)

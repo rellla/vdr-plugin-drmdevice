@@ -617,9 +617,9 @@ void cMediaplayerMenu::DeleteItem(const char *name)
 
 	// select the next entry
 	int current = Current();
-	cOsdItem *next = static_cast<cOsdItem *>(Get(current + 1));
+	cOsdItem *next = Get(current + 1);
 	if (!next)
-		next = static_cast<cOsdItem *>(Get(current - 1));
+		next = Get(current - 1);
 	m_lastItem = next ? ItemName(next) : "";
 	FindFileMenu(m_path);
 }
@@ -729,7 +729,7 @@ eOSState cMediaplayerMenu::ProcessKey(eKeys key)
 	if (key == kNone)
 		UpdatePlayListMenu();
 
-	item = (cOsdItem *) Get(Current());
+	item = Get(Current());
 
 	if (m_selectMusic) {
 		state = MusicKey(key, item);

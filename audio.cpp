@@ -340,7 +340,7 @@ int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 		}
 
 		// clamp channels if the hardware doesn't support them
-		if (channel_layout.nb_channels > (int)m_alsa.GetHwNumChannels()) {
+		if (channel_layout.nb_channels > m_alsa.GetHwNumChannels()) {
 			LOGDEBUG2(L_SOUND, "audio: %s: clamp channels from %d -> %d", __FUNCTION__, channel_layout.nb_channels, m_alsa.GetHwNumChannels());
 			av_channel_layout_uninit(&channel_layout);
 			av_channel_layout_default(&channel_layout, m_alsa.GetHwNumChannels());
@@ -606,9 +606,9 @@ int cAudioStream::Setup(AVRational timebase, int samplerate, int channels, bool 
 	m_timebase = timebase;
 
 	// skip setup, nothing changed
-	if (samplerate == (int)m_alsa.GetHwSampleRate() &&
+	if (samplerate == m_alsa.GetHwSampleRate() &&
 	    passthrough == m_alsa.IsPassthroughActive() &&
-	   (channels == (int)m_alsa.GetHwNumChannels() || (m_alsa.GetDownmix() && m_alsa.GetHwNumChannels() == 2)))
+	   (channels == m_alsa.GetHwNumChannels() || (m_alsa.GetDownmix() && m_alsa.GetHwNumChannels() == 2)))
 		return 1;
 
 	// remember, if the audio was playing (e.g. an audio track change during the playback)

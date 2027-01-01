@@ -419,7 +419,7 @@ static int BlitVideo(uint8_t *dst, uint8_t *src, int dstW, int dstH, int dstX, i
 extern "C" uint8_t * CreateJpeg(uint8_t * image, int *size, int quality,
 	int width, int height)
 {
-	return (uint8_t *) RgbToJpeg((uchar *) image, width, height, *size, quality);
+	return RgbToJpeg(image, width, height, *size, quality);
 }
 
 /** @} */
