@@ -58,8 +58,8 @@ extern "C" {
  * @addtogroup mediaplayer
  * @{
  */
-cDrmDeviceControl *cDrmDeviceControl::m_pControl = NULL; ///< Control instance
-cDrmDevicePlayer *cDrmDeviceControl::m_pPlayer = NULL; //< Player instance
+cDrmDeviceControl *cDrmDeviceControl::m_pControl = nullptr; ///< Control instance
+cDrmDevicePlayer *cDrmDeviceControl::m_pPlayer = nullptr; //< Player instance
 /** @} */
 
 /*****************************************************************************
@@ -1369,7 +1369,7 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 	// the parts of a recording are played together
 	std::string source = RecordingUrl(url);
 	SetHttpOptions(&options, source.c_str());
-	int err = avformat_open_input(&format, source.c_str(), NULL, &options);
+	int err = avformat_open_input(&format, source.c_str(), nullptr, &options);
 	av_dict_free(&options);
 	if (err != 0) {
 		LOGERROR("mediaplayer: %s: Could not open file '%s': %s", __FUNCTION__, url, av_err2str(err));
@@ -1385,7 +1385,7 @@ bool cDrmDevicePlayer::OpenFile(const char *url)
 		format->max_analyze_duration = TS_ANALYZE_DURATION_US;
 	}
 
-	if (avformat_find_stream_info(format, NULL) < 0) {
+	if (avformat_find_stream_info(format, nullptr) < 0) {
 		LOGERROR("mediaplayer: %s: Could not retrieve stream info from file '%s'", __FUNCTION__, url);
 		avformat_close_input(&format);
 		return false;
@@ -1560,7 +1560,7 @@ int cDrmDevicePlayer::AddTracks(AVFormatContext *format)
 		return -1;
 
 	// the default track of the file, if no language is preferred
-	int audioIdx = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+	int audioIdx = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
 	eTrackType selected = ttNone;
 	for (auto &track : tracks) {
 		if (track.second == audioIdx)
@@ -1720,7 +1720,7 @@ void cDrmDevicePlayer::SwitchSubtitleTrack(void)
 
 	m_pSubtitleCtx->pkt_timebase = PES_TIMEBASE;
 	if (avcodec_parameters_to_context(m_pSubtitleCtx, stream->codecpar) < 0 ||
-	    avcodec_open2(m_pSubtitleCtx, codec, NULL) < 0) {
+	    avcodec_open2(m_pSubtitleCtx, codec, nullptr) < 0) {
 		LOGERROR("mediaplayer: %s: can't open the subtitle decoder %s", __FUNCTION__, codec->name);
 		avcodec_free_context(&m_pSubtitleCtx);
 		return;
@@ -1833,7 +1833,7 @@ std::vector<cDrmDevicePlayer::sExternalSubtitle> cDrmDevicePlayer::ReadExternalS
 	std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
 	AVFormatContext *format = nullptr;
-	if (avformat_open_input(&format, path.c_str(), NULL, NULL) != 0)
+	if (avformat_open_input(&format, path.c_str(), nullptr, nullptr) != 0)
 		return subtitles;
 
 	const AVCodec *codec = nullptr;
@@ -2262,11 +2262,11 @@ void cDrmDevicePlayer::OpenCover(AVFormatContext *format, int coverIdx, const ch
 
 		for (const char *name : {"cover.jpg", "folder.jpg"}) {
 			std::string file = folder + name;
-			if (access(file.c_str(), R_OK) != 0 || avformat_open_input(&m_pCoverFormat, file.c_str(), NULL, NULL) != 0)
+			if (access(file.c_str(), R_OK) != 0 || avformat_open_input(&m_pCoverFormat, file.c_str(), nullptr, nullptr) != 0)
 				continue;
 
 			pkt = av_packet_alloc();
-			if (pkt && avformat_find_stream_info(m_pCoverFormat, NULL) >= 0 && av_read_frame(m_pCoverFormat, pkt) == 0) {
+			if (pkt && avformat_find_stream_info(m_pCoverFormat, nullptr) >= 0 && av_read_frame(m_pCoverFormat, pkt) == 0) {
 				stream = m_pCoverFormat->streams[pkt->stream_index];
 				break;
 			}
@@ -2419,11 +2419,11 @@ bool cDrmDevicePlayer::OpenMusic(void)
 		AVDictionary *options = nullptr;
 
 		SetHttpOptions(&options, url);
-		int err = avformat_open_input(&m_pMusicFormat, url, NULL, &options);
+		int err = avformat_open_input(&m_pMusicFormat, url, nullptr, &options);
 		av_dict_free(&options);
 		if (err == 0) {
-			if (avformat_find_stream_info(m_pMusicFormat, NULL) >= 0)
-				m_musicIdx = av_find_best_stream(m_pMusicFormat, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+			if (avformat_find_stream_info(m_pMusicFormat, nullptr) >= 0)
+				m_musicIdx = av_find_best_stream(m_pMusicFormat, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
 			if (m_musicIdx >= 0) {
 				LOGDEBUG2(L_MEDIA, "mediaplayer: %s: music '%s'", __FUNCTION__, url);
 				m_musicStartTime = m_pMusicFormat->start_time != AV_NOPTS_VALUE ? m_pMusicFormat->start_time : 0;
@@ -2976,8 +2976,8 @@ cDrmDeviceControl::~cDrmDeviceControl()
 	StopReplaying();
 
 	delete m_pPlayer;
-	m_pPlayer = NULL;
-	m_pControl = NULL;
+	m_pPlayer = nullptr;
+	m_pControl = nullptr;
 }
 
 /**
@@ -2986,7 +2986,7 @@ cDrmDeviceControl::~cDrmDeviceControl()
 void cDrmDeviceControl::StopReplaying(void)
 {
 	if (m_fileNumber)
-		cStatus::MsgReplaying(this, NULL, m_path.c_str(), false);
+		cStatus::MsgReplaying(this, nullptr, m_path.c_str(), false);
 
 	m_fileNumber = 0;
 }
@@ -3306,9 +3306,9 @@ void cDrmDeviceControl::ShowTimed(int seconds)
 
 	if (!m_visible) {
 		m_shown = ShowProgress(true);
-		m_timeoutShow = (m_shown && seconds > 0) ? time(NULL) + seconds : 0;
+		m_timeoutShow = (m_shown && seconds > 0) ? time(nullptr) + seconds : 0;
 	} else if (m_timeoutShow && seconds > 0)
-		m_timeoutShow = time(NULL) + seconds;
+		m_timeoutShow = time(nullptr) + seconds;
 }
 
 /**
@@ -3367,7 +3367,7 @@ void cDrmDeviceControl::ShowMode(void)
 			}
 
 			if (m_modeOnly && !m_timeoutShow && normalPlay)
-				m_timeoutShow = time(NULL) + MODE_TIMEOUT;
+				m_timeoutShow = time(nullptr) + MODE_TIMEOUT;
 
 			m_pDisplayReplay->SetMode(play, forward, speed);
 			m_lastPlay = play;
@@ -3509,7 +3509,7 @@ void cDrmDeviceControl::TimeSearchProcess(eKeys key)
 		if (m_timeSearchHide)
 			Hide();
 		else
-			m_pDisplayReplay->SetJump(NULL);
+			m_pDisplayReplay->SetJump(nullptr);
 		ShowMode();
 	}
 }
@@ -3590,7 +3590,7 @@ eOSState cDrmDeviceControl::ProcessKey(eKeys key)
 		m_message.Close();
 
 	if (m_visible) {
-		if (m_timeoutShow && time(NULL) > m_timeoutShow) {
+		if (m_timeoutShow && time(nullptr) > m_timeoutShow) {
 			Hide();
 			ShowMode();
 			m_timeoutShow = 0;

@@ -220,7 +220,7 @@ bool cFrameSnapshot::Map(sMappedFrame *frame)
 		if (m_map[i])
 			continue;
 
-		void *map = mmap(NULL, m_objSize[i], PROT_READ, MAP_SHARED, m_fd[i], 0);
+		void *map = mmap(nullptr, m_objSize[i], PROT_READ, MAP_SHARED, m_fd[i], 0);
 		if (map == MAP_FAILED) {
 			LOGERROR("framesnapshot: %s: cannot map object %d size %zu (%d): %m", __FUNCTION__, i, m_objSize[i], errno);
 			Unmap();

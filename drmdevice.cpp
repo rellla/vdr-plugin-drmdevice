@@ -92,7 +92,7 @@ cDrmDevice::~cDrmDevice(void)
 static int get_resources(int fd, drmModeRes **resources)
 {
 	*resources = drmModeGetResources(fd);
-	if (*resources == NULL) {
+	if (*resources == nullptr) {
 		LOGERROR("drmdevice: %s: cannot retrieve DRM resources (%d): %m", __FUNCTION__, errno);
 		return -1;
 	}
@@ -171,7 +171,7 @@ static int FindDrmDevice(drmModeRes **resources)
 {
 	constexpr int MAX_DRM_DEVICES = 64;
 
-	drmDevicePtr devices[MAX_DRM_DEVICES] = { NULL };
+	drmDevicePtr devices[MAX_DRM_DEVICES] = { nullptr };
 	int num_devices, fd = -1;
 
 	num_devices = drmGetDevices2(0, devices, MAX_DRM_DEVICES);
@@ -242,7 +242,7 @@ static std::string ConnectorName(drmModeConnector *connector)
  */
 drmModeConnector *cDrmDevice::FindDrmConnector(int fd, drmModeRes *resources, const char *userRequestedConnector)
 {
-	drmModeConnector *connector = NULL;
+	drmModeConnector *connector = nullptr;
 	int i;
 
 	// search for the user requested connector (can be unconnected)
@@ -253,7 +253,7 @@ drmModeConnector *cDrmDevice::FindDrmConnector(int fd, drmModeRes *resources, co
 				return connector;
 		}
 		drmModeFreeConnector(connector);
-		connector = NULL;
+		connector = nullptr;
 	}
 
 	if (userRequestedConnector)
@@ -265,7 +265,7 @@ drmModeConnector *cDrmDevice::FindDrmConnector(int fd, drmModeRes *resources, co
 		if (connector && connector->connection == DRM_MODE_CONNECTED && connector->count_modes > 0)
 			return connector;
 		drmModeFreeConnector(connector);
-		connector = NULL;
+		connector = nullptr;
 	}
 
 	// search for an unconnected connector, but with available modes
@@ -277,7 +277,7 @@ drmModeConnector *cDrmDevice::FindDrmConnector(int fd, drmModeRes *resources, co
 		if (connector && connector->count_modes > 0)
 			return connector;
 		drmModeFreeConnector(connector);
-		connector = NULL;
+		connector = nullptr;
 	}
 
 	// we couldn't find a connector
@@ -472,7 +472,7 @@ int cDrmDevice::Init(void)
 		if (encoder && encoder->encoder_id == connector->encoder_id)
 			break;
 		drmModeFreeEncoder(encoder);
-		encoder = NULL;
+		encoder = nullptr;
 	}
 
 	// an encoder, which is not bound to a crtc yet, has a crtc_id of 0
@@ -512,7 +512,7 @@ int cDrmDevice::Init(void)
 	drmModeFreeConnector(connector);
 
 	// find planes
-	if ((planeRes = drmModeGetPlaneResources(m_fdDrm)) == NULL) {
+	if ((planeRes = drmModeGetPlaneResources(m_fdDrm)) == nullptr) {
 		LOGERROR("drmdevice: %s: cannot retrieve PlaneResources (%d): %m", __FUNCTION__, errno);
 		drmModeFreeEncoder(encoder);
 		drmModeFreeResources(resources);
@@ -532,7 +532,7 @@ int cDrmDevice::Init(void)
 	for (j = 0; j < planeRes->count_planes; j++) {
 		plane = drmModeGetPlane(m_fdDrm, planeRes->planes[j]);
 
-		if (plane == NULL) {
+		if (plane == nullptr) {
 			LOGERROR("drmdevice: %s: cannot query DRM-KMS plane %d", __FUNCTION__, j);
 			continue;
 		}
@@ -938,8 +938,8 @@ void cDrmDevice::ExitGbm(void)
 	}
 }
 
-PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display = NULL;           ///< eglGetPlatformDisplayEXT() (from the EGL extension)
-PFNEGLCREATEPLATFORMWINDOWSURFACEEXTPROC get_platform_surface = NULL;  ///< eglCreatePlatformWindowSurfaceEXT() (from the EGL extension)
+PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display = nullptr;           ///< eglGetPlatformDisplayEXT() (from the EGL extension)
+PFNEGLCREATEPLATFORMWINDOWSURFACEEXTPROC get_platform_surface = nullptr;  ///< eglCreatePlatformWindowSurfaceEXT() (from the EGL extension)
 
 /**
  * EGL context attributes: OpenGL/ES 2
@@ -972,7 +972,7 @@ EGLConfig cDrmDevice::GetEGLConfig(void)
 	EGLConfig *configs = nullptr;
 	EGLint matched = 0;
 	EGLint count = 0;
-	EGL_CHECK(eglGetConfigs(m_eglDisplay, NULL, 0, &count));
+	EGL_CHECK(eglGetConfigs(m_eglDisplay, nullptr, 0, &count));
 	if (count < 1)
 		LOGFATAL("drmdevice: %s: no EGL configs to choose from", __FUNCTION__);
 
@@ -990,7 +990,7 @@ EGLConfig cDrmDevice::GetEGLConfig(void)
 
 	LOGDEBUG2(L_OPENGL, "drmdevice: %s: %d appropriate EGL configs found, which match attributes", __FUNCTION__, matched);
 
-	EGLConfig chosen = NULL;
+	EGLConfig chosen = nullptr;
 	for (int i = 0; i < matched; ++i) {
 		EGLint gbm_format;
 		EGL_CHECK(eglGetConfigAttrib(m_eglDisplay, configs[i], EGL_NATIVE_VISUAL_ID, &gbm_format));
@@ -1002,7 +1002,7 @@ EGLConfig cDrmDevice::GetEGLConfig(void)
 	}
 
 	free(configs);
-	if (chosen == NULL)
+	if (chosen == nullptr)
 		LOGFATAL("drmdevice: %s: no matching gbm config found", __FUNCTION__);
 
 	return chosen;
@@ -1019,11 +1019,11 @@ int cDrmDevice::InitEGL(void)
 	EGLint iMajorVersion, iMinorVersion;
 
 	PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display = (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
-	assert(get_platform_display != NULL);
+	assert(get_platform_display != nullptr);
 	PFNEGLCREATEPLATFORMWINDOWSURFACEEXTPROC get_platform_surface = (PFNEGLCREATEPLATFORMWINDOWSURFACEEXTPROC)eglGetProcAddress("eglCreatePlatformWindowSurfaceEXT");
-	assert(get_platform_surface != NULL);
+	assert(get_platform_surface != nullptr);
 
-	EGL_CHECK(m_eglDisplay = get_platform_display(EGL_PLATFORM_GBM_KHR, m_pGbmDevice, NULL));
+	EGL_CHECK(m_eglDisplay = get_platform_display(EGL_PLATFORM_GBM_KHR, m_pGbmDevice, nullptr));
 	if (!m_eglDisplay) {
 		LOGERROR("drmdevice: %s: failed to get eglDisplay", __FUNCTION__);
 		return -1;
@@ -1049,7 +1049,7 @@ int cDrmDevice::InitEGL(void)
 		return -1;
 	}
 
-	EGL_CHECK(m_eglSurface = get_platform_surface(m_eglDisplay, eglConfig, m_pGbmSurface, NULL));
+	EGL_CHECK(m_eglSurface = get_platform_surface(m_eglDisplay, eglConfig, m_pGbmSurface, nullptr));
 	if (m_eglSurface == EGL_NO_SURFACE) {
 		LOGERROR("drmdevice: %s: failed to create eglSurface", __FUNCTION__);
 		return -1;
@@ -1212,7 +1212,7 @@ cDrmBuffer *cDrmDevice::GetBufFromBo(struct gbm_bo *bo)
 	if (ret) {
 		LOGFATAL("drmdevice: %s: cannot create framebuffer (%d): %m", __FUNCTION__, errno);
 		delete buf;
-		return NULL;
+		return nullptr;
 	}
 
 	uint32_t pixFmt = buf->PixFmt();
@@ -1310,7 +1310,7 @@ int cDrmDevice::SetPropertyRequest(drmModeAtomicReqPtr ModeReq,
 		return -EINVAL;
 
 	for (i = 0; i < objectProps->count_props; i++) {
-		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL) {
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == nullptr) {
 			LOGDEBUG2(L_DRM, "drmdevice: %s: Unable to query property", __FUNCTION__);
 			continue;
 		}
@@ -1385,7 +1385,7 @@ int cDrmDevice::GetPropertyValue(uint32_t objectID, uint32_t objectType, const c
 		return -1;
 
 	for (i = 0; i < objectProps->count_props; i++) {
-		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL) {
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == nullptr) {
 			LOGDEBUG2(L_DRM, "drmdevice: %s: Unable to query property", __FUNCTION__);
 			continue;
 		}
@@ -1434,7 +1434,7 @@ uint32_t cDrmDevice::GetPropertyID(uint32_t objectID, uint32_t objectType, const
 		return 0;
 
 	for (i = 0; i < objectProps->count_props; i++) {
-		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL) {
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == nullptr) {
 			LOGDEBUG2(L_DRM, "drmdevice: %s: Unable to query property", __FUNCTION__);
 			continue;
 		}
@@ -1479,7 +1479,7 @@ bool cDrmDevice::HasPropertyValue(uint32_t objectID, uint32_t objectType, const 
 		return false;
 
 	for (uint32_t i = 0; i < objectProps->count_props; i++) {
-		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL)
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == nullptr)
 			continue;
 
 		if (strcmp(propName, Prop->name) == 0) {
@@ -1525,7 +1525,7 @@ bool cDrmDevice::GetPropertyRange(uint32_t objectID, uint32_t objectType, const 
 		return false;
 
 	for (uint32_t i = 0; i < objectProps->count_props; i++) {
-		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == NULL)
+		if ((Prop = drmModeGetProperty(m_fdDrm, objectProps->props[i])) == nullptr)
 			continue;
 
 		if (strcmp(propName, Prop->name) == 0) {

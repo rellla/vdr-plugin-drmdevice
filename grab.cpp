@@ -283,21 +283,21 @@ static uint8_t *ScaleRgb24(uint8_t *src, int *size, int srcW, int srcH, int dstW
 
 	uint8_t *dstData[4];
 	int dstLinesize[4];
-	uint8_t *srcData[4] = {src, NULL, NULL, NULL};
+	uint8_t *srcData[4] = {src, nullptr, nullptr, nullptr};
 	int srcLinesize[4] = {3 * srcW, 0, 0, 0};
 
 	swsCtx = sws_getContext(srcW, srcH, AV_PIX_FMT_RGB24,
 	                        dstW, dstH, AV_PIX_FMT_RGB24,
-	                        SWS_BILINEAR, NULL, NULL, NULL);
+	                        SWS_BILINEAR, nullptr, nullptr, nullptr);
 	if (!swsCtx) {
 		LOGERROR("%s: Could not create swsCtx", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	if ((ret = av_image_alloc(dstData, dstLinesize, dstW, dstH, AV_PIX_FMT_RGB24, 1)) < 0) {
 		LOGERROR("%s: Could not alloc dst image", __FUNCTION__);
 		sws_freeContext(swsCtx);
-		return NULL;
+		return nullptr;
 	}
 	dstBufsize = ret;
 
@@ -596,7 +596,7 @@ uint8_t *cGrabBuffer::ConvertToRgb(int *size)
 	enum AVPixelFormat srcPixFmt = DrmFormatToAVFormat(m_pixFmt);
 	if (srcPixFmt == AV_PIX_FMT_NONE) {
 		LOGERROR("%s: %s: pixel format is not supported!", m_identifier, __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	// only the shown part of the buffer is converted (zoom)
@@ -611,27 +611,27 @@ uint8_t *cGrabBuffer::ConvertToRgb(int *size)
 	// copy the data of the snapshot
 	if (!LoadInput()) {
 		LOGERROR("%s: %s: buffer data is not available!", m_identifier, __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	// convert yuv to rgb
 	swsCtx = sws_getContext(crop.Width(), crop.Height(), srcPixFmt,
 	                        dstW, dstH, dstPixFmt,
-	                        SWS_BILINEAR, NULL, NULL, NULL);
+	                        SWS_BILINEAR, nullptr, nullptr, nullptr);
 	if (!swsCtx) {
 		LOGERROR("%s: %s: Could not create swsCtx", m_identifier, __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	if ((ret = av_image_alloc(dstData, dstLinesize, dstW, dstH, dstPixFmt, 1)) < 0) {
 		LOGERROR("%s: %s: Could not alloc dst image", m_identifier, __FUNCTION__);
 		sws_freeContext(swsCtx);
-		return NULL;
+		return nullptr;
 	}
 	dstBufsize = ret;
 
 	// De-tile sand format
-	uint8_t *tmpData[4] = {0};
+	uint8_t *tmpData[4] = {nullptr};
 	int tmpLinesize[4] = {0};
 	int tmpImgSize = 0;
 	if (m_modifier == DRM_FORMAT_MOD_BROADCOM_SAND128) {
@@ -642,7 +642,7 @@ uint8_t *cGrabBuffer::ConvertToRgb(int *size)
 			if (tmpImgSize < 0) {
 				LOGERROR("%s: %s: Could not alloc tmp image", m_identifier, __FUNCTION__);
 				sws_freeContext(swsCtx);
-				return NULL;
+				return nullptr;
 			}
 
 			Sand128ToPlanarY8(tmpData[0], tmpLinesize[0],
@@ -665,7 +665,7 @@ uint8_t *cGrabBuffer::ConvertToRgb(int *size)
 			if (tmpImgSize < 0) {
 				LOGERROR("%s: %s: Could not alloc tmp image", m_identifier, __FUNCTION__);
 				sws_freeContext(swsCtx);
-				return NULL;
+				return nullptr;
 			}
 
 			Sand30ToPlanarY16(tmpData[0], tmpLinesize[0],
@@ -821,7 +821,7 @@ uint8_t *cGrabber::GetGrabbedData(int *size, int *width, int *height, int *x, in
 
 	// early return if no grab buffer is set
 	if (!grab->IsSet()) {
-		grab->SetOutputData(NULL);
+		grab->SetOutputData(nullptr);
 		grab->SetOutputSize(0);
 		return nullptr;
 	}
@@ -892,7 +892,7 @@ bool cGrabber::ProcessGrab(void)
 
 	// fetch osd data
 	// OSD comes as ARGB, width and height is original screen dimension (osd is always fullscreen)
-	uint8_t *osd = GetGrabbedOsdData(NULL, NULL, NULL, NULL, NULL);
+	uint8_t *osd = GetGrabbedOsdData(nullptr, nullptr, nullptr, nullptr, nullptr);
 	if (!osd)
 		LOGDEBUG2(L_GRAB, "%s: no osd data available, skip it", __FUNCTION__);
 

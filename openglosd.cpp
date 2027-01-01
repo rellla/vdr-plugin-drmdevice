@@ -102,8 +102,8 @@ void cOglShader::Use(void)
  */
 bool cOglShader::Load(eShaderType type)
 {
-	const char *vertexCode = NULL;
-	const char *fragmentCode = NULL;
+	const char *vertexCode = nullptr;
+	const char *fragmentCode = nullptr;
 
 	m_type = type;
 	switch (m_type) {
@@ -128,7 +128,7 @@ bool cOglShader::Load(eShaderType type)
 			break;
 	}
 
-	if (vertexCode == NULL || fragmentCode == NULL) {
+	if (vertexCode == nullptr || fragmentCode == nullptr) {
 		LOGERROR("openglosd: %s: error reading shader", __FUNCTION__);
 		return false;
 	}
@@ -185,14 +185,14 @@ bool cOglShader::Compile(const char *vertexCode, const char *fragmentCode)
 
 	// vertex shader
 	GL_CHECK(sVertex = glCreateShader(GL_VERTEX_SHADER));
-	GL_CHECK(glShaderSource(sVertex, 1, &vertexCode, NULL));
+	GL_CHECK(glShaderSource(sVertex, 1, &vertexCode, nullptr));
 	GL_CHECK(glCompileShader(sVertex));
 	if (!CheckCompileErrors(sVertex))
 		return false;
 
 	// fragment shader
 	GL_CHECK(sFragment = glCreateShader(GL_FRAGMENT_SHADER));
-	GL_CHECK(glShaderSource(sFragment, 1, &fragmentCode, NULL));
+	GL_CHECK(glShaderSource(sFragment, 1, &fragmentCode, nullptr));
 	GL_CHECK(glCompileShader(sFragment));
 	if (!CheckCompileErrors(sFragment))
 		return false;
@@ -227,14 +227,14 @@ bool cOglShader::CheckCompileErrors(GLuint object, bool program) {
 	if (!program) {
 		GL_CHECK(glGetShaderiv(object, GL_COMPILE_STATUS, &success));
 		if (!success) {
-			GL_CHECK(glGetShaderInfoLog(object, 1024, NULL, infoLog));
+			GL_CHECK(glGetShaderInfoLog(object, 1024, nullptr, infoLog));
 			LOGERROR("openglosd: %s: Compile-time error: Type: %d - %s", __FUNCTION__, m_type, infoLog);
 			return false;
 		}
 	} else {
 		GL_CHECK(glGetProgramiv(object, GL_LINK_STATUS, &success));
 		if (!success) {
-			GL_CHECK(glGetProgramInfoLog(object, 1024, NULL, infoLog));
+			GL_CHECK(glGetProgramInfoLog(object, 1024, nullptr, infoLog));
 			LOGERROR("openglosd: %s: Link-time error: Type: %d - %s", __FUNCTION__, m_type, infoLog);
 			return false;
 		}
@@ -356,7 +356,7 @@ cOglFontAtlas::cOglFontAtlas(FT_Face face, int height)
 
 		FT_Stroker_Done(stroker);
 
-		if (FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, 0, 1)) {
+		if (FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, 1)) {
 			LOGERROR("openglosd: %s: FT_Glyph_To_Bitmap error!", __FUNCTION__);
 			return;
 		}
@@ -392,7 +392,7 @@ cOglFontAtlas::cOglFontAtlas(FT_Face face, int height)
 		0,
 		GL_LUMINANCE,
 		GL_UNSIGNED_BYTE,
-		0
+		nullptr
 	));
 
 	GL_CHECK(glPixelStorei(GL_UNPACK_ALIGNMENT, 1));
@@ -437,7 +437,7 @@ cOglFontAtlas::cOglFontAtlas(FT_Face face, int height)
 
 		FT_Stroker_Done(stroker);
 
-		if (FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, 0, 1)) {
+		if (FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, 1)) {
 			LOGERROR("openglosd: %s: FT_Glyph_To_Bitmap error!", __FUNCTION__);
 			return;
 		}
@@ -500,8 +500,8 @@ void cOglFontAtlas::BindTexture(void) {
 /****************************************************************************************
  * cOglFont
  ***************************************************************************************/
-FT_Library cOglFont::s_ftLib = 0;
-cList<cOglFont> *cOglFont::s_pFonts = 0;
+FT_Library cOglFont::s_ftLib = nullptr;
+cList<cOglFont> *cOglFont::s_pFonts = nullptr;
 bool cOglFont::s_initiated = false;
 
 /**
@@ -599,11 +599,11 @@ void cOglFont::Cleanup(void)
 	if (!s_initiated)
 		return;
 	delete s_pFonts;
-	s_pFonts = 0;
+	s_pFonts = nullptr;
 	if (s_ftLib && FT_Done_FreeType(s_ftLib))
 		LOGERROR("openglosd: %s: failed to deinitialize FreeType library!", __FUNCTION__);
 
-	s_ftLib = 0;
+	s_ftLib = nullptr;
 }
 
 /**
@@ -633,7 +633,7 @@ cOglGlyph* cOglFont::Glyph(FT_ULong charCode) const
 	int error = FT_Load_Glyph(m_face, glyphIndex, loadFlags);
 	if (error) {
 		LOGERROR("openglosd: %s: FT_Error (0x%02x) : %s", __FUNCTION__, FT_Errors[error].code, FT_Errors[error].message);
-		return NULL;
+		return nullptr;
 	}
 
 	FT_Glyph ftGlyph;
@@ -641,7 +641,7 @@ cOglGlyph* cOglFont::Glyph(FT_ULong charCode) const
 	error = FT_Stroker_New(s_ftLib, &stroker);
 	if (error) {
 		LOGERROR("openglosd: %s: FT_Stroker_New FT_Error (0x%02x) : %s", __FUNCTION__, FT_Errors[error].code, FT_Errors[error].message);
-		return NULL;
+		return nullptr;
 	}
 	float outlineWidth = 0.25f;
 	FT_Stroker_Set(stroker, (int)(outlineWidth * 64), FT_STROKER_LINECAP_ROUND, FT_STROKER_LINEJOIN_ROUND, 0);
@@ -649,20 +649,20 @@ cOglGlyph* cOglFont::Glyph(FT_ULong charCode) const
 	error = FT_Get_Glyph(m_face->glyph, &ftGlyph);
 	if (error) {
 		LOGERROR("openglosd: %s: FT_Get_Glyph FT_Error (0x%02x) : %s", __FUNCTION__, FT_Errors[error].code, FT_Errors[error].message);
-		return NULL;
+		return nullptr;
 	}
 
 	error = FT_Glyph_StrokeBorder(&ftGlyph, stroker, 0, 1);
 	if (error) {
 		LOGERROR("openglosd: %s: FT_Glyph_StrokeBorder FT_Error (0x%02x) : %s", __FUNCTION__, FT_Errors[error].code, FT_Errors[error].message);
-		return NULL;
+		return nullptr;
 	}
 	FT_Stroker_Done(stroker);
 
-	error = FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, 0, 1);
+	error = FT_Glyph_To_Bitmap(&ftGlyph, FT_RENDER_MODE_NORMAL, nullptr, 1);
 	if (error) {
 		LOGERROR("openglosd: %s: FT_Glyph_To_Bitmap FT_Error (0x%02x) : %s", __FUNCTION__, FT_Errors[error].code, FT_Errors[error].message);
-		return NULL;
+		return nullptr;
 	}
 
 	cOglGlyph *glyph = new cOglGlyph(charCode, (FT_BitmapGlyph)ftGlyph);
@@ -727,7 +727,7 @@ bool cOglFb::Init(void)
 {
 	GL_CHECK(glGenTextures(1, &m_texture));
 	GL_CHECK(glBindTexture(GL_TEXTURE_2D, m_texture));
-	GL_CHECK(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL));
+	GL_CHECK(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_width, m_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr));
 	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR));
 	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
 	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
@@ -842,7 +842,7 @@ bool cOglVb::Init(void)
 	GL_CHECK(glGenBuffers(1, &m_vbo));
 	GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, m_vbo));
 
-	GL_CHECK(glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * (m_sizeVertex1 + m_sizeVertex2) * m_numVertices, NULL, GL_DYNAMIC_DRAW));
+	GL_CHECK(glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * (m_sizeVertex1 + m_sizeVertex2) * m_numVertices, nullptr, GL_DYNAMIC_DRAW));
 
 	GL_CHECK(glEnableVertexAttribArray(m_positionLoc));
 	GL_CHECK(glVertexAttribPointer(m_positionLoc, m_sizeVertex1, GL_FLOAT, GL_FALSE, (m_sizeVertex1 + m_sizeVertex2) * sizeof(GLfloat), (GLvoid*)0));
@@ -1073,7 +1073,7 @@ bool cOglCmdCopyBufferToOutputFb::Execute(void)
 	GL_CHECK(glFinish());
 	// eglSwapBuffers and gbm_surface_lock_front_buffer in OsdDraw()
 	if (m_active)
-		m_pDevice->OsdDraw(0, 0, m_pOutputFramebuffer->Width(), m_pOutputFramebuffer->Height(), 0, 0, 0, 0);
+		m_pDevice->OsdDraw(0, 0, m_pOutputFramebuffer->Width(), m_pOutputFramebuffer->Height(), 0, nullptr, 0, 0);
 	else
 		m_pDevice->OsdClose();
 
@@ -1209,7 +1209,7 @@ bool cOglCmdDrawEllipse::Execute(void)
 		return false;
 
 	int numVertices = 0;
-	GLfloat *vertices = NULL;
+	GLfloat *vertices = nullptr;
 
 	switch (m_quadrants) {
 		case 0:
@@ -1992,7 +1992,7 @@ sOglImage *cOglThread::GetImageRef(int slot)
 	int i = -slot - 1;
 	if (0 <= i && i < OGL_MAX_OSDIMAGES)
 		return &m_imageCache[i];
-	return 0;
+	return nullptr;
 }
 
 /**
@@ -2224,7 +2224,7 @@ void cOglThread::Cleanup(void)
 
 	DeleteVertexBuffers();
 	delete cOglOsd::OutputFramebuffer;
-	cOglOsd::OutputFramebuffer = NULL;
+	cOglOsd::OutputFramebuffer = nullptr;
 	DeleteShaders();
 	cOglFont::Cleanup();
 }
@@ -2695,7 +2695,7 @@ void cOglPixmap::DrawGridRect(const cRect &rect, int offset, int size, tColor cl
 /******************************************************************************
  * cOglOsd
  *****************************************************************************/
-cOglOutputFb *cOglOsd::OutputFramebuffer = NULL;
+cOglOutputFb *cOglOsd::OutputFramebuffer = nullptr;
 
 cOglOsd::cOglOsd(int left, int top, uint level, std::shared_ptr<cOglThread> oglThread, cOutputDevice *device)
 	: cOsd(left, top, level),
@@ -2776,7 +2776,7 @@ eOsdError cOglOsd::SetAreas(const tArea *areas, int numAreas)
 	{
 		LOCK_PIXMAPS;
 		for (int i = 0; i < m_pOglPixmaps.Size(); i++)
-			m_pOglPixmaps[i] = NULL;
+			m_pOglPixmaps[i] = nullptr;
 	}
 
 	m_pBufferFramebuffer = new cOglFb(r.Width(), r.Height(), r.Width(), r.Height());
@@ -2796,7 +2796,7 @@ eOsdError cOglOsd::SetAreas(const tArea *areas, int numAreas)
 cPixmap *cOglOsd::CreatePixmap(int layer, const cRect &viewPort, const cRect &drawPort)
 {
 	if (!m_pOglThread->Active())
-		return NULL;
+		return nullptr;
 
 	LOCK_PIXMAPS;
 	cOglPixmap *p = new cOglPixmap(m_pOglThread, layer, viewPort, drawPort);
@@ -2811,7 +2811,7 @@ cPixmap *cOglOsd::CreatePixmap(int layer, const cRect &viewPort, const cRect &dr
 	}
 	delete p;
 
-	return NULL;
+	return nullptr;
 }
 
 void cOglOsd::DestroyPixmap(cPixmap *Pixmap)
@@ -2828,7 +2828,7 @@ void cOglOsd::DestroyPixmap(cPixmap *Pixmap)
 			if (Pixmap->Layer() >= 0)
 				m_pOglPixmaps[0]->MarkViewPortDirty(m_pOglPixmaps[i]->ViewPort());
 
-			m_pOglPixmaps[i] = NULL;
+			m_pOglPixmaps[i] = nullptr;
 			cOsd::DestroyPixmap(Pixmap);
 
 			return;

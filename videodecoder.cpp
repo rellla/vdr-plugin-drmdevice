@@ -77,13 +77,13 @@ static enum AVPixelFormat GetFormat(AVCodecContext * videoCtx,
  *
  * @param codec    codec for which we should find a hw config
  *
- * @return         AVCodecHWConfig if found, NULL otherwise
+ * @return         AVCodecHWConfig if found, nullptr otherwise
  *
  * @ingroup videodecoder
  */
 static const AVCodecHWConfig *FindHWConfig(const AVCodec *codec)
 {
-	const AVCodecHWConfig *config = NULL;
+	const AVCodecHWConfig *config = nullptr;
 	for (int n = 0; (config = avcodec_get_hw_config(codec, n)); n++)
 	{
 		if (!(config->pix_fmt == AV_PIX_FMT_DRM_PRIME))
@@ -94,7 +94,7 @@ static const AVCodecHWConfig *FindHWConfig(const AVCodec *codec)
 			return config;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /**
@@ -102,14 +102,14 @@ static const AVCodecHWConfig *FindHWConfig(const AVCodec *codec)
  *
  * @param codecId                 video codec id
  *
- * @return                        AVCodec if found, NULL otherwise
+ * @return                        AVCodec if found, nullptr otherwise
  *
  * @ingroup videodecoder
  */
 static const AVCodec *FindHWDecoder(enum AVCodecID codecId)
 {
 	const AVCodec *codec;
-	void *i = 0;
+	void *i = nullptr;
 
 	while ((codec = av_codec_iterate(&i))) {
 		if (!av_codec_is_decoder(codec))
@@ -122,7 +122,7 @@ static const AVCodec *FindHWDecoder(enum AVCodecID codecId)
 			return codec;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /**
@@ -130,7 +130,7 @@ static const AVCodec *FindHWDecoder(enum AVCodecID codecId)
  *
  * @param codecId                 video codec id
  *
- * @return                        AVCodec if found, NULL otherwise
+ * @return                        AVCodec if found, nullptr otherwise
  *
  * @ingroup videodecoder
  */
@@ -204,12 +204,12 @@ int cVideoDecoder::Open(enum AVCodecID codecId, AVCodecParameters * par,
 		return -1;
 	}
 
-	const AVCodecHWConfig *config = m_isHardwareDecoder ? FindHWConfig(codec) : NULL;
+	const AVCodecHWConfig *config = m_isHardwareDecoder ? FindHWConfig(codec) : nullptr;
 	AVBufferRef *hwDeviceCtx = nullptr;   // the codec context takes the ownership
 
 	if (config && (config->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX)) {
 		const char *type_name = av_hwdevice_get_type_name(config->device_type);
-		if (av_hwdevice_ctx_create(&hwDeviceCtx, config->device_type, NULL, NULL, 0) < 0) {
+		if (av_hwdevice_ctx_create(&hwDeviceCtx, config->device_type, nullptr, nullptr, 0) < 0) {
 			avcodec_free_context(&m_pVideoCtx);
 			LOGERROR("videocodec: %s: %s: Error creating HW context %s", m_identifier, __FUNCTION__,
 				type_name ? type_name : "unknown");
@@ -261,7 +261,7 @@ int cVideoDecoder::Open(enum AVCodecID codecId, AVCodecParameters * par,
 		LOGDEBUG2(L_CODEC, "videocodec: %s: set num_output_buffers %d", __FUNCTION__, NUM_OUTPUT_BUFFERS);
 	}
 */
-	int err = avcodec_open2(m_pVideoCtx, m_pVideoCtx->codec, NULL);
+	int err = avcodec_open2(m_pVideoCtx, m_pVideoCtx->codec, nullptr);
 	if (err < 0) {
 		avcodec_free_context(&m_pVideoCtx);
 		if (!m_isHardwareDecoder || !softwareFallback) {
@@ -425,10 +425,10 @@ int cVideoDecoder::SendPacket(const AVPacket *avpkt)
 	if (m_pVideoCtx == nullptr)
 		return AVERROR(EINVAL);
 
-	// force a flush, if avpkt is NULL, this initiates a decoder drain
+	// force a flush, if avpkt is nullptr, this initiates a decoder drain
 	if (!avpkt) {
 		LOGDEBUG2(L_CODEC, "videocodec: %s: %s: send NULL packet, flush requested", m_identifier, __FUNCTION__);
-		avcodec_send_packet(m_pVideoCtx, NULL);
+		avcodec_send_packet(m_pVideoCtx, nullptr);
 		return 0;
 	}
 

@@ -264,11 +264,11 @@ void cVideoRender::SetColorSpace(struct hdr_output_metadata hdrData)
 	LOGDEBUG2(L_DRM, "videorender: %s: HDR: connector %d -> Colorspace %s, max bpc %d", __FUNCTION__,
 		m_pDrmDevice->ConnectorId(), m_pHdrMetadata.GetColorPrimaries() == AVCOL_PRI_BT2020 ? "BT2020_RGB" : "BT709_YCC", bpc);
 
-	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 		// the driver rejects the metadata, set the color space without it
 		LOGERROR("videorender: %s: HDR: cannot set the color space with the hdr metadata (%d): %m", __FUNCTION__, errno);
 		drmModeAtomicSetCursor(modeReq, cursor);
-		if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+		if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 			m_pDrmDevice->ModeAtomicFree(modeReq);
 			m_pDrmDevice->DestroyHdrBlob(blobID);
 			LOGFATAL("videorender: %s: cannot set atomic mode (%d): %m", __FUNCTION__, errno);
@@ -300,7 +300,7 @@ void cVideoRender::RestoreColorSpace(void)
 	m_pDrmDevice->SetVideoPlaneColorEncoding(modeReq, COLORENCODING_BT709);
 	m_pDrmDevice->SetVideoPlaneColorRange(modeReq, COLORRANGE_LIMITED);
 
-	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
 		LOGFATAL("videorender: %s: cannot set atomic mode (%d): %m", __FUNCTION__, errno);
 	}
@@ -633,7 +633,7 @@ int cVideoRender::CommitBuffer(cDrmBuffer *buf, cDrmBuffer *pip)
 	}
 
 	// do the atomic commit
-	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 		if (modeSet & MODESET_OSD)
 			osdPlane->DumpParameters("osd");
 		if (modeSet & MODESET_VIDEO)
@@ -1024,7 +1024,7 @@ bool cVideoRender::DisplayFrame(void)
 		pageFlipDone = PageFlip(m_pCurrentlyDisplayed, pipBuffer);
 	} else if ((m_pBufOsd && m_pBufOsd->IsDirty()) || pipBuffer || (m_pDevice->ZoomChanged() && m_pCurrentlyDisplayed)) {
 		// a changed zoom is shown with the paused frame
-		pageFlipDone = PageFlip(NULL, pipBuffer);
+		pageFlipDone = PageFlip(nullptr, pipBuffer);
 	}
 
 	if (pipBuffer && !pageFlipDone) {
@@ -1059,7 +1059,7 @@ void cVideoRender::DisplayBlackFrame(void)
 	LOGDEBUG2(L_DRM, "videorender: %s: closing, set a black FB", __FUNCTION__);
 
 	m_lastFrameHeld = false;
-	PageFlip(&m_bufBlack, NULL);
+	PageFlip(&m_bufBlack, nullptr);
 
 	if (m_pCurrentlyDisplayed) {
 		av_frame_free(&m_pCurrentlyDisplayed->frame);
@@ -1919,7 +1919,7 @@ void cVideoRender::ReInitDisplayMode(void)
 			m_osdPlaneCanScale ? "follows the display mode" : "the osd plane can't scale");
 	}
 
-	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 		m_pDrmDevice->ModeAtomicFree(modeReq);
 		m_pDrmDevice->DestroyModeBlob(modeID);
 		LOGFATAL("videorender: %s: cannot set atomic mode (%d): %m", __FUNCTION__, errno);
@@ -2012,7 +2012,7 @@ int cVideoRender::Init(void)
 
 	videoPlane->SetPlane(modeReq);
 
-	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, NULL) != 0) {
+	if (m_pDrmDevice->ModeAtomicCommit(modeReq, flags, nullptr) != 0) {
 #ifndef USE_GLES
 		osdPlane->DumpParameters("osd");
 #endif
@@ -2284,7 +2284,7 @@ AVFrame *cDecodingStrategySoftware::PrepareDrmBuffer(cDrmBuffer *buf, int drmDev
 	AVDRMFrameDescriptor *primedata = (AVDRMFrameDescriptor *)av_mallocz(sizeof(AVDRMFrameDescriptor));
 	primedata->objects[0].fd = buf->DmaBufHandle();
 	frame->data[0] = (uint8_t *)primedata;
-	frame->buf[0] = av_buffer_create((uint8_t *)primedata, sizeof(*primedata), ReleaseFrame, NULL, AV_BUFFER_FLAG_READONLY);
+	frame->buf[0] = av_buffer_create((uint8_t *)primedata, sizeof(*primedata), ReleaseFrame, nullptr, AV_BUFFER_FLAG_READONLY);
 
 	av_frame_free(&inframe);
 

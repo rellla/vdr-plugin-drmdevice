@@ -19,7 +19,7 @@
  *
  * The data is an int, which gets the tempo of the replay in % (100: normal). It
  * is 100, while the replay plays with the normal tempo (e.g. the live picture or
- * trick speed). A call with Data == NULL returns true, if the service is provided.
+ * trick speed). A call with Data == nullptr returns true, if the service is provided.
  *
  * Only the output plugin of the primary device answers, the others return false,
  * so CallFirstService() gets the tempo of the device, which plays the replay.

@@ -130,7 +130,7 @@ bool cAudioDecoder::Open(AVCodecID codecId, AVCodecParameters *par, AVRational t
 	if (par && ((avcodec_parameters_to_context(m_pAudioCtx, par)) < 0))
 		LOGERROR("audiocodec: %s: insert parameters to context failed!", __FUNCTION__);
 
-	if (avcodec_open2(m_pAudioCtx, m_pAudioCtx->codec, NULL) < 0) {
+	if (avcodec_open2(m_pAudioCtx, m_pAudioCtx->codec, nullptr) < 0) {
 		LOGERROR("audiocodec: %s: can't open the decoder for %s, the audio is dropped", __FUNCTION__, avcodec_get_name(codecId));
 		avcodec_free_context(&m_pAudioCtx);
 		return false;

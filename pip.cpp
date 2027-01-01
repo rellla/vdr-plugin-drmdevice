@@ -43,7 +43,7 @@ cPipReceiver::cPipReceiver(const cChannel *channel, cOutputDevice *device)
 	  m_pDevice(device)
 {
 	LOGDEBUG("pipreceiver: %s", __FUNCTION__);
-	SetPids(NULL);    // keeps the channel id
+	SetPids(nullptr);    // keeps the channel id
 	AddPid(channel->Vpid());
 }
 

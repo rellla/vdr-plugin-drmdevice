@@ -98,7 +98,7 @@ static inline struct colorspace *colorspace_lookup(const char *name)
     unsigned i;
 
     if (!name)
-        return NULL;
+        return nullptr;
 
     for (i = 0; i < ARRAY_LENGTH(colorspaces); i++) {
         struct colorspace *c = colorspaces[i];
@@ -106,7 +106,7 @@ static inline struct colorspace *colorspace_lookup(const char *name)
             return c;
     }
 
-    return NULL;
+    return nullptr;
 }
 
 /** @} */

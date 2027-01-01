@@ -300,7 +300,7 @@ void cVideoStream::CheckForcingFrameDecode(void)
 	if (!m_pRender->IsForwardTrickspeed()) {
 		m_sentTrickPkts++;
 		if (m_sentTrickPkts >= minPkts) {
-			m_pDecoder->SendPacket(NULL);
+			m_pDecoder->SendPacket(nullptr);
 			m_sentTrickPkts = 0;
 		}
 	}
@@ -501,7 +501,7 @@ int cVideoStream::SendPacket(AVPacket *avpkt)
 			LOGDEBUG2(L_AV_SYNC, "TRACE: discontinuity");
 		}
 
-		m_pDecoder->SendPacket(NULL);
+		m_pDecoder->SendPacket(nullptr);
 		m_lastDecodedPts = avpkt->pts;
 
 	// send packet to decoder

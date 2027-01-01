@@ -29,7 +29,7 @@
 #undef __FTERRORS_H__
 #define FT_ERRORDEF( e, v, s )  { e, s },
 #define FT_ERROR_START_LIST     {
-#define FT_ERROR_END_LIST       { 0, 0 } };
+#define FT_ERROR_END_LIST       { 0, nullptr } };
 const struct {
 	int          code;
 	const char*  message;
@@ -358,7 +358,7 @@ protected:
 class cOglCmdInitOutputFb : public cOglCmd {
 public:
 	cOglCmdInitOutputFb(cOglOutputFb *oFb)
-		: cOglCmd(NULL),
+		: cOglCmd(nullptr),
 		  m_pOutputFramebuffer(oFb) {};
 	virtual ~cOglCmdInitOutputFb(void) {};
 	virtual const char* Description(void) { return "InitOutputFramebuffer"; }
@@ -374,7 +374,7 @@ private:
  */
 class cOglCmdInitFb : public cOglCmd {
 public:
-	cOglCmdInitFb(cOglFb *fb, cCondWait *wait = NULL)
+	cOglCmdInitFb(cOglFb *fb, cCondWait *wait = nullptr)
 		: cOglCmd(fb),
 		  m_wait(wait) {};
 	virtual ~cOglCmdInitFb(void) {};
@@ -688,7 +688,7 @@ private:
 class cOglCmdStoreImage : public cOglCmd {
 public:
 	cOglCmdStoreImage(sOglImage *imageRef, tColor *argb)
-		: cOglCmd(NULL),
+		: cOglCmd(nullptr),
 		  m_pImageRef(imageRef),
 		  m_pData(argb) {};
 	virtual ~cOglCmdStoreImage(void) { free(m_pData); };
@@ -707,7 +707,7 @@ private:
 class cOglCmdDropImage : public cOglCmd {
 public:
 	cOglCmdDropImage(sOglImage *imageRef, cCondWait *wait)
-		: cOglCmd(NULL),
+		: cOglCmd(nullptr),
 		  m_pImageRef(imageRef),
 		  m_pWait(wait) {};
 	virtual ~cOglCmdDropImage(void) {};

@@ -52,7 +52,7 @@ cDeviceMenu::cDeviceMenu(const char *title, cOutputDevice *device,
 
 cDeviceMenu::~cDeviceMenu()
 {
-	pMenu = NULL;
+	pMenu = nullptr;
 }
 
 /**

@@ -191,7 +191,7 @@ int cDrmPlane::HasZpos(int fdDrm)
 
 	SetPlaneZpos(ModeReq);
 
-	if (drmModeAtomicCommit(fdDrm, ModeReq, flags, NULL) != 0) {
+	if (drmModeAtomicCommit(fdDrm, ModeReq, flags, nullptr) != 0) {
 		LOGDEBUG2(L_DRM, "drmplane: %s: cannot set atomic mode (%d), don't use zpos change: %m",
 			__FUNCTION__, errno);
 		drmModeAtomicFree(ModeReq);

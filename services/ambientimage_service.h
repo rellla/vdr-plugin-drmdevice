@@ -25,7 +25,7 @@
  * @endcode
  *
  * The call waits up to timeoutMs for a frame, which is newer than lastFrame,
- * and returns its image. A call with Data == NULL returns true, if the service
+ * and returns its image. A call with Data == nullptr returns true, if the service
  * is provided.
  *
  * The image:
@@ -47,7 +47,7 @@
  *
  * The version is part of the name of the service. An incompatible change gets
  * a new name (e.g. "AmbientImage-v2.0"), new fields a new minor version; a
- * consumer may ask for the newer service with Data == NULL and fall back.
+ * consumer may ask for the newer service with Data == nullptr and fall back.
  *
  * This header is under the MIT license (unlike the rest of the plugin), so
  * every output plugin and every consumer can include it.
