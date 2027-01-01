@@ -647,8 +647,14 @@ msgstr "Noch nicht abgespielt"
 msgid "Continue watching"
 msgstr "Weiterschauen"
 
+msgid "Button$Forget all"
+msgstr "Alle vergessen"
+
 msgid "Button$Forget"
 msgstr "Vergessen"
+
+msgid "Forget all started videos?"
+msgstr "Alle angefangenen Videos vergessen?"
 
 msgid "Add to a playlist"
 msgstr "Zu einer Playliste hinzufügen"

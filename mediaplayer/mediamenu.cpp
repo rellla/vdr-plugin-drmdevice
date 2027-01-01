@@ -424,7 +424,10 @@ void cMediaContinueMenu::Set(void)
 		Add(new cOsdItem((path.substr(path.find_last_of('/') + 1) + progress.Mark(path)).c_str()));
 
 	SetCurrent(Get(std::min(current, Count() - 1)));
-	SetHelp(nullptr, nullptr, m_paths.empty() ? nullptr : tr("Button$Forget"), m_paths.empty() ? nullptr : trVDR("Button$Info"));
+	if (m_paths.empty())
+		SetHelp(nullptr);
+	else
+		SetHelp(tr("Button$Forget all"), nullptr, tr("Button$Forget"), trVDR("Button$Info"));
 	Display();
 }
 
@@ -449,6 +452,13 @@ eOSState cMediaContinueMenu::ProcessKey(eKeys key)
 		case kPlay:
 			cDrmDeviceControl::StartFromMenu(m_paths[current].c_str(), m_pDevice);
 			return osEnd;
+		case kRed:
+			if (Interface->Confirm(tr("Forget all started videos?"))) {
+				cMediaResume(cDrmDevicePlayer::ResumeFile()).Delete(m_paths);
+				cMediaResume(cDrmDevicePlayer::DurationFile()).Delete(m_paths);
+				Set();
+			}
+			return osContinue;
 		case kYellow:
 			cMediaResume(cDrmDevicePlayer::ResumeFile()).Delete(m_paths[current]);
 			cMediaResume(cDrmDevicePlayer::DurationFile()).Delete(m_paths[current]);

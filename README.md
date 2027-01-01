@@ -903,7 +903,8 @@ and VDR's recordings. Playback can be started with SVDRP PLAY or via the mediapl
 which the main menu entry of the plugin opens (see MainMenuEntry): "Files" shows the files
 of the video directory (or the folders of folders.conf, see below), "Playlists" shows the playlists to play, to edit or to
 delete them, "Continue watching" shows the started videos, the last played first (Ok
-continues the replay, Yellow forgets the position, Blue shows the info). While a playlist
+continues the replay, Red forgets all positions, Yellow forgets the position, Blue shows the
+info). While a playlist
 runs, the playlist opens at once. Back during a replay
 returns to the played file, also Stop and the end of a replay, which was started in the
 mediaplayer menu.
