@@ -59,7 +59,7 @@ enum class ShownMenu {
 class cZoomMenu : public cOsdMenu {
 public:
 	explicit cZoomMenu(cOutputDevice *);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	cOutputDevice *m_pDevice;                           ///< pointer to the device
@@ -79,7 +79,7 @@ private:
 class cDeviceHotkeys : public cOsdObject {
 public:
 	cDeviceHotkeys(cOutputDevice *device) : cOsdObject(true), m_pDevice(device) {}
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 	static constexpr int HOTKEY_NONE = -1;              ///< the key isn't a hotkey
 	static constexpr int HOTKEY_PREFIX = 0;             ///< a color key was pressed, a number follows
@@ -115,7 +115,7 @@ public:
 
 	static cOsdObject *MainMenuAction(cOutputDevice *);
 	static void OpenMainMenu(void);
-	virtual eOSState ProcessKey(eKeys);
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	cOutputDevice *m_pDevice;                           ///< pointer to the device

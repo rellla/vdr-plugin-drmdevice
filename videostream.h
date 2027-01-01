@@ -106,7 +106,7 @@ public:
 
 protected:
 	cVideoStream(cVideoRender *, int, cQueue<cDrmBuffer> *, cDeviceConfig *, bool, std::function<void(AVFrame *)>);
-	virtual void Action(void);
+	void Action(void) override;
 
 private:
 	cDeviceConfig *m_pConfig;           ///< plugin config

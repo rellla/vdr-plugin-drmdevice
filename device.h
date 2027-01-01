@@ -102,55 +102,55 @@ public:
 	// VDR cDevice interface
 	//
 protected:
-	virtual void MakePrimaryDevice(bool);
+	void MakePrimaryDevice(bool) override;
 public:
-	virtual cString DeviceName(void) const { return "drmdevice"; } ///< name of the device
-	virtual bool HasDecoder(void) const;
+	cString DeviceName(void) const override { return "drmdevice"; } ///< name of the device
+	bool HasDecoder(void) const override;
 
 	// SPU facilities
-	virtual cSpuDecoder * GetSpuDecoder(void);
+	cSpuDecoder * GetSpuDecoder(void) override;
 
 	// Image grab facilities
-	virtual uchar *GrabImage(int &, bool, int, int, int);
+	uchar *GrabImage(int &, bool, int, int, int) override;
 
 	// Video format facilities
-	virtual void SetVideoDisplayFormat(eVideoDisplayFormat);
-	virtual void SetVideoFormat(bool);
-	virtual void GetVideoSize(int &, int &, double &);
-	virtual void GetOsdSize(int &, int &, double &);
+	void SetVideoDisplayFormat(eVideoDisplayFormat) override;
+	void SetVideoFormat(bool) override;
+	void GetVideoSize(int &, int &, double &) override;
+	void GetOsdSize(int &, int &, double &) override;
 
 	// Audio facilities
 protected:
-	virtual void SetVolumeDevice(int);
+	void SetVolumeDevice(int) override;
 
 	// Player facilities
-	virtual bool CanReplay(void) const;
-	virtual bool SetPlayMode(ePlayMode);
-	virtual int PlayVideo(const uchar *, int);
-	virtual int PlayAudio(const uchar *, int, uchar);
+	bool CanReplay(void) const override;
+	bool SetPlayMode(ePlayMode) override;
+	int PlayVideo(const uchar *, int) override;
+	int PlayAudio(const uchar *, int, uchar) override;
 public:
-	virtual int PlayTs(const uchar *, int, bool = false);
+	int PlayTs(const uchar *, int, bool = false) override;
 	static int PlayBufferedTs(void *, const uchar *, int);
-	virtual int64_t GetSTC(void);
-	virtual cRect CanScaleVideo(const cRect &, int);
-	virtual void ScaleVideo(const cRect & = cRect::Null);
-	virtual void TrickSpeed(int, bool);
-	virtual void Clear(void);
-	virtual void Play(void);
-	virtual void Freeze(void);
-	virtual void StillPicture(const uchar *, int);
-	virtual bool Poll(cPoller &, int = 0);
-	virtual bool Flush(int = 0);
+	int64_t GetSTC(void) override;
+	cRect CanScaleVideo(const cRect &, int) override;
+	void ScaleVideo(const cRect & = cRect::Null) override;
+	void TrickSpeed(int, bool) override;
+	void Clear(void) override;
+	void Play(void) override;
+	void Freeze(void) override;
+	void StillPicture(const uchar *, int) override;
+	bool Poll(cPoller &, int = 0) override;
+	bool Flush(int = 0) override;
 #if APIVERSNUM >= 30014
-	virtual bool DrainDevice(void);
+	bool DrainDevice(void) override;
 #endif
 
 	//
 	// VDR cStatus interface
 	//
 protected:
-	virtual void ChannelSwitch(const cDevice *, int, bool);
-	virtual void Replaying(const cControl *, const char *, const char *, bool);
+	void ChannelSwitch(const cDevice *, int, bool) override;
+	void Replaying(const cControl *, const char *, const char *, bool) override;
 
 	//
 	// cOutputDevice public API

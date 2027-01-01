@@ -36,8 +36,8 @@ public:
 	cDeviceOsdProvider(cOutputDevice *);
 	virtual ~cDeviceOsdProvider();
 
-	virtual cOsd * CreateOsd(int, int, uint);
-	virtual bool ProvidesTrueColor(void) { return true; }  ///< the osd supports true color
+	cOsd * CreateOsd(int, int, uint) override;
+	bool ProvidesTrueColor(void) override { return true; }  ///< the osd supports true color
 #ifdef USE_GLES
 	void StopOpenGlThread(void);
 	void LockOpenGlThread(void);
@@ -59,8 +59,8 @@ private:
 
 protected:
 #ifdef USE_GLES
-	virtual int StoreImageData(const cImage &Image);
-	virtual void DropImageData(int ImageHandle);
+	int StoreImageData(const cImage &Image) override;
+	void DropImageData(int ImageHandle) override;
 #endif
 };
 

@@ -277,9 +277,9 @@ class cOglOutputFb : public cOglFb {
 public:
 	cOglOutputFb(GLint width, GLint height) : cOglFb(width, height, width, height) {};
 
-	virtual bool Init(void) { m_initiated = true; return true; }
-	virtual void Bind(void);
-	virtual void Unbind(void);
+	bool Init(void) override { m_initiated = true; return true; }
+	void Bind(void) override;
+	void Unbind(void) override;
 };
 
 enum eVertexBufferType {
@@ -361,8 +361,8 @@ public:
 		: cOglCmd(nullptr),
 		  m_pOutputFramebuffer(oFb) {};
 	virtual ~cOglCmdInitOutputFb(void) {};
-	virtual const char* Description(void) { return "InitOutputFramebuffer"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "InitOutputFramebuffer"; }
+	bool Execute(void) override;
 private:
 	cOglOutputFb *m_pOutputFramebuffer;
 };
@@ -378,8 +378,8 @@ public:
 		: cOglCmd(fb),
 		  m_wait(wait) {};
 	virtual ~cOglCmdInitFb(void) {};
-	virtual const char* Description(void) { return "InitFramebuffer"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "InitFramebuffer"; }
+	bool Execute(void) override;
 private:
 	cCondWait *m_wait;
 };
@@ -394,8 +394,8 @@ public:
 	cOglCmdDeleteFb(cOglFb *fb)
 		: cOglCmd(fb) {};
 	virtual ~cOglCmdDeleteFb(void) {};
-	virtual const char* Description(void) { return "DeleteFramebuffer"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "DeleteFramebuffer"; }
+	bool Execute(void) override;
 };
 
 /**
@@ -420,8 +420,8 @@ public:
 		  m_dirtyHeight(dirtyHeight),
 		  m_alphablending(alphablending) {};
 	virtual ~cOglCmdRenderFbToBufferFb(void) {};
-	virtual const char* Description(void) { return "Render Framebuffer to Buffer"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Render Framebuffer to Buffer"; }
+	bool Execute(void) override;
 private:
 	cOglFb *m_pBuffer;
 	GLfloat m_x, m_y;
@@ -451,9 +451,9 @@ public:
 		  m_active(active),
 		  m_pDevice(device) {};
 	virtual ~cOglCmdCopyBufferToOutputFb(void) {};
-	virtual const char* Description(void) { return "Copy buffer to OutputFramebuffer"; }
-	virtual bool Execute(void);
-	bool NeedsLockingAgainstStateChange(void) { return true; };
+	const char* Description(void) override { return "Copy buffer to OutputFramebuffer"; }
+	bool Execute(void) override;
+	bool NeedsLockingAgainstStateChange(void) override { return true; };
 private:
 	cOglOutputFb *m_pOutputFramebuffer;
 	GLfloat m_x, m_y;
@@ -476,8 +476,8 @@ public:
 		  m_dstPoint(dst),
 		  m_alpha(alpha) {};
 	virtual ~cOglCmdRenderFbToFb(void) {};
-	virtual const char* Description(void) { return "Render framebuffer"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Render framebuffer"; }
+	bool Execute(void) override;
 private:
 	cOglFb *m_pSrcFb;
 	cRect m_srcRect;
@@ -496,8 +496,8 @@ public:
 		: cOglCmd(fb),
 		  m_color(color) {};
 	virtual ~cOglCmdFill(void) {};
-	virtual const char* Description(void) { return "Fill"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Fill"; }
+	bool Execute(void) override;
 private:
 	GLint m_color;
 };
@@ -513,8 +513,8 @@ public:
 		: cOglCmd(fb),
 		  m_color(color) {};
 	virtual ~cOglCmdBufferFill(void) {};
-	virtual const char* Description(void) { return "Fill Buffer  "; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Fill Buffer  "; }
+	bool Execute(void) override;
 private:
 	GLint m_color;
 };
@@ -534,8 +534,8 @@ public:
 		  m_height(height),
 		  m_color(color) {};
 	virtual ~cOglCmdDrawRectangle(void) {};
-	virtual const char* Description(void) { return "DrawRectangle"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "DrawRectangle"; }
+	bool Execute(void) override;
 private:
 	GLint m_x, m_y;
 	GLint m_width, m_height;
@@ -558,8 +558,8 @@ public:
 		  m_color(color),
 		  m_quadrants(quadrants) {};
 	virtual ~cOglCmdDrawEllipse(void) {};
-	virtual const char* Description(void) { return "DrawEllipse  "; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "DrawEllipse  "; }
+	bool Execute(void) override;
 private:
 	GLint m_x, m_y;
 	GLint m_width, m_height;
@@ -587,8 +587,8 @@ public:
 		  m_color(color),
 		  m_type(type) {};
 	virtual ~cOglCmdDrawSlope(void) {};
-	virtual const char* Description(void) { return "DrawSlope    "; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "DrawSlope    "; }
+	bool Execute(void) override;
 private:
 	GLint m_x, m_y;
 	GLint m_width, m_height;
@@ -614,8 +614,8 @@ public:
 		  m_fontSize(fontSize),
 		  m_pSymbols(symbols) {};
 	virtual ~cOglCmdDrawText(void) { free(m_pSymbols); };
-	virtual const char* Description(void) { return "DrawText     "; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "DrawText     "; }
+	bool Execute(void) override;
 private:
 	GLint m_x, m_y;
 	GLint m_limitX;
@@ -645,8 +645,8 @@ public:
 		  m_scaleY(scaleY),
 		  m_borderColor(BORDERCOLOR) {};
 	virtual ~cOglCmdDrawImage(void) { free(m_argb); };
-	virtual const char* Description(void) { return "Draw Image"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Draw Image"; }
+	bool Execute(void) override;
 private:
 	tColor *m_argb;
 	GLint m_x, m_y, m_width, m_height;
@@ -671,8 +671,8 @@ public:
 		  m_scaleY(scaleY),
 		  m_borderColor(BORDERCOLOR) {};
 	virtual ~cOglCmdDrawTexture(void) {};
-	virtual const char* Description(void) { return "Draw Texture"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Draw Texture"; }
+	bool Execute(void) override;
 private:
 	sOglImage *m_pImageRef;
 	GLint m_x, m_y;
@@ -692,8 +692,8 @@ public:
 		  m_pImageRef(imageRef),
 		  m_pData(argb) {};
 	virtual ~cOglCmdStoreImage(void) { free(m_pData); };
-	virtual const char* Description(void) { return "Store Image"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Store Image"; }
+	bool Execute(void) override;
 private:
 	sOglImage *m_pImageRef;
 	tColor *m_pData;
@@ -711,8 +711,8 @@ public:
 		  m_pImageRef(imageRef),
 		  m_pWait(wait) {};
 	virtual ~cOglCmdDropImage(void) {};
-	virtual const char* Description(void) { return "Drop Image"; }
-	virtual bool Execute(void);
+	const char* Description(void) override { return "Drop Image"; }
+	bool Execute(void) override;
 private:
 	sOglImage *m_pImageRef;
 	cCondWait *m_pWait;
@@ -750,7 +750,7 @@ public:
 	void LockOutputFb(void) { m_mutex.lock(); };
 	void UnlockOutputFb(void) { m_mutex.unlock(); };
 protected:
-	virtual void Action(void);
+	void Action(void) override;
 private:
 	cCondWait *m_startWait;
 	cCondWait m_wait;
@@ -792,27 +792,32 @@ public:
 	int Y(void) { return ViewPort().Y(); };
 	virtual bool IsDirty(void) { return m_dirty; }
 	virtual void SetDirty(bool dirty = true) { m_dirty = dirty; }
-	virtual void SetLayer(int);
-	virtual void SetAlpha(int);
-	virtual void SetTile(bool);
-	virtual void SetViewPort(const cRect &);
-	virtual void SetDrawPortPoint(const cPoint &, bool Dirty = true);
-	virtual void Clear(void);
-	virtual void Fill(tColor);
-	virtual void DrawImage(const cPoint &, const cImage &);
-	virtual void DrawImage(const cPoint &, int);
+	void SetLayer(int) override;
+	void SetAlpha(int) override;
+	void SetTile(bool) override;
+	void SetViewPort(const cRect &) override;
+	void SetDrawPortPoint(const cPoint &, bool Dirty = true) override;
+	void Clear(void) override;
+	void Fill(tColor) override;
+	void DrawImage(const cPoint &, const cImage &) override;
+	void DrawImage(const cPoint &, int) override;
+#if APIVERSNUM >= 20606
+	void DrawScaledImage(const cPoint &, const cImage &, double FactorX = 1.0f, double FactorY = 1.0f, bool AntiAlias = false) override;
+	void DrawScaledImage(const cPoint &, int, double FactorX = 1.0f, double FactorY = 1.0f, bool AntiAlias = false) override;
+#else
 	virtual void DrawScaledImage(const cPoint &, const cImage &, double FactorX = 1.0f, double FactorY = 1.0f, bool AntiAlias = false);
 	virtual void DrawScaledImage(const cPoint &, int, double FactorX = 1.0f, double FactorY = 1.0f, bool AntiAlias = false);
-	virtual void DrawPixel(const cPoint &, tColor);
-	virtual void DrawBitmap(const cPoint &, const cBitmap &, tColor ColorFg = 0, tColor ColorBg = 0, bool Overlay = false);
-	virtual void DrawText(const cPoint &, const char *, tColor, tColor, const cFont *, int Width = 0, int Height = 0, int Alignment = taDefault);
-	virtual void DrawRectangle(const cRect &, tColor);
-	virtual void DrawEllipse(const cRect &, tColor, int Quadrants = 0);
-	virtual void DrawSlope(const cRect &, tColor, int);
-	virtual void Render(const cPixmap *, const cRect &, const cPoint &);
-	virtual void Copy(const cPixmap *, const cRect &, const cPoint &);
-	virtual void Scroll(const cPoint &, const cRect &Source = cRect::Null);
-	virtual void Pan(const cPoint &, const cRect &Source = cRect::Null);
+#endif
+	void DrawPixel(const cPoint &, tColor) override;
+	void DrawBitmap(const cPoint &, const cBitmap &, tColor ColorFg = 0, tColor ColorBg = 0, bool Overlay = false) override;
+	void DrawText(const cPoint &, const char *, tColor, tColor, const cFont *, int Width = 0, int Height = 0, int Alignment = taDefault) override;
+	void DrawRectangle(const cRect &, tColor) override;
+	void DrawEllipse(const cRect &, tColor, int Quadrants = 0) override;
+	void DrawSlope(const cRect &, tColor, int) override;
+	void Render(const cPixmap *, const cRect &, const cPoint &) override;
+	void Copy(const cPixmap *, const cRect &, const cPoint &) override;
+	void Scroll(const cPoint &, const cRect &Source = cRect::Null) override;
+	void Pan(const cPoint &, const cRect &Source = cRect::Null) override;
 	virtual void MarkViewPortDirty(const cRect &);
 	virtual void SetClean(void);
 private:
@@ -839,24 +844,24 @@ public:
 	cOglOsd(int, int, uint, std::shared_ptr<cOglThread>, cOutputDevice *);
 	virtual ~cOglOsd();
 
-	virtual eOsdError SetAreas(const tArea *, int);
-	virtual cPixmap *CreatePixmap(int, const cRect &, const cRect &DrawPort = cRect::Null);
-	virtual void DestroyPixmap(cPixmap *);
-	virtual void Flush(void);
-	virtual const cSize &MaxPixmapSize(void) const { return m_maxPixmapSize; };
-	virtual void SaveRegion(int, int, int, int);
-	virtual void DrawImage(const cPoint &, const cImage &);
-	virtual void DrawImage(const cPoint &, int);
+	eOsdError SetAreas(const tArea *, int) override;
+	cPixmap *CreatePixmap(int, const cRect &, const cRect &DrawPort = cRect::Null) override;
+	void DestroyPixmap(cPixmap *) override;
+	void Flush(void) override;
+	const cSize &MaxPixmapSize(void) const override { return m_maxPixmapSize; };
+	void SaveRegion(int, int, int, int) override;
+	void DrawImage(const cPoint &, const cImage &) override;
+	void DrawImage(const cPoint &, int) override;
 #if APIVERSNUM >= 20606
-	virtual void DrawScaledImage(const cPoint &, const cImage &, double, double, bool AntiAlias = false);
-	virtual void DrawScaledImage(const cPoint &, int, double, double, bool AntiAlias = false);
+	void DrawScaledImage(const cPoint &, const cImage &, double, double, bool AntiAlias = false) override;
+	void DrawScaledImage(const cPoint &, int, double, double, bool AntiAlias = false) override;
 #endif
-	virtual void DrawPixel(int, int, tColor);
-	virtual void DrawBitmap(int, int, const cBitmap &, tColor ColorFg = 0, tColor ColorBg = 0, bool ReplacePalette = false, bool Overlay = false);
-	virtual void DrawText(int, int, const char *, tColor, tColor, const cFont *, int Width = 0, int Height = 0, int Alignment = taDefault);
-	virtual void DrawRectangle(int, int, int, int, tColor);
-	virtual void DrawEllipse(int, int, int, int, tColor, int Quadrants = 0);
-	virtual void DrawSlope(int, int, int, int, tColor, int);
+	void DrawPixel(int, int, tColor) override;
+	void DrawBitmap(int, int, const cBitmap &, tColor ColorFg = 0, tColor ColorBg = 0, bool ReplacePalette = false, bool Overlay = false) override;
+	void DrawText(int, int, const char *, tColor, tColor, const cFont *, int Width = 0, int Height = 0, int Alignment = taDefault) override;
+	void DrawRectangle(int, int, int, int, tColor) override;
+	void DrawEllipse(int, int, int, int, tColor, int Quadrants = 0) override;
+	void DrawSlope(int, int, int, int, tColor, int) override;
 
 	static cOglOutputFb *OutputFramebuffer;        ///< main OSD output framebuffer - this keeps our finished "OSD" (one per OSD)
 private:

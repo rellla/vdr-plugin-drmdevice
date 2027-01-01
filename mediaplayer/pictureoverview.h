@@ -44,7 +44,7 @@ public:
 	int ProcessKey(eKeys);
 
 protected:
-	virtual void Action(void);
+	void Action(void) override;
 
 private:
 	static constexpr int COLS = 4;                      ///< columns of the grid

@@ -31,7 +31,7 @@ public:
 	virtual ~cTestPicturePlayer();
 
 protected:
-	virtual void Activate(bool);
+	void Activate(bool) override;
 
 private:
 	std::vector<uint8_t> m_pes;     ///< the test picture in PES packets
@@ -47,8 +47,8 @@ public:
 	cTestPictureControl(void);
 	virtual ~cTestPictureControl();
 
-	virtual void Hide(void) {}
-	virtual eOSState ProcessKey(eKeys);
+	void Hide(void) override {}
+	eOSState ProcessKey(eKeys) override;
 
 private:
 	cTestPicturePlayer *m_pPlayer;  ///< the player

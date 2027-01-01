@@ -297,7 +297,7 @@ public:
 	static constexpr int GetAudioBehindVideoStartThresholdMs(void) { return AV_SYNC_THRESHOLD_AUDIO_BEHIND_VIDEO_START_MS; }
 
 protected:
-	virtual void Action(void);
+	void Action(void) override;
 
 private:
 	cOutputDevice *m_pDevice;           ///< pointer to cOutputDevice

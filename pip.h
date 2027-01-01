@@ -38,8 +38,8 @@ public:
 	virtual ~cPipReceiver(void);
 
 protected:
-	virtual void Activate(bool);
-	virtual void Receive(const uchar *, int);
+	void Activate(bool) override;
+	void Receive(const uchar *, int) override;
 
 private:
 	cOutputDevice *m_pDevice;        ///< pointer to device
