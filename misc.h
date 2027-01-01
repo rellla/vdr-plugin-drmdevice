@@ -166,7 +166,7 @@ static inline const char *Timestamp2String(int64_t ts, uint8_t divisor)
 	thread_local char buf[3][20];
 	thread_local int idx = 0;
 
-	if (ts == (int64_t) AV_NOPTS_VALUE) {
+	if (ts == AV_NOPTS_VALUE) {
 		return "--:--:--.---";
 	}
 

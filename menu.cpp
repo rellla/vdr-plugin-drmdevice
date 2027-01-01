@@ -497,7 +497,7 @@ eOSState cDeviceMenu::ProcessKey(eKeys key)
 		return osEnd;
 	}
 
-	item = (cOsdItem *) Get(Current());
+	item = Get(Current());
 
 	// selection of the mediaplayer or the functions
 	if (key == kOk && m_shownMenu == ShownMenu::Select && item) {
