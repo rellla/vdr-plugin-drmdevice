@@ -112,7 +112,7 @@ void cDrmBuffer::Destroy(void)
 
 		}
 
-		m_pPlane[i] = 0;
+		m_pPlane[i] = nullptr;
 		m_size[i] = 0;
 		m_pitch[i] = 0;
 		m_offset[i] = 0;
@@ -145,7 +145,7 @@ void cDrmBuffer::Destroy(void)
  * @param width          buffer width
  * @param height         buffer height
  * @param pixFmt         buffer pixel format
- * @param primedata      AVDRMFrameDescriptor or NULL (if this is a software buffer)
+ * @param primedata      AVDRMFrameDescriptor or nullptr (if this is a software buffer)
  * @param closeHandleOnDestroy  close the DMA-BUF handle in Destroy()
  *
  * @note If this is a software buffer (primedata == nullptr), pixFmt has to be either
@@ -250,7 +250,7 @@ void cDrmBuffer::Setup(int drmDeviceFd, uint32_t width, uint32_t height, uint32_
 		if (drmIoctl(drmDeviceFd, DRM_IOCTL_MODE_MAP_DUMB, &mreq))
 			LOGFATAL("drmbuffer: %s: cannot prepare dumb buffer for mapping (%d): %m", __FUNCTION__, errno);
 
-		uint8_t *map = (uint8_t *)mmap(0, creq.size, PROT_READ | PROT_WRITE, MAP_SHARED, drmDeviceFd, mreq.offset);
+		uint8_t *map = (uint8_t *)mmap(nullptr, creq.size, PROT_READ | PROT_WRITE, MAP_SHARED, drmDeviceFd, mreq.offset);
 		if (map == MAP_FAILED)
 			LOGFATAL("drmbuffer: %s: cannot map dumb buffer (%d): %m", __FUNCTION__, errno);
 

@@ -54,7 +54,7 @@ static const char *const DESCRIPTION = trNOOP("A DRM/KMS based output device");
 static const char *const MAINMENUENTRY = trNOOP("DRMDevice");
                                                ///< what is displayed in the main menu entry
 
-cDeviceMenu *cDeviceMenu::pMenu = NULL;  ///< Main Menu Instance
+cDeviceMenu *cDeviceMenu::pMenu = nullptr;  ///< Main Menu Instance
 
 /** @} */
 
@@ -258,7 +258,7 @@ const char *cPluginDrmDevice::MainMenuEntry(void)
 
 	switch (m_pConfig->ConfigMainMenuEntry) {
 		case MAIN_MENU_HIDDEN:
-			return NULL;
+			return nullptr;
 		case MAIN_MENU_MEDIAPLAYER:
 			return tr("Mediaplayer");
 		default:
@@ -392,7 +392,7 @@ static const char *SVDRPHelpText[] = {
 	"    Without an argument the passthrough state is returned.\n",
 	"SPED [50-200 | +n | -n]\n" "    Set the tempo of a replay in % or change it by n % (not stored).\n"
 	"    Without an argument the tempo is returned.\n",
-	NULL
+	nullptr
 };
 
 /**
@@ -666,7 +666,7 @@ cString cPluginDrmDevice::SVDRPCommand(const char *command, const char *option, 
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 VDRPLUGINCREATOR(cPluginDrmDevice);	// Don't touch this!

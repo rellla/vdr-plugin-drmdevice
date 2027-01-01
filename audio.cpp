@@ -261,8 +261,8 @@ int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 	av_opt_set_int(m_pBuffersrcCtx, "sample_rate",    audioCtx->sample_rate,                        AV_OPT_SEARCH_CHILDREN);
 //	av_opt_set_int(m_pBuffersrcCtx, "channel_counts", audioCtx->channels,                           AV_OPT_SEARCH_CHILDREN);
 
-	// initialize the filter with NULL options, set all options above.
-	if (avfilter_init_str(m_pBuffersrcCtx, NULL) < 0) {
+	// initialize the filter with nullptr options, set all options above.
+	if (avfilter_init_str(m_pBuffersrcCtx, nullptr) < 0) {
 		LOGWARNING("audio: %s: Could not initialize the abuffer filter.", __FUNCTION__);
 		avfilter_graph_free(&m_pFilterGraph);
 		return -1;
@@ -383,7 +383,7 @@ int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 		avfilter_graph_free(&m_pFilterGraph);
 		return -1;
 	}
-	if (avfilter_init_str(pFilterCtx[numFilter], NULL) < 0) {
+	if (avfilter_init_str(pFilterCtx[numFilter], nullptr) < 0) {
 		LOGWARNING("audio: %s: Could not initialize the abuffersink instance.", __FUNCTION__);
 		avfilter_graph_free(&m_pFilterGraph);
 		return -1;
@@ -406,7 +406,7 @@ int cAudioStream::InitFilter(AVCodecContext *audioCtx)
 	}
 
 	// Configure the graph.
-	if (avfilter_graph_config(m_pFilterGraph, NULL) < 0) {
+	if (avfilter_graph_config(m_pFilterGraph, nullptr) < 0) {
 		LOGWARNING("audio: %s: Error configuring the audio filter graph", __FUNCTION__);
 		avfilter_graph_free(&m_pFilterGraph);
 		return -1;
@@ -648,7 +648,7 @@ int cAudioStream::Setup(AVRational timebase, int samplerate, int channels, bool 
 /**
  * Get frame from filter sink
  *
- * @return       pointer to AVFrame if success, NULL otherwise
+ * @return       pointer to AVFrame if success, nullptr otherwise
  */
 AVFrame *cAudioStream::FilterGetFrame(void)
 {
@@ -656,7 +656,7 @@ AVFrame *cAudioStream::FilterGetFrame(void)
 	outframe = av_frame_alloc();
 	if (!outframe) {
 		LOGERROR("audio: %s: Error allocating frame", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	int err = av_buffersink_get_frame(m_pBuffersinkCtx, outframe);
@@ -712,7 +712,7 @@ int cAudioStream::CheckForFilterReady(AVCodecContext *ctx)
  */
 void cAudioStream::Filter(AVFrame *inframe, AVCodecContext *ctx)
 {
-	AVFrame *outframe = NULL;
+	AVFrame *outframe = nullptr;
 	int err = -1;
 	int err_count = 0;
 

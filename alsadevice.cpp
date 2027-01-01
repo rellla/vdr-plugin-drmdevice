@@ -82,12 +82,12 @@ void cAlsaDevice::Exit(void)
 {
 	if (m_pPCMHandle) {
 		snd_pcm_close(m_pPCMHandle);
-		m_pPCMHandle = NULL;
+		m_pPCMHandle = nullptr;
 	}
 	if (m_pMixer) {
 		snd_mixer_close(m_pMixer);
-		m_pMixer = NULL;
-		m_pMixerElem = NULL;
+		m_pMixer = nullptr;
+		m_pMixerElem = nullptr;
 	}
 }
 
@@ -96,14 +96,14 @@ void cAlsaDevice::Exit(void)
  *
  * @param device      alsa device to be opened
  *
- * @return            the alsa device if successful, NULL otherwise
+ * @return            the alsa device if successful, nullptr otherwise
  */
 char *cAlsaDevice::OpenDevice(const char *device)
 {
 	int err;
 
 	if (!device)
-		return NULL;
+		return nullptr;
 
 	LOGDEBUG2(L_SOUND, "audio: %s: try opening device '%s'", __FUNCTION__, device);
 
@@ -124,7 +124,7 @@ char *cAlsaDevice::OpenDevice(const char *device)
 
 	if (err < 0) {
 		LOGWARNING("audio: %s: could not open device '%s' error: %s", __FUNCTION__, device, snd_strerror(err));
-		return NULL;
+		return nullptr;
 	}
 
 	m_deviceName = device;
@@ -317,7 +317,7 @@ bool cAlsaDevice::ReopenDevice(const std::string &deviceString)
  * @param devname          interface identification (e.g. "pcm")
  * @param hint             string to compare with device name hints
  *
- * @return   an opened alsa device name if successful, NULL otherwise
+ * @return   an opened alsa device name if successful, nullptr otherwise
  *           NOTE: Returned string is allocated and must be freed by caller
  */
 char *cAlsaDevice::FindDevice(const char *devname, const char *hint)
@@ -330,11 +330,11 @@ char *cAlsaDevice::FindDevice(const char *devname, const char *hint)
 	err = snd_device_name_hint(-1, devname, (void ***)&hints);
 	if (err != 0) {
 		LOGWARNING("audio: %s: Cannot get device names for %s!", __FUNCTION__, hint);
-		return NULL;
+		return nullptr;
 	}
 
 	n = hints;
-	while (*n != NULL) {
+	while (*n != nullptr) {
 		name = snd_device_name_get_hint(*n, "NAME");
 
 		if (name && strstr(name, hint)) {
@@ -350,7 +350,7 @@ char *cAlsaDevice::FindDevice(const char *devname, const char *hint)
 	}
 
 	snd_device_name_free_hint((void **)hints);
-	return NULL;
+	return nullptr;
 }
 
 /**
@@ -360,7 +360,7 @@ char *cAlsaDevice::FindDevice(const char *devname, const char *hint)
  */
 bool cAlsaDevice::InitDevice(void)
 {
-	char *device = NULL;
+	char *device = nullptr;
 	bool freeDevice = false;  // track if device needs to be freed
 	int err;
 	LOGDEBUG2(L_SOUND, "audio: %s", __FUNCTION__);
@@ -374,21 +374,21 @@ bool cAlsaDevice::InitDevice(void)
 	if (!device) {
 		LOGDEBUG2(L_SOUND, "audio: %s: Try hdmi: devices...", __FUNCTION__);
 		device = FindDevice("pcm", "hdmi:");
-		freeDevice = (device != NULL);  // FindAlsaDevice allocates memory
+		freeDevice = (device != nullptr);  // FindAlsaDevice allocates memory
 	}
 
 	// Rockchip mainline kernel
 	if (!device) {
 		LOGDEBUG2(L_SOUND, "audio: %s: Try default:CARD=hdmisound devices...", __FUNCTION__);
 		device = FindDevice("pcm", "default:CARD=hdmisound");
-		freeDevice = (device != NULL);  // FindAlsaDevice allocates memory
+		freeDevice = (device != nullptr);  // FindAlsaDevice allocates memory
 	}
 
 	// walkthrough default: devices
 	if (!device) {
 		LOGDEBUG2(L_SOUND, "audio: %s: Try default: devices...", __FUNCTION__);
 		device = FindDevice("pcm", "default:");
-		freeDevice = (device != NULL);  // FindAlsaDevice allocates memory
+		freeDevice = (device != nullptr);  // FindAlsaDevice allocates memory
 	}
 
 	// try default device
@@ -452,7 +452,7 @@ void cAlsaDevice::InitMixer(void)
 
 	LOGDEBUG2(L_SOUND, "audio: %s: mixer %s - %s open", __FUNCTION__, device, channel);
 	if (snd_mixer_open(&alsaMixer, 0) >= 0 && alsaMixer && snd_mixer_attach(alsaMixer, device) >= 0
-		&& snd_mixer_selem_register(alsaMixer, NULL, NULL) >= 0
+		&& snd_mixer_selem_register(alsaMixer, nullptr, nullptr) >= 0
 		&& snd_mixer_load(alsaMixer) >= 0) {
 
 		const char *const alsaMixerElem_name = channel;
@@ -530,7 +530,7 @@ int cAlsaDevice::Setup(int channels, int sample_rate, bool passthrough, int down
 
 	// pre-test, if sample rate could be set near requested rate
 	m_hwSampleRate = sample_rate;
-	if ((err = snd_pcm_hw_params_set_rate_near(m_pPCMHandle, hwparams, &m_hwSampleRate, 0)) < 0) {
+	if ((err = snd_pcm_hw_params_set_rate_near(m_pPCMHandle, hwparams, &m_hwSampleRate, nullptr)) < 0) {
 		LOGERROR("audio: %s: SampleRate %d not supported (%s)", __FUNCTION__, sample_rate, snd_strerror(err));
 		return -1;
 	}
@@ -558,7 +558,7 @@ int cAlsaDevice::Setup(int channels, int sample_rate, bool passthrough, int down
 
 	// pre-test setting buffer time
 	unsigned bufferTimeUs = 100'000;
-	if ((err = snd_pcm_hw_params_set_buffer_time_near(m_pPCMHandle, hwparams, &bufferTimeUs, NULL)) < 0)
+	if ((err = snd_pcm_hw_params_set_buffer_time_near(m_pPCMHandle, hwparams, &bufferTimeUs, nullptr)) < 0)
 		LOGWARNING("audio: %s: bufferTime %d not supported! %s", __FUNCTION__, bufferTimeUs, snd_strerror(err));
 
 	// set params (a bitstream must not be resampled)
@@ -586,13 +586,13 @@ int cAlsaDevice::Setup(int channels, int sample_rate, bool passthrough, int down
 		return -1;
 	}
 
-	snd_pcm_hw_params_get_rate(hwparams, &m_hwSampleRate, 0);
+	snd_pcm_hw_params_get_rate(hwparams, &m_hwSampleRate, nullptr);
 	snd_pcm_hw_params_get_channels(hwparams, &m_hwNumChannels);
 
 	snd_pcm_uframes_t periodSize;
 	snd_pcm_uframes_t bufferSize;
 	snd_pcm_get_params(m_pPCMHandle, &bufferSize, &periodSize);
-	snd_pcm_hw_params_get_buffer_time(hwparams, &bufferTimeUs, 0);
+	snd_pcm_hw_params_get_buffer_time(hwparams, &bufferTimeUs, nullptr);
 
 	m_bufferSizeFrames = bufferSize;
 	m_periodSizeFrames = periodSize;

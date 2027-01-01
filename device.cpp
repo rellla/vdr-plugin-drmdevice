@@ -348,7 +348,7 @@ cSpuDecoder *cOutputDevice::GetSpuDecoder(void)
 {
 	LOGDEBUG("device: %s:", __FUNCTION__);
 	if (!IsPrimaryDevice())
-		return NULL;
+		return nullptr;
 
 	return m_pSpuDecoder;
 }

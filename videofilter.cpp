@@ -120,7 +120,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 {
 	int ret;
 	char args[512];
-	const char *filterDescr = NULL;
+	const char *filterDescr = nullptr;
 	std::string pictureFilters;
 
 	// a still running filter thread uses the old filter graph
@@ -210,7 +210,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 
 		av_free(par);
 
-		ret = avfilter_init_dict(m_pBuffersrcCtx, NULL);
+		ret = avfilter_init_dict(m_pBuffersrcCtx, nullptr);
 		if (ret < 0)
 			LOGFATAL("video filter: %s: Cannot initialize buffer src (%d)", __FUNCTION__, ret);
 	} else {
@@ -224,12 +224,12 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 
 		LOGDEBUG2(L_CODEC, "video filter: %s: filter=\"%s\" args=\"%s\"", __FUNCTION__, filterDescr, args);
 
-		ret = avfilter_graph_create_filter(&m_pBuffersrcCtx, buffersrc, "in", args, NULL, m_pFilterGraph);
+		ret = avfilter_graph_create_filter(&m_pBuffersrcCtx, buffersrc, "in", args, nullptr, m_pFilterGraph);
 		if (ret < 0)
 			LOGFATAL("video filter: %s: Cannot create buffer src", __FUNCTION__);
 	}
 
-	ret = avfilter_init_dict(m_pBuffersinkCtx, NULL);
+	ret = avfilter_init_dict(m_pBuffersinkCtx, nullptr);
 	if (ret < 0)
 		LOGFATAL("video filter: %s: Cannot initialize buffer sink (%d)", __FUNCTION__, ret);
 
@@ -239,14 +239,14 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	outputs->name       = av_strdup("in");
 	outputs->filter_ctx = m_pBuffersrcCtx;
 	outputs->pad_idx    = 0;
-	outputs->next       = NULL;
+	outputs->next       = nullptr;
 
 	inputs->name       = av_strdup("out");
 	inputs->filter_ctx = m_pBuffersinkCtx;
 	inputs->pad_idx    = 0;
-	inputs->next       = NULL;
+	inputs->next       = nullptr;
 
-	ret = avfilter_graph_parse_ptr(m_pFilterGraph, filterDescr, &inputs, &outputs, NULL);
+	ret = avfilter_graph_parse_ptr(m_pFilterGraph, filterDescr, &inputs, &outputs, nullptr);
 	if (ret < 0) {
 		LOGFATAL("video filter: %s: avfilter_graph_parse_ptr failed (%d)", __FUNCTION__, ret);
 	}
@@ -254,7 +254,7 @@ void cVideoFilter::InitAndStart(const AVCodecContext *videoCtx, AVFrame *frame, 
 	avfilter_inout_free(&inputs);
 	avfilter_inout_free(&outputs);
 
-	ret = avfilter_graph_config(m_pFilterGraph, NULL);
+	ret = avfilter_graph_config(m_pFilterGraph, nullptr);
 	if (ret < 0)
 		LOGFATAL("video filter: %s: avfilter_graph_config failed (%d)", __FUNCTION__, ret);
 
