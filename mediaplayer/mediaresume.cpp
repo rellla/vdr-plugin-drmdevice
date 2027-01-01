@@ -10,8 +10,11 @@
  */
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstdio>
 #include <fstream>
+
+#include <vdr/tools.h>
 
 #include "mediaresume.h"
 
@@ -71,22 +74,14 @@ cMediaResume::Entries cMediaResume::Load(void)
  */
 bool cMediaResume::Save(const Entries &entries)
 {
-	std::string tmpName = m_fileName + ".tmp";
+	cSafeFile file(m_fileName.c_str());
+	if (!file.Open())
+		return false;
 
-	{
-		std::ofstream file(tmpName, std::ios::trunc);
-		if (!file)
-			return false;
+	for (const auto &entry : entries)
+		fprintf(file, "%" PRId64 " %s\n", entry.second, entry.first.c_str());
 
-		for (const auto &entry : entries)
-			file << entry.second << ' ' << entry.first << '\n';
-
-		file.flush();
-		if (!file)
-			return false;
-	}
-
-	return rename(tmpName.c_str(), m_fileName.c_str()) == 0;
+	return file.Close();
 }
 
 /**

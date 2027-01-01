@@ -9,13 +9,13 @@
  * @license{AGPL-3.0-or-later}
  */
 
-#include <algorithm>
 #include <cstdio>
 #include <cstring>
-#include <dirent.h>
 #include <fstream>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#include <vdr/tools.h>
 
 #include "../logger.h"
 #include "playlist.h"
@@ -43,19 +43,11 @@ std::vector<std::string> cPlaylist::List(const std::string &folder)
 {
 	std::vector<std::string> names;
 
-	DIR *dir = opendir(folder.c_str());
-	if (!dir) {
-		LOGERROR("mediaplayer: %s: can't read the playlists in %s: %m", __FUNCTION__, folder.c_str());
-		return names;
+	cFileNameList files(folder.c_str());
+	for (int i = 0; i < files.Size(); i++) {
+		if (files[i][0] != '.' && IsPlaylist(files[i]))
+			names.push_back(files[i]);
 	}
-
-	while (struct dirent *entry = readdir(dir)) {
-		if (entry->d_name[0] != '.' && IsPlaylist(entry->d_name))
-			names.push_back(entry->d_name);
-	}
-	closedir(dir);
-
-	std::sort(names.begin(), names.end());
 
 	return names;
 }
@@ -173,18 +165,14 @@ bool cPlaylist::Remove(const std::string &path, size_t index)
 		first--;
 	lines.erase(lines.begin() + first, lines.begin() + line + 1);
 
-	std::string tmpName = path + ".tmp";
-	{
-		std::ofstream file(tmpName, std::ios::trunc);
-		for (const std::string &text : lines)
-			file << text << '\n';
+	cSafeFile file(path.c_str());
+	if (!file.Open())
+		return false;
 
-		file.flush();
-		if (!file)
-			return false;
-	}
+	for (const std::string &text : lines)
+		fprintf(file, "%s\n", text.c_str());
 
-	return rename(tmpName.c_str(), path.c_str()) == 0;
+	return file.Close();
 }
 
 /**
